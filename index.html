@@ -831,7 +831,7 @@
   <div id="openxInstantRing" class="openx-instant-ring hidden"></div>
 </div>
 
-<!-- <script src="app.js" type="module"></script> -->
+<script src="app.js" type="module"></script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {
@@ -1870,35 +1870,6 @@
     </div>
 </div>
  
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-  import {
-    getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut
-  } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-  import {
-    getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot
-  } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-
-  Object.assign(window, {
-    initializeApp, getAuth, signInWithPopup, GoogleAuthProvider,
-    onAuthStateChanged, signOut, getFirestore, collection, query,
-    where, getDocs, doc, updateDoc, onSnapshot
-  });
-
-  const scripts = [
-    "./01-auth-runtime-smartboard-core.js",
-    "./02-geometry-tools-final-ui.js"
-  ];
-
-  for (const src of scripts) {
-    await new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = () => reject(new Error("Failed to load " + src));
-      document.body.appendChild(s);
-    });
-  }
 </script>
 </body>
 </html>
