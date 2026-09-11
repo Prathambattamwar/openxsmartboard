@@ -6929,24 +6929,263 @@ async function askOpenXAI(message) {
 })();
 
 // preview
-document.addEventListener('DOMContentLoaded', () => {
-    const btnPreview = document.getElementById('btnPreview');
-    const board = document.getElementById('board');
-    let isPreviewMode = false;
+// ======================================================
+// PREVIEW MODE
+// Zoom + Pan + Infinite Canvas Style View
+// ======================================================
 
-    btnPreview.addEventListener('click', () => {
-        isPreviewMode = !isPreviewMode;
-        
-        if (isPreviewMode) {
-            // Apply the zoom-out class
-            board.classList.add('preview-zoomed-out');
-            // Visually highlight the toolbar button as active
-            btnPreview.classList.add('active'); 
+(function () {
+    'use strict';
+
+    let previewActive = false;
+    let previewZoom = 0.75;
+    let previewPanX = 0;
+    let previewPanY = 0;
+
+    let isPanning = false;
+    let startX = 0;
+    let startY = 0;
+
+    const previewButton = document.getElementById('btnPreview');
+
+    if (!previewButton) {
+        console.warn('Preview button not found.');
+        return;
+    }
+
+    // Find all board layers
+    function getBoardLayers() {
+        return [
+            document.getElementById('bgCanvas'),
+            document.getElementById('board'),
+            document.getElementById('draftCanvas')
+        ].filter(Boolean);
+    }
+
+    // Create preview overlay
+    function createPreviewOverlay() {
+        if (document.getElementById('previewBadge')) return;
+
+        const badge = document.createElement('div');
+        badge.id = 'previewBadge';
+
+        badge.style.cssText = `
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 99999;
+            background: rgba(20,20,20,0.9);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font: 13px Arial, sans-serif;
+            pointer-events: none;
+            display: none;
+        `;
+
+        document.body.appendChild(badge);
+    }
+
+    function updatePreviewBadge() {
+        const badge = document.getElementById('previewBadge');
+        if (!badge) return;
+
+        badge.textContent =
+            `PREVIEW • ${Math.round(previewZoom * 100)}% • Scroll to zoom • Drag to pan • Esc to exit`;
+
+        badge.style.display = previewActive ? 'block' : 'none';
+    }
+
+    // Apply camera transform
+    function updatePreviewTransform() {
+        const layers = getBoardLayers();
+
+        layers.forEach(layer => {
+            layer.style.transformOrigin = '0 0';
+            layer.style.transform =
+                `translate(${previewPanX}px, ${previewPanY}px) scale(${previewZoom})`;
+        });
+
+        updatePreviewBadge();
+    }
+
+    // Enter preview
+    function enterPreview() {
+        previewActive = true;
+
+        previewZoom = 0.75;
+        previewPanX = 0;
+        previewPanY = 0;
+
+        document.body.classList.add('preview-mode');
+
+        updatePreviewTransform();
+
+        previewButton.classList.add('active');
+        previewButton.title = 'Exit Preview Mode';
+
+        updatePreviewBadge();
+    }
+
+    // Exit preview
+    function exitPreview() {
+        previewActive = false;
+
+        const layers = getBoardLayers();
+
+        layers.forEach(layer => {
+            layer.style.transform = '';
+            layer.style.transformOrigin = '';
+        });
+
+        document.body.classList.remove('preview-mode');
+
+        previewButton.classList.remove('active');
+        previewButton.title = 'Preview Mode';
+
+        updatePreviewBadge();
+    }
+
+    // Toggle preview
+    previewButton.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (previewActive) {
+            exitPreview();
         } else {
-            // Remove the zoom-out class to return to 100%
-            board.classList.remove('preview-zoomed-out');
-            // Remove the highlight from the toolbar button
-            btnPreview.classList.remove('active');
+            enterPreview();
         }
     });
-});
+
+    // Zoom with mouse wheel
+    window.addEventListener(
+        'wheel',
+        function (e) {
+            if (!previewActive) return;
+
+            e.preventDefault();
+
+            const zoomStep = 0.1;
+
+            const oldZoom = previewZoom;
+
+            if (e.deltaY < 0) {
+                previewZoom += zoomStep;
+            } else {
+                previewZoom -= zoomStep;
+            }
+
+            previewZoom = Math.max(0.2, Math.min(5, previewZoom));
+
+            // Zoom around mouse cursor
+            const rect = document.getElementById('board')?.getBoundingClientRect();
+
+            if (rect) {
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                const zoomRatio = previewZoom / oldZoom;
+
+                previewPanX =
+                    e.clientX - (e.clientX - previewPanX) * zoomRatio;
+
+                previewPanY =
+                    e.clientY - (e.clientY - previewPanY) * zoomRatio;
+            }
+
+            updatePreviewTransform();
+        },
+        { passive: false }
+    );
+
+    // Start panning
+    window.addEventListener('mousedown', function (e) {
+        if (!previewActive) return;
+
+        if (e.button !== 0) return;
+
+        isPanning = true;
+
+        startX = e.clientX - previewPanX;
+        startY = e.clientY - previewPanY;
+
+        document.body.style.cursor = 'grabbing';
+
+        e.preventDefault();
+    });
+
+    // Pan
+    window.addEventListener('mousemove', function (e) {
+        if (!previewActive || !isPanning) return;
+
+        previewPanX = e.clientX - startX;
+        previewPanY = e.clientY - startY;
+
+        updatePreviewTransform();
+    });
+
+    // Stop panning
+    window.addEventListener('mouseup', function () {
+        if (!previewActive) return;
+
+        isPanning = false;
+        document.body.style.cursor = '';
+    });
+
+    // Keyboard controls
+    window.addEventListener('keydown', function (e) {
+        if (!previewActive) return;
+
+        // Escape = exit
+        if (e.key === 'Escape') {
+            exitPreview();
+        }
+
+        // + = zoom in
+        if (e.key === '+' || e.key === '=') {
+            previewZoom = Math.min(5, previewZoom + 0.1);
+            updatePreviewTransform();
+        }
+
+        // - = zoom out
+        if (e.key === '-') {
+            previewZoom = Math.max(0.2, previewZoom - 0.1);
+            updatePreviewTransform();
+        }
+
+        // 0 = reset
+        if (e.key === '0') {
+            previewZoom = 1;
+            previewPanX = 0;
+            previewPanY = 0;
+            updatePreviewTransform();
+        }
+    });
+
+    // Double click = reset view
+    window.addEventListener('dblclick', function (e) {
+        if (!previewActive) return;
+
+        previewZoom = 1;
+        previewPanX = 0;
+        previewPanY = 0;
+
+        updatePreviewTransform();
+
+        e.preventDefault();
+    });
+
+    createPreviewOverlay();
+
+    // Public API
+    window.openxPreview = {
+        enter: enterPreview,
+        exit: exitPreview,
+        toggle: function () {
+            previewActive ? exitPreview() : enterPreview();
+        }
+    };
+
+})();
