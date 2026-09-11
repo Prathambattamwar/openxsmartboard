@@ -2882,9 +2882,31 @@
     </div>
   </div>
   <!-- OpenX Smartboard JavaScript -->
-  <script src="./authentication-and-license.js"></script>
-  <script src="./ui-and-board-setup.js"></script>
-  <script src="./smartboard-engine.js"></script>
+  <script type="module">
+    (async () => {
+      const files = [
+        './authentication-and-license.js',
+        './ui-and-board-setup.js',
+        './smartboard-engine.js'
+      ];
+
+      const source = (await Promise.all(
+        files.map(f => fetch(f).then(r => {
+          if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
+          return r.text();
+        }))
+      )).join('\n');
+
+      const blob = new Blob([source], { type: 'text/javascript' });
+      const url = URL.createObjectURL(blob);
+
+      try {
+        await import(url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    })();
+  </script>
 </body>
 
 </html>
