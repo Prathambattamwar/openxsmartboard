@@ -1870,85 +1870,35 @@
     </div>
 </div>
  
-<!-- Firebase + OpenX Smartboard bootstrap -->
 <script type="module">
-    import { initializeApp } 
-        from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+  import {
+    getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut
+  } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+  import {
+    getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-    import {
-        getAuth,
-        signInWithPopup,
-        GoogleAuthProvider,
-        onAuthStateChanged,
-        signOut
-    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+  Object.assign(window, {
+    initializeApp, getAuth, signInWithPopup, GoogleAuthProvider,
+    onAuthStateChanged, signOut, getFirestore, collection, query,
+    where, getDocs, doc, updateDoc, onSnapshot
+  });
 
-    import {
-        getFirestore,
-        collection,
-        query,
-        where,
-        getDocs,
-        doc,
-        updateDoc,
-        onSnapshot
-    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+  const scripts = [
+    "./01-auth-runtime-smartboard-core.js",
+    "./02-geometry-tools-final-ui.js"
+  ];
 
-    /*
-     * Make Firebase APIs global BEFORE loading
-     * the OpenX Smartboard JavaScript files.
-     */
-    window.initializeApp = initializeApp;
-    window.getAuth = getAuth;
-    window.signInWithPopup = signInWithPopup;
-    window.GoogleAuthProvider = GoogleAuthProvider;
-    window.onAuthStateChanged = onAuthStateChanged;
-    window.signOut = signOut;
-
-    window.getFirestore = getFirestore;
-    window.collection = collection;
-    window.query = query;
-    window.where = where;
-    window.getDocs = getDocs;
-    window.doc = doc;
-    window.updateDoc = updateDoc;
-    window.onSnapshot = onSnapshot;
-
-    /*
-     * IMPORTANT:
-     * Do NOT use normal <script> tags outside this module.
-     * Load them only after Firebase is ready.
-     */
-    const jsFiles = [
-        "./01-runtime-auth-profile.js",
-        "./02-smartboard-core.js",
-        "./03-premium-simulations.js",
-        "./04-geometry-instruments.js",
-        "./05-menus-utilities-mindmap-ai.js",
-        "./06-import-export-final-ui.js"
-    ];
-
-    for (const src of jsFiles) {
-        await new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-
-            script.src = src;
-
-            script.onload = () => {
-                console.log("Loaded:", src);
-                resolve();
-            };
-
-            script.onerror = () => {
-                console.error("FAILED:", src);
-                reject(new Error("Failed to load " + src));
-            };
-
-            document.body.appendChild(script);
-        });
-    }
-
-    console.log("OpenX Smartboard JavaScript loaded successfully.");
+  for (const src of scripts) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("Failed to load " + src));
+      document.body.appendChild(s);
+    });
+  }
 </script>
 </body>
 </html>
