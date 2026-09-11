@@ -2881,8 +2881,8 @@
       </div>
     </div>
   </div>
-  <!-- OpenX Smartboard JavaScript -->
-  <script type="module">
+ <!--  OpenX Smartboard JavaScript -->
+  <!-- <script type="module">
     (async () => {
       const files = [
         './authentication-and-license.js',
@@ -2906,7 +2906,67 @@
         URL.revokeObjectURL(url);
       }
     })();
-  </script>
+  </script> -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+
+    import {
+        getAuth,
+        signInWithPopup,
+        GoogleAuthProvider,
+        onAuthStateChanged,
+        signOut
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+
+    import {
+        getFirestore,
+        collection,
+        query,
+        where,
+        getDocs,
+        doc,
+        updateDoc,
+        onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    Object.assign(window, {
+        initializeApp,
+        getAuth,
+        signInWithPopup,
+        GoogleAuthProvider,
+        onAuthStateChanged,
+        signOut,
+        getFirestore,
+        collection,
+        query,
+        where,
+        getDocs,
+        doc,
+        updateDoc,
+        onSnapshot
+    });
+
+    const files = [
+        "./authentication-license-profile.js",
+        "./smartboard-core.js",
+        "./tools-menus-final-ui.js"
+    ];
+
+    for (const src of files) {
+        await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+
+            script.src = src;
+
+            script.onload = resolve;
+
+            script.onerror = () =>
+                reject(new Error("Failed to load " + src));
+
+            document.body.appendChild(script);
+        });
+    }
+</script>
 </body>
 
 </html>
