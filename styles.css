@@ -3167,3 +3167,16 @@ body.openx-unlocked #openxInstant {
 #btnPreview.active {
   background: var(--tb-hover) !important;
 }
+
+/* Smoothly transition the scale of the canvas */
+#board {
+  transition: transform 0.3s ease-in-out;
+  transform-origin: center center;
+}
+
+/* The zoomed-out preview state */
+.preview-zoomed-out {
+  transform: scale(0.5); /* Adjust this percentage (0.5 = 50% zoom) */
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.3); /* Optional: helps see the canvas edges */
+  border-radius: 8px; 
+}

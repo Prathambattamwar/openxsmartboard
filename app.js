@@ -6927,3 +6927,26 @@ async function askOpenXAI(message) {
     initInstant();
   }
 })();
+
+// preview
+document.addEventListener('DOMContentLoaded', () => {
+    const btnPreview = document.getElementById('btnPreview');
+    const board = document.getElementById('board');
+    let isPreviewMode = false;
+
+    btnPreview.addEventListener('click', () => {
+        isPreviewMode = !isPreviewMode;
+        
+        if (isPreviewMode) {
+            // Apply the zoom-out class
+            board.classList.add('preview-zoomed-out');
+            // Visually highlight the toolbar button as active
+            btnPreview.classList.add('active'); 
+        } else {
+            // Remove the zoom-out class to return to 100%
+            board.classList.remove('preview-zoomed-out');
+            // Remove the highlight from the toolbar button
+            btnPreview.classList.remove('active');
+        }
+    });
+});
