@@ -2308,3 +2308,91 @@ function renderCompass() {
     if (!cCtx) return;
     cCtx.clearRect(0, 0, compW, compH);
     const s = compass.scale;
+
+
+// ===== OPENX BOARD PREVIEW / ZOOM =====
+(() => {
+  const previewBtn = document.getElementById('btnPreview');
+  if (!previewBtn) return;
+
+  const controls = document.createElement('div');
+  controls.className = 'openx-preview-controls';
+  controls.setAttribute('aria-label', 'Board preview zoom controls');
+  controls.innerHTML = `
+    <button type="button" id="previewZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+    <span class="openx-preview-zoom-value" id="previewZoomValue">100%</span>
+    <button type="button" id="previewZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+    <button type="button" id="previewZoomReset" title="Reset zoom" aria-label="Reset zoom">Reset</button>
+  `;
+  document.body.appendChild(controls);
+
+  let previewZoom = 1;
+  const MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 2.5;
+  const STEP = 0.1;
+
+  function boardLayers() {
+    return ['bgBoard', 'board', 'draftBoard']
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
+  }
+
+  function applyPreviewZoom() {
+    const valueEl = document.getElementById('previewZoomValue');
+    if (valueEl) valueEl.textContent = `${Math.round(previewZoom * 100)}%`;
+
+    boardLayers().forEach(layer => {
+      layer.style.transformOrigin = '50% 50%';
+      layer.style.transform = `scale(${previewZoom})`;
+    });
+  }
+
+  function setPreview(enabled) {
+    document.body.classList.toggle('openx-preview-active', enabled);
+    previewBtn.classList.toggle('active', enabled);
+    previewBtn.setAttribute('aria-pressed', String(enabled));
+
+    if (enabled) {
+      applyPreviewZoom();
+    } else {
+      boardLayers().forEach(layer => {
+        layer.style.transform = '';
+        layer.style.transformOrigin = '';
+      });
+    }
+  }
+
+  previewBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    setPreview(!document.body.classList.contains('openx-preview-active'));
+  });
+
+  document.getElementById('previewZoomOut')?.addEventListener('click', () => {
+    previewZoom = Math.max(MIN_ZOOM, +(previewZoom - STEP).toFixed(2));
+    applyPreviewZoom();
+  });
+
+  document.getElementById('previewZoomIn')?.addEventListener('click', () => {
+    previewZoom = Math.min(MAX_ZOOM, +(previewZoom + STEP).toFixed(2));
+    applyPreviewZoom();
+  });
+
+  document.getElementById('previewZoomReset')?.addEventListener('click', () => {
+    previewZoom = 1;
+    applyPreviewZoom();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!document.body.classList.contains('openx-preview-active')) return;
+    if (e.key === 'Escape') setPreview(false);
+    if (e.key === '+' || e.key === '=') {
+      previewZoom = Math.min(MAX_ZOOM, +(previewZoom + STEP).toFixed(2));
+      applyPreviewZoom();
+    }
+    if (e.key === '-') {
+      previewZoom = Math.max(MIN_ZOOM, +(previewZoom - STEP).toFixed(2));
+      applyPreviewZoom();
+    }
+  });
+})();
