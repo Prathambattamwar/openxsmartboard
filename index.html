@@ -1662,7 +1662,7 @@
     <div id="openxInstantRing" class="openx-instant-ring hidden"></div>
   </div>
 
-  <!-- <script src="app.js" type="module"></script> -->
+  <script src="app.js" type="module"></script>
   <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
   <script>
     (() => {
@@ -2881,92 +2881,9 @@
       </div>
     </div>
   </div>
- <!--  OpenX Smartboard JavaScript -->
-  <!-- <script type="module">
-    (async () => {
-      const files = [
-        './authentication-and-license.js',
-        './ui-and-board-setup.js',
-        './smartboard-engine.js'
-      ];
+  <!--  OpenX Smartboard JavaScript -->
 
-      const source = (await Promise.all(
-        files.map(f => fetch(f).then(r => {
-          if (!r.ok) throw new Error(`Failed to load ${f}: ${r.status}`);
-          return r.text();
-        }))
-      )).join('\n');
 
-      const blob = new Blob([source], { type: 'text/javascript' });
-      const url = URL.createObjectURL(blob);
-
-      try {
-        await import(url);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    })();
-  </script> -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-
-    import {
-        getAuth,
-        signInWithPopup,
-        GoogleAuthProvider,
-        onAuthStateChanged,
-        signOut
-    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-
-    import {
-        getFirestore,
-        collection,
-        query,
-        where,
-        getDocs,
-        doc,
-        updateDoc,
-        onSnapshot
-    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-
-    Object.assign(window, {
-        initializeApp,
-        getAuth,
-        signInWithPopup,
-        GoogleAuthProvider,
-        onAuthStateChanged,
-        signOut,
-        getFirestore,
-        collection,
-        query,
-        where,
-        getDocs,
-        doc,
-        updateDoc,
-        onSnapshot
-    });
-
-    const files = [
-        "./authentication-license-profile.js",
-        "./smartboard-core.js",
-        "./tools-menus-final-ui.js"
-    ];
-
-    for (const src of files) {
-        await new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-
-            script.src = src;
-
-            script.onload = resolve;
-
-            script.onerror = () =>
-                reject(new Error("Failed to load " + src));
-
-            document.body.appendChild(script);
-        });
-    }
-</script>
 </body>
 
 </html>
