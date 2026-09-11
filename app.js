@@ -6928,264 +6928,345 @@ async function askOpenXAI(message) {
   }
 })();
 
-// preview
 // ======================================================
-// PREVIEW MODE
-// Zoom + Pan + Infinite Canvas Style View
+// OPENX PREVIEW MODE
+// View-only camera for board: zoom, pan, reset.
+// Does not modify shape/page data.
 // ======================================================
-
-(function () {
+(function initOpenXPreview() {
     'use strict';
 
-    let previewActive = false;
-    let previewZoom = 0.75;
-    let previewPanX = 0;
-    let previewPanY = 0;
-
-    let isPanning = false;
-    let startX = 0;
-    let startY = 0;
-
     const previewButton = document.getElementById('btnPreview');
+    const boardCanvas = document.getElementById('board');
 
-    if (!previewButton) {
-        console.warn('Preview button not found.');
+    if (!previewButton || !boardCanvas) {
+        console.warn('OpenX Preview: required elements not found.');
         return;
     }
 
-    // Find all board layers
-    function getBoardLayers() {
-        return [
-            document.getElementById('bgCanvas'),
-            document.getElementById('board'),
-            document.getElementById('draftCanvas')
-        ].filter(Boolean);
+    const layerIds = ['bgCanvas', 'board', 'draftCanvas'];
+
+    let previewActive = false;
+    let zoom = 0.75;
+    let panX = 0;
+    let panY = 0;
+
+    let isPanning = false;
+    let pointerId = null;
+    let lastClientX = 0;
+    let lastClientY = 0;
+
+    let badge = null;
+
+    const MIN_ZOOM = 0.20;
+    const MAX_ZOOM = 5.00;
+    const ZOOM_STEP = 0.10;
+
+    function getLayers() {
+        return layerIds
+            .map(id => document.getElementById(id))
+            .filter(Boolean);
     }
 
-    // Create preview overlay
-    function createPreviewOverlay() {
-        if (document.getElementById('previewBadge')) return;
+    function isUiTarget(target) {
+        if (!(target instanceof Element)) return false;
 
-        const badge = document.createElement('div');
-        badge.id = 'previewBadge';
+        return !!target.closest(
+            [
+                '#btnPreview',
+                '.toolbar-container',
+                '.popover',
+                '.dropdown-menu',
+                '#profileModal',
+                '#simulationsModal',
+                '#authOverlay',
+                '#floatingSelectionMenu',
+                '#roughPagePanel',
+                '#roughPageStrip',
+                '#openxInstant',
+                '.openx-update-popup',
+                '.modal-overlay',
+                '.openx-periodic-modal',
+                '#openxPreviewBadge'
+            ].join(',')
+        );
+    }
 
-        badge.style.cssText = `
-            position: fixed;
-            top: 15px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 99999;
-            background: rgba(20,20,20,0.9);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font: 13px Arial, sans-serif;
-            pointer-events: none;
-            display: none;
-        `;
+    function clampZoom(value) {
+        return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+    }
+
+    function createBadge() {
+        if (badge) return;
+
+        badge = document.createElement('div');
+        badge.id = 'openxPreviewBadge';
+        badge.setAttribute('aria-hidden', 'true');
+
+        Object.assign(badge.style, {
+            position: 'fixed',
+            top: '14px',
+            left: '50%',
+            zIndex: '10000000',
+            transform: 'translateX(-50%)',
+            padding: '7px 13px',
+            borderRadius: '999px',
+            background: 'rgba(15, 23, 42, 0.92)',
+            color: '#fff',
+            border: '1px solid rgba(255,255,255,.18)',
+            boxShadow: '0 8px 24px rgba(0,0,0,.25)',
+            font: '600 12px/1.2 Arial, sans-serif',
+            pointerEvents: 'none',
+            userSelect: 'none',
+            display: 'none',
+            whiteSpace: 'nowrap'
+        });
 
         document.body.appendChild(badge);
     }
 
-    function updatePreviewBadge() {
-        const badge = document.getElementById('previewBadge');
-        if (!badge) return;
+    function updateBadge() {
+        createBadge();
 
         badge.textContent =
-            `PREVIEW • ${Math.round(previewZoom * 100)}% • Scroll to zoom • Drag to pan • Esc to exit`;
+            `Preview ${Math.round(zoom * 100)}% • Scroll: zoom • Drag: pan • 0: reset • Esc: exit`;
 
         badge.style.display = previewActive ? 'block' : 'none';
     }
 
-    // Apply camera transform
-    function updatePreviewTransform() {
-        const layers = getBoardLayers();
-
-        layers.forEach(layer => {
+    function applyCamera() {
+        for (const layer of getLayers()) {
             layer.style.transformOrigin = '0 0';
             layer.style.transform =
-                `translate(${previewPanX}px, ${previewPanY}px) scale(${previewZoom})`;
-        });
+                `translate3d(${panX}px, ${panY}px, 0) scale(${zoom})`;
+            layer.style.willChange = 'transform';
+        }
 
-        updatePreviewBadge();
+        updateBadge();
     }
 
-    // Enter preview
-    function enterPreview() {
-        previewActive = true;
-
-        previewZoom = 0.75;
-        previewPanX = 0;
-        previewPanY = 0;
-
-        document.body.classList.add('preview-mode');
-
-        updatePreviewTransform();
-
-        previewButton.classList.add('active');
-        previewButton.title = 'Exit Preview Mode';
-
-        updatePreviewBadge();
-    }
-
-    // Exit preview
-    function exitPreview() {
-        previewActive = false;
-
-        const layers = getBoardLayers();
-
-        layers.forEach(layer => {
+    function clearCamera() {
+        for (const layer of getLayers()) {
             layer.style.transform = '';
             layer.style.transformOrigin = '';
-        });
-
-        document.body.classList.remove('preview-mode');
-
-        previewButton.classList.remove('active');
-        previewButton.title = 'Preview Mode';
-
-        updatePreviewBadge();
+            layer.style.willChange = '';
+        }
     }
 
-    // Toggle preview
-    previewButton.addEventListener('click', function (e) {
+    function resetView() {
+        zoom = 1;
+        panX = 0;
+        panY = 0;
+        applyCamera();
+    }
+
+    function zoomAt(clientX, clientY, nextZoom) {
+        const oldZoom = zoom;
+        nextZoom = clampZoom(nextZoom);
+
+        if (nextZoom === oldZoom) return;
+
+        // Keep the world point under the cursor stationary.
+        panX = clientX - (clientX - panX) * (nextZoom / oldZoom);
+        panY = clientY - (clientY - panY) * (nextZoom / oldZoom);
+
+        zoom = nextZoom;
+        applyCamera();
+    }
+
+    function enterPreview() {
+        if (previewActive) return;
+
+        previewActive = true;
+        isPanning = false;
+        pointerId = null;
+
+        // Start zoomed out so the completed board is visible.
+        zoom = 0.75;
+        panX = 0;
+        panY = 0;
+
+        document.body.classList.add('openx-preview-active');
+        previewButton.classList.add('active');
+        previewButton.setAttribute('aria-pressed', 'true');
+        previewButton.title = 'Exit Preview Mode';
+
+        // Prevent text/image selection while panning.
+        document.documentElement.style.userSelect = 'none';
+
+        applyCamera();
+    }
+
+    function exitPreview() {
+        if (!previewActive) return;
+
+        previewActive = false;
+        isPanning = false;
+        pointerId = null;
+
+        clearCamera();
+
+        document.body.classList.remove('openx-preview-active');
+        previewButton.classList.remove('active');
+        previewButton.setAttribute('aria-pressed', 'false');
+        previewButton.title = 'Preview Mode';
+
+        document.documentElement.style.userSelect = '';
+        document.body.style.cursor = '';
+
+        updateBadge();
+    }
+
+    function togglePreview() {
+        if (previewActive) exitPreview();
+        else enterPreview();
+    }
+
+    // Preview button.
+    previewButton.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        togglePreview();
+    });
+
+    // Wheel zoom in preview only. Ignore toolbar/modals.
+    document.addEventListener('wheel', (e) => {
+        if (!previewActive) return;
+        if (isUiTarget(e.target)) return;
+
         e.preventDefault();
         e.stopPropagation();
 
-        if (previewActive) {
-            exitPreview();
-        } else {
-            enterPreview();
-        }
-    });
+        const direction = e.deltaY < 0 ? 1 : -1;
+        zoomAt(
+            e.clientX,
+            e.clientY,
+            zoom + direction * ZOOM_STEP
+        );
+    }, { capture: true, passive: false });
 
-    // Zoom with mouse wheel
-    window.addEventListener(
-        'wheel',
-        function (e) {
-            if (!previewActive) return;
-
-            e.preventDefault();
-
-            const zoomStep = 0.1;
-
-            const oldZoom = previewZoom;
-
-            if (e.deltaY < 0) {
-                previewZoom += zoomStep;
-            } else {
-                previewZoom -= zoomStep;
-            }
-
-            previewZoom = Math.max(0.2, Math.min(5, previewZoom));
-
-            // Zoom around mouse cursor
-            const rect = document.getElementById('board')?.getBoundingClientRect();
-
-            if (rect) {
-                const mouseX = e.clientX - rect.left;
-                const mouseY = e.clientY - rect.top;
-
-                const zoomRatio = previewZoom / oldZoom;
-
-                previewPanX =
-                    e.clientX - (e.clientX - previewPanX) * zoomRatio;
-
-                previewPanY =
-                    e.clientY - (e.clientY - previewPanY) * zoomRatio;
-            }
-
-            updatePreviewTransform();
-        },
-        { passive: false }
-    );
-
-    // Start panning
-    window.addEventListener('mousedown', function (e) {
+    // Capture pointerdown before the existing canvas handler.
+    // This stops drawing/selection while Preview is active.
+    document.addEventListener('pointerdown', (e) => {
         if (!previewActive) return;
+        if (isUiTarget(e.target)) return;
+        if (e.button !== 0 && e.pointerType !== 'touch') return;
 
-        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
 
         isPanning = true;
+        pointerId = e.pointerId;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
 
-        startX = e.clientX - previewPanX;
-        startY = e.clientY - previewPanY;
+        try {
+            boardCanvas.setPointerCapture?.(e.pointerId);
+        } catch (_) {}
 
         document.body.style.cursor = 'grabbing';
+    }, { capture: true });
+
+    document.addEventListener('pointermove', (e) => {
+        if (!previewActive || !isPanning) return;
+        if (pointerId !== e.pointerId) return;
 
         e.preventDefault();
-    });
+        e.stopImmediatePropagation();
 
-    // Pan
-    window.addEventListener('mousemove', function (e) {
+        const dx = e.clientX - lastClientX;
+        const dy = e.clientY - lastClientY;
+
+        panX += dx;
+        panY += dy;
+
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+
+        applyCamera();
+    }, { capture: true });
+
+    function finishPan(e) {
         if (!previewActive || !isPanning) return;
+        if (e && pointerId !== e.pointerId) return;
 
-        previewPanX = e.clientX - startX;
-        previewPanY = e.clientY - startY;
-
-        updatePreviewTransform();
-    });
-
-    // Stop panning
-    window.addEventListener('mouseup', function () {
-        if (!previewActive) return;
+        if (e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
 
         isPanning = false;
+
+        try {
+            if (e) boardCanvas.releasePointerCapture?.(e.pointerId);
+        } catch (_) {}
+
+        pointerId = null;
         document.body.style.cursor = '';
-    });
+    }
 
-    // Keyboard controls
-    window.addEventListener('keydown', function (e) {
+    document.addEventListener('pointerup', finishPan, { capture: true });
+    document.addEventListener('pointercancel', finishPan, { capture: true });
+
+    // Keyboard controls.
+    document.addEventListener('keydown', (e) => {
         if (!previewActive) return;
 
-        // Escape = exit
         if (e.key === 'Escape') {
+            e.preventDefault();
             exitPreview();
+            return;
         }
 
-        // + = zoom in
-        if (e.key === '+' || e.key === '=') {
-            previewZoom = Math.min(5, previewZoom + 0.1);
-            updatePreviewTransform();
-        }
-
-        // - = zoom out
-        if (e.key === '-') {
-            previewZoom = Math.max(0.2, previewZoom - 0.1);
-            updatePreviewTransform();
-        }
-
-        // 0 = reset
         if (e.key === '0') {
-            previewZoom = 1;
-            previewPanX = 0;
-            previewPanY = 0;
-            updatePreviewTransform();
+            e.preventDefault();
+            resetView();
+            return;
         }
-    });
 
-    // Double click = reset view
-    window.addEventListener('dblclick', function (e) {
+        if (e.key === '+' || e.key === '=') {
+            e.preventDefault();
+            zoomAt(
+                window.innerWidth / 2,
+                window.innerHeight / 2,
+                zoom + ZOOM_STEP
+            );
+            return;
+        }
+
+        if (e.key === '-') {
+            e.preventDefault();
+            zoomAt(
+                window.innerWidth / 2,
+                window.innerHeight / 2,
+                zoom - ZOOM_STEP
+            );
+        }
+    }, { capture: true });
+
+    // Double-click board = reset camera.
+    document.addEventListener('dblclick', (e) => {
         if (!previewActive) return;
-
-        previewZoom = 1;
-        previewPanX = 0;
-        previewPanY = 0;
-
-        updatePreviewTransform();
+        if (isUiTarget(e.target)) return;
 
         e.preventDefault();
-    });
+        e.stopPropagation();
+        resetView();
+    }, { capture: true });
 
-    createPreviewOverlay();
+    createBadge();
+    updateBadge();
 
-    // Public API
     window.openxPreview = {
         enter: enterPreview,
         exit: exitPreview,
-        toggle: function () {
-            previewActive ? exitPreview() : enterPreview();
-        }
+        toggle: togglePreview,
+        reset: resetView,
+        getState: () => ({
+            active: previewActive,
+            zoom,
+            panX,
+            panY
+        })
     };
-
 })();
