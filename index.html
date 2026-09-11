@@ -293,18 +293,6 @@
 }
 @media(max-width:900px){.openx-periodic-panel{width:100vw;height:100vh;border-radius:0}.openx-periodic-stage{padding:10px}.openx-classic-wrap{min-width:980px}.openx-classic-grid{grid-template-columns:52px repeat(18,52px);grid-template-rows:repeat(10,72px)}#openx-periodic-table{grid-template-columns:repeat(18,52px);grid-template-rows:repeat(10,72px)}.openx-axis{grid-template-columns:52px repeat(18,52px)}.openx-element,.openx-series-placeholder{padding:3px}.openx-el-symbol{font-size:24px}.openx-el-name{font-size:8px}.openx-periodic-title{font-size:22px}}
 </style>
-
-<style id="openxPreviewFixStyles">
-  /* Preview is a camera/view mode; it must never disable the toolbar. */
-  body.openx-preview-active .tool#btnPreview {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-  }
-  body.openx-preview-active {
-    overflow: hidden;
-  }
-</style>
-
 </head>
 <body>
 <!-- OpenX intro video temporarily disabled for bandwidth testing. -->
@@ -580,39 +568,9 @@
     </div>
     <span class="tool-label">Simulations</span>
   </button>
-<button class="tool" id="btnUndo" title="Undo">
-    <div class="icon-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 7v6h6"></path>
-            <path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"></path>
-        </svg>
-    </div>
-    <span class="tool-label">Undo</span>
-</button>
-
-<!--  ============================================================================
-   OPENX PREVIEW MODE — ZOOM / PAN / INFINITE-CANVAS STYLE VIEW
-============================================================================ */ -->
-<button class="tool" id="btnRedo" title="Redo" type="button">
-    <div class="icon-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 7v6h-6"></path>
-            <path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"></path>
-        </svg>
-    </div>
-    <span class="tool-label">Redo</span>
-</button>
-
-<button class="tool" id="btnPreview" title="Preview Mode" type="button">
-    <div class="icon-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-        </svg>
-    </div>
-    <span class="tool-label">Preview</span>
-</button>
-
+<button class="tool" id="btnUndo" title="Undo"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"></path></svg></div><span class="tool-label">Undo</span></button>
+<button class="tool" id="btnRedo" title="Redo"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"></path></svg></div><span class="tool-label">Redo</span></button>
+<button class="tool" id="btnPreview" title="Preview Mode"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></div><span class="tool-label">Preview</span></button>
 
   <!-- Replaced "Add AI" with the 3-dot "More" button -->
   <div class="more-menu-container" style="position: relative;">
@@ -873,8 +831,7 @@
   <div id="openxInstantRing" class="openx-instant-ring hidden"></div>
 </div>
 
-<script src="./app(6)-fixed.js" type="module"></script>
-<script src="ui_logic.js" type="module"></script>
+<script src="app.js" type="module"></script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {
@@ -1912,12 +1869,6 @@
         <div class="on-prot-btn" id="prot-btn-resize" title="Resize" style="background:linear-gradient(135deg,#5b8def,#2979ff); border:none; top:97%; left:80%; pointer-events:auto; width:30px; height:30px;"><svg width="16" height="16" fill="white" viewBox="0 0 24 24" style="transform:rotate(-45deg);"><path d="M9 5L3.5 12L9 19M15 5L20.5 12L15 19" stroke="white" stroke-width="2" fill="none"/></svg></div>
     </div>
 </div>
- 
-</script>
-
-
-
-
 
 </body>
 </html>

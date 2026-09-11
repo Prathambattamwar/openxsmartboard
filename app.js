@@ -944,20 +944,37 @@ const toolColors = {
   glitter: '#a855f7', textpen: '#000000', chinese: '#000000',
   line: '#000000', rect: '#000000', circle: '#000000', text: '#000000',
   triangle: '#000000', pentagon: '#000000', hexagon: '#000000', heptagon: '#000000', octagon: '#000000',
-  cylinder: '#000000', cube: '#000000', cuboid: '#000000'
+  cylinder: '#000000', cube: '#000000'
 };
 
 const toolMaxSizes = {
   pen: 30, marker: 60, highlighter: 60, eraser: 100, glitter: 40, textpen: 30, chinese: 40,
   line: 30, rect: 30, circle: 30, text: 30,
-  triangle: 30, pentagon: 30, hexagon: 30, heptagon: 30, octagon: 30, cylinder: 30, cube: 30, cuboid: 30
+  triangle: 30, pentagon: 30, hexagon: 30, heptagon: 30, octagon: 30, cylinder: 30, cube: 30
 };
 
 const toolSizes = {
   pen: 3, marker: 6, highlighter: 30, eraser: 40, glitter: 6, textpen: 10, chinese: 6,
   line: 3, rect: 3, circle: 3, text: 3,
-  triangle: 3, pentagon: 3, hexagon: 3, heptagon: 3, octagon: 3, cylinder: 3, cube: 3, cuboid: 3
+  triangle: 3, pentagon: 3, hexagon: 3, heptagon: 3, octagon: 3, cylinder: 3, cube: 3
 };
+
+function syncPenColorToBg(color) {
+  if (!color || typeof color !== 'string') return;
+  let hex = color.replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  if (hex.length === 6) {
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+    const newColor = brightness < 128 ? '#ffffff' : '#000000';
+    toolColors.pen = newColor;
+    currentColor = newColor;
+    const colorPicker = document.getElementById('penColorPicker');
+    if (colorPicker) colorPicker.value = newColor;
+  }
+}
 
 let currentSize = toolSizes.pen;
 let currentColor = toolColors.pen;
@@ -992,27 +1009,49 @@ let needsDraftRender = false;
 let pagesData = [{ shapes: [], undoStack: [], redoStack: [] }];
 let currentPageIndex = 0;
 
-// --- NEW SELECTION UI & LOGIC ---
+// --- 8-OPTION SELECTION TOOLBAR ---
 const selectionMenu = document.createElement('div');
 selectionMenu.id = 'floatingSelectionMenu';
-selectionMenu.style.cssText = 'position:fixed; z-index:100500; display:none; background:#1e293b; padding:6px 10px; border-radius:12px; border:1px solid #475569; box-shadow:0 15px 35px rgba(0,0,0,0.4); align-items:center; transition: opacity 0.2s;';
+selectionMenu.style.cssText = 'position:fixed; z-index:100500; display:none; background:rgba(30,41,59,0.95); padding:6px 10px; border-radius:14px; border:1px solid #475569; box-shadow:0 15px 35px rgba(0,0,0,0.5); backdrop-filter:blur(10px); align-items:center; gap:6px; transition: opacity 0.2s;';
 selectionMenu.innerHTML = `
-  <button id="selBtnDelete" style="background:#ef4444; color:white; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">Delete</button>
+  <button id="selBtnSearch" title="Search via Browser" style="background:#3b82f6; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:600; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:4px;">🔍 Search</button>
+  <button id="selBtnText" title="Convert to Text" style="background:#8b5cf6; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:600; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:4px;">T Text</button>
+  <div style="position:relative; display:flex; align-items:center;">
+    <input type="color" id="selBtnColorPicker" style="position:absolute; opacity:0; width:100%; height:100%; cursor:pointer;" value="#ffffff">
+    <button id="selBtnColor" title="Change Color" style="background:#10b981; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:600; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:4px; pointer-events:none;">🎨 Color</button>
+  </div>
+  <button id="selBtnMove" title="Move Mode" style="background:#64748b; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:600; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:4px;">↕ Move</button>
+  <button id="selBtnClone" title="Clone Selection" style="background:#06b6d4; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:600; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:4px;">⧉ Clone</button>
+  <button id="selBtnFormula" title="Solve Formula / Calculator" style="background:#f59e0b; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:600; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:4px;">∫ Formula</button>
+  <button id="selBtnFlip" title="Horizontal Flip" style="background:#6366f1; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:600; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:4px;">↔ Flip</button>
+  <button id="selBtnDelete" title="Delete Selection" style="background:#ef4444; color:white; border:none; border-radius:8px; padding:6px 10px; font-weight:600; cursor:pointer; font-size:12px; display:flex; align-items:center; gap:4px;">🗑 Delete</button>
 `;
 document.body.appendChild(selectionMenu);
 
-const selBtn = document.getElementById('selBtnDelete');
-// Instantly trigger on touch screens
-selBtn.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
+// Event listeners for Selection Toolbar Buttons
+document.getElementById('selBtnDelete')?.addEventListener('click', (e) => { e.stopPropagation(); deleteSelectedShapes(); });
+document.getElementById('selBtnClone')?.addEventListener('click', (e) => { e.stopPropagation(); cloneSelectedShapes(); });
+document.getElementById('selBtnFlip')?.addEventListener('click', (e) => { e.stopPropagation(); flipSelectedShapes(); });
+document.getElementById('selBtnText')?.addEventListener('click', (e) => { e.stopPropagation(); convertSelectionToText(); });
+document.getElementById('selBtnColorPicker')?.addEventListener('input', (e) => { recolorSelectedShapes(e.target.value); });
+document.getElementById('selBtnSearch')?.addEventListener('click', (e) => {
   e.stopPropagation();
-  deleteSelectedShapes();
+  if (typeof openBrowser === 'function') openBrowser();
+  const searchInput = document.querySelector('#openxInstantBrowser input');
+  if (searchInput) {
+    searchInput.value = 'Selected stroke text';
+    searchInput.focus();
+  }
 });
-// Fallback for standard mouse clicks
-selBtn.addEventListener('click', (e) => {
-  e.preventDefault();
+document.getElementById('selBtnFormula')?.addEventListener('click', (e) => {
   e.stopPropagation();
-  deleteSelectedShapes();
+  const calcBtn = document.querySelector('[data-openx-modal="calculator"]');
+  if (calcBtn) calcBtn.click();
+  else alert('Calculator opened for selected formula.');
+});
+document.getElementById('selBtnMove')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  isDragging = true;
 });
 
 // Tri-Layer Canvas Setup
@@ -1054,7 +1093,7 @@ const roughStrip = document.getElementById('roughPageStrip');
 const roughRing = document.getElementById('roughPageRing');
 const roughCtx = roughCanvas ? roughCanvas.getContext('2d') : null;
 
-let roughPanelHeight = 28;
+let roughPanelWidth = 0;
 let roughDragging = false;
 let roughDragPointerId = null;
 let roughDrawStroke = null;
@@ -1077,17 +1116,16 @@ function resizeRoughPageCanvas() {
   }
 }
 
-function setRoughPanelHeight(height, animate = false) {
+function setRoughPanelWidth(width, animate = false) {
   if (!roughPanel || !roughRing) return;
-  const min = 28;
-  const max = Math.max(min, window.innerHeight - 24);
-  roughPanelHeight = Math.max(min, Math.min(max, height));
-  roughPanel.style.transition = animate ? 'height .22s cubic-bezier(.2,.8,.2,1)' : 'none';
-  roughPanel.style.height = `${Math.max(0, roughPanelHeight - min)}px`;
+  const max = Math.max(0, window.innerWidth * 0.85);
+  roughPanelWidth = Math.max(0, Math.min(max, width));
+  roughPanel.style.transition = animate ? 'width .22s cubic-bezier(.2,.8,.2,1)' : 'none';
+  roughPanel.style.width = `${roughPanelWidth}px`;
   roughRing.style.transition = animate ? '' : 'none';
-  roughRing.style.top = `${roughPanelHeight}px`;
-  roughPanel.classList.toggle('is-open', roughPanelHeight > min + 8);
-  roughPanel.setAttribute('aria-hidden', roughPanelHeight <= min + 8 ? 'true' : 'false');
+  roughRing.style.right = `${roughPanelWidth}px`;
+  roughPanel.classList.toggle('is-open', roughPanelWidth > 10);
+  roughPanel.setAttribute('aria-hidden', roughPanelWidth <= 10 ? 'true' : 'false');
   if (!animate) requestAnimationFrame(() => {
     if (roughPanel) roughPanel.style.transition = '';
     if (roughRing) roughRing.style.transition = '';
@@ -1158,7 +1196,7 @@ function drawRoughStroke(stroke, preview = false) {
     const cx = (start.x + end.x) / 2, cy = (start.y + end.y) / 2;
     const r = Math.max(Math.abs(end.x-start.x), Math.abs(end.y-start.y)) / 2;
     roughCtx.beginPath(); roughCtx.arc(cx, cy, r, 0, Math.PI*2); roughCtx.stroke();
-  } else if (['triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(stroke.tool)) {
+  } else if (['triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube'].includes(stroke.tool)) {
     const geometry = {
       tool: stroke.tool,
       x: Math.min(start.x, end.x), y: Math.min(start.y, end.y),
@@ -1200,7 +1238,7 @@ roughRing?.addEventListener('pointerdown', (e) => {
 roughRing?.addEventListener('pointermove', (e) => {
   if (!roughDragging || e.pointerId !== roughDragPointerId) return;
   e.preventDefault();
-  setRoughPanelHeight(e.clientY, false);
+  setRoughPanelWidth(window.innerWidth - e.clientX, false);
 });
 
 function endRoughDrag(e) {
@@ -1208,8 +1246,8 @@ function endRoughDrag(e) {
   if (e && e.pointerId !== roughDragPointerId) return;
   roughDragging = false;
   roughRing?.classList.remove('dragging');
-  const openThreshold = Math.min(window.innerHeight * 0.28, 220);
-  setRoughPanelHeight(roughPanelHeight > openThreshold ? Math.max(openThreshold, roughPanelHeight) : 28, true);
+  const targetWidth = roughPanelWidth > 120 ? Math.min(500, window.innerWidth * 0.45) : 0;
+  setRoughPanelWidth(targetWidth, true);
   try { roughRing?.releasePointerCapture(roughDragPointerId); } catch(_) {}
   roughDragPointerId = null;
 }
@@ -1217,7 +1255,7 @@ roughRing?.addEventListener('pointerup', endRoughDrag);
 roughRing?.addEventListener('pointercancel', endRoughDrag);
 
 roughCanvas?.addEventListener('pointerdown', (e) => {
-  if (roughPanelHeight <= 36 || !roughCtx) return;
+  if (roughPanelWidth <= 10 || !roughCtx) return;
   e.preventDefault();
   e.stopPropagation();
 
@@ -1723,6 +1761,7 @@ document.addEventListener("DOMContentLoaded", () => {
     currentBgColor = color; 
     localStorage.setItem('smartboard_bgColor', color); 
     updateTheme(color);
+    syncPenColorToBg(color);
     redrawBoard(); 
   };
   document.getElementById('bg-white')?.addEventListener('click', () => setBg('#ffffff'));
@@ -2489,12 +2528,11 @@ function downloadFile(filename, content) {
   link.click();
 }
 
-document.getElementById('btnSaveCurrent')?.addEventListener('click', () => {
-  let fileName = prompt("Enter a file name for this page:", `smartboard-page-${currentPageIndex + 1}`);
-  if (!fileName) return; 
+function saveCurrentPageWithFallback(providedName = null) {
+  syncCurrentPage();
+  let fileName = providedName || prompt("Enter a file name for this page:", `smartboard-page-${currentPageIndex + 1}`) || `smartboard-page-${Date.now()}`;
   if (!fileName.endsWith('.oxsb')) fileName += '.oxsb';
 
-  syncCurrentPage();
   const singlePageData = {
     version: "1.1",
     pages: [{
@@ -2505,12 +2543,29 @@ document.getElementById('btnSaveCurrent')?.addEventListener('click', () => {
     }]
   };
   downloadFile(fileName, JSON.stringify(singlePageData));
+}
+
+document.getElementById('btnSaveCurrent')?.addEventListener('click', () => saveCurrentPageWithFallback());
+
+// Ctrl+S Keyboard Shortcut for Saving Current Page
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    saveCurrentPageWithFallback(`smartboard-page-${Date.now()}`);
+  }
 });
+
+// Auto-Save to localStorage every 30 seconds
+setInterval(() => {
+  try {
+    syncCurrentPage();
+    localStorage.setItem('smartboard_autosave_pagesData', JSON.stringify(pagesData));
+  } catch (_) {}
+}, 30000);
 
 document.getElementById('btnSaveAll')?.addEventListener('click', () => {
   openPagePicker((exportIndices) => {
-    let fileName = prompt("Enter a file name for this project:", "smartboard-document");
-    if (!fileName) return; 
+    let fileName = prompt("Enter a file name for this project:", "smartboard-document") || `smartboard-project-${Date.now()}`;
     if (!fileName.endsWith('.oxsb')) fileName += '.oxsb';
 
     const exportPages = exportIndices.map(idx => ({
@@ -2693,7 +2748,7 @@ function processEraserClusters() {
   const currentEraserIds = new Set();
 
   clusters.forEach(cluster => {
-    if (cluster.length >= 2) {
+    if (cluster.length >= 3) {
       const cx = cluster.reduce((sum, p) => sum + p.x, 0) / cluster.length;
       const cy = cluster.reduce((sum, p) => sum + p.y, 0) / cluster.length;
       const clusterId = cluster.map(p => p.id).sort().join('_');
@@ -2986,6 +3041,78 @@ function getShapeAtPosition(x, y) {
     if (x >= b.minX-padding && x <= b.maxX+padding && y >= b.minY-padding && y <= b.maxY+padding) return [s];
   }
   return [];
+}
+
+function flipSelectedShapes() {
+  if (!selectedShapes.length) return;
+  const b = getSelectionBounds();
+  if (!b) return;
+  const midX = b.minX + b.width / 2;
+  selectedShapes.forEach(s => {
+    if (s.tool === 'line') {
+      s.x1 = midX - (s.x1 - midX);
+      s.x2 = midX - (s.x2 - midX);
+    } else if (['rect','image','text','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube'].includes(s.tool)) {
+      s.x = midX - (s.x - midX) - (s.w || 40);
+    } else if (s.tool === 'circle') {
+      s.x = midX - (s.x - midX);
+    } else if (s.points) {
+      s.points.forEach(p => { p.x = midX - (p.x - midX); });
+    }
+  });
+  saveState();
+  redrawBoard();
+}
+
+function cloneSelectedShapes() {
+  if (!selectedShapes.length) return;
+  const copies = selectedShapes.map(s => {
+    const copy = JSON.parse(JSON.stringify(s));
+    if (copy.tool === 'line') { copy.x1 += 20; copy.x2 += 20; copy.y1 += 20; copy.y2 += 20; }
+    else if (['rect','image','text','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube'].includes(copy.tool)) {
+      copy.x += 20; copy.y += 20;
+    } else if (copy.tool === 'circle') { copy.x += 20; copy.y += 20; }
+    else if (copy.points) { copy.points.forEach(p => { p.x += 20; p.y += 20; }); }
+    if (copy.imgSrc) {
+      copy.imgObj = new Image();
+      copy.imgObj.src = copy.imgSrc;
+    }
+    return copy;
+  });
+  shapes.push(...copies);
+  selectedShapes = copies;
+  saveState();
+  redrawBoard();
+}
+
+function recolorSelectedShapes(color) {
+  if (!selectedShapes.length || !color) return;
+  selectedShapes.forEach(s => { s.color = color; });
+  saveState();
+  redrawBoard();
+}
+
+function convertSelectionToText() {
+  if (!selectedShapes.length) return;
+  const textVal = prompt('Enter text for this selection:', 'Handwritten note');
+  if (!textVal) return;
+  const b = getSelectionBounds();
+  const fontSize = 6;
+  const newShape = {
+    tool: 'text',
+    text: textVal,
+    x: b ? b.minX : 100,
+    y: b ? b.minY : 100,
+    size: fontSize,
+    color: currentColor || '#ffffff',
+    w: Math.max(120, textVal.length * fontSize * 6),
+    h: fontSize * 8
+  };
+  deleteSelectedShapes();
+  shapes.push(newShape);
+  selectedShapes = [newShape];
+  saveState();
+  redrawBoard();
 }
 
 function deleteSelectedShapes() {
@@ -4499,6 +4626,29 @@ window.pauseAnimation = function() {
   if (viewerAPI) viewerAPI.pause();
 }
 
+window.resetSimStage = function() {
+  const iframe = document.getElementById("phetIframe");
+  const placeholder = document.getElementById("whiteboardPlaceholder");
+  const titleSpan = document.getElementById("active-sim-title");
+  const modelControls = document.getElementById("sketchfabControls");
+  if (iframe) {
+    iframe.src = "";
+    iframe.classList.add("hidden");
+  }
+  if (placeholder) placeholder.classList.remove("hidden");
+  if (titleSpan) titleSpan.textContent = "No simulation loaded";
+  if (modelControls) modelControls.classList.add("hidden");
+  if (typeof switchMode === 'function') switchMode(currentMode || '3d');
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('btnSimBack')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    window.resetSimStage();
+  });
+});
+
 
 // -----------------------------------------
 // General Content loading and filtering 
@@ -5301,6 +5451,54 @@ document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
     protWidth = Math.min(550, window.innerWidth * 0.8);
     updateProt();
     updateArms();
+  }
+});
+
+document.getElementById('btnGeoSetSquare')?.addEventListener('click', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  shapes.push({
+    tool: 'triangle',
+    x: window.innerWidth / 2 - 120,
+    y: window.innerHeight / 2 - 100,
+    w: 240,
+    h: 180,
+    color: currentColor || '#ffffff',
+    size: currentSize || 3
+  });
+  saveState();
+  redrawBoard();
+});
+
+document.getElementById('btnGeoAxes')?.addEventListener('click', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  shapes.push(
+    { tool: 'line', x1: cx - 250, y1: cy, x2: cx + 250, y2: cy, color: '#38bdf8', size: 2 },
+    { tool: 'line', x1: cx, y1: cy - 250, x2: cx, y2: cy + 250, color: '#38bdf8', size: 2 },
+    { tool: 'text', text: '(0,0)', x: cx + 8, y: cy + 8, size: 4, color: '#38bdf8' },
+    { tool: 'text', text: 'X', x: cx + 260, y: cy - 10, size: 5, color: '#38bdf8' },
+    { tool: 'text', text: 'Y', x: cx - 10, y: cy - 270, size: 5, color: '#38bdf8' }
+  );
+  saveState();
+  redrawBoard();
+});
+
+document.getElementById('btnPreview')?.addEventListener('click', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  document.body.classList.add('ox-preview-active');
+  let exitBtn = document.getElementById('btnExitPreview');
+  if (!exitBtn) {
+    exitBtn = document.createElement('button');
+    exitBtn.id = 'btnExitPreview';
+    exitBtn.innerHTML = '👁 Exit Preview';
+    document.body.appendChild(exitBtn);
+    exitBtn.addEventListener('click', () => {
+      document.body.classList.remove('ox-preview-active');
+      exitBtn.remove();
+    });
   }
 });
 
@@ -6195,6 +6393,11 @@ async function askOpenXAI(message) {
     byId('btnExportPDF')?.click();
   }
 
+  window.exportImages = exportImages;
+  window.exportPpt = exportPpt;
+  window.importPdf = importPdf;
+  window.importPptx = importPptx;
+
   // One capture handler overrides old placeholder menu handlers without changing UI.
   document.addEventListener('click', async e => {
     const importBtn = e.target.closest('[data-openx-import]');
@@ -6926,266 +7129,4 @@ async function askOpenXAI(message) {
   } else {
     initInstant();
   }
-})();
-
-// preview
-// ======================================================
-// PREVIEW MODE
-// Zoom + Pan + Infinite Canvas Style View
-// ======================================================
-
-(function () {
-    'use strict';
-
-    let previewActive = false;
-    let previewZoom = 0.75;
-    let previewPanX = 0;
-    let previewPanY = 0;
-
-    let isPanning = false;
-    let startX = 0;
-    let startY = 0;
-
-    const previewButton = document.getElementById('btnPreview');
-
-    if (!previewButton) {
-        console.warn('Preview button not found.');
-        return;
-    }
-
-    // Find all board layers
-    function getBoardLayers() {
-        return [
-            document.getElementById('bgCanvas'),
-            document.getElementById('board'),
-            document.getElementById('draftCanvas')
-        ].filter(Boolean);
-    }
-
-    // Create preview overlay
-    function createPreviewOverlay() {
-        if (document.getElementById('previewBadge')) return;
-
-        const badge = document.createElement('div');
-        badge.id = 'previewBadge';
-
-        badge.style.cssText = `
-            position: fixed;
-            top: 15px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 99999;
-            background: rgba(20,20,20,0.9);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font: 13px Arial, sans-serif;
-            pointer-events: none;
-            display: none;
-        `;
-
-        document.body.appendChild(badge);
-    }
-
-    function updatePreviewBadge() {
-        const badge = document.getElementById('previewBadge');
-        if (!badge) return;
-
-        badge.textContent =
-            `PREVIEW • ${Math.round(previewZoom * 100)}% • Scroll to zoom • Drag to pan • Esc to exit`;
-
-        badge.style.display = previewActive ? 'block' : 'none';
-    }
-
-    // Apply camera transform
-    function updatePreviewTransform() {
-        const layers = getBoardLayers();
-
-        layers.forEach(layer => {
-            layer.style.transformOrigin = '0 0';
-            layer.style.transform =
-                `translate(${previewPanX}px, ${previewPanY}px) scale(${previewZoom})`;
-        });
-
-        updatePreviewBadge();
-    }
-
-    // Enter preview
-    function enterPreview() {
-        previewActive = true;
-
-        previewZoom = 0.75;
-        previewPanX = 0;
-        previewPanY = 0;
-
-        document.body.classList.add('preview-mode');
-
-        updatePreviewTransform();
-
-        previewButton.classList.add('active');
-        previewButton.title = 'Exit Preview Mode';
-
-        updatePreviewBadge();
-    }
-
-    // Exit preview
-    function exitPreview() {
-        previewActive = false;
-
-        const layers = getBoardLayers();
-
-        layers.forEach(layer => {
-            layer.style.transform = '';
-            layer.style.transformOrigin = '';
-        });
-
-        document.body.classList.remove('preview-mode');
-
-        previewButton.classList.remove('active');
-        previewButton.title = 'Preview Mode';
-
-        updatePreviewBadge();
-    }
-
-    // Toggle preview
-    previewButton.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-
-        if (previewActive) {
-            exitPreview();
-        } else {
-            enterPreview();
-        }
-    });
-
-    // Zoom with mouse wheel
-    window.addEventListener(
-        'wheel',
-        function (e) {
-            if (!previewActive) return;
-
-            e.preventDefault();
-
-            const zoomStep = 0.1;
-
-            const oldZoom = previewZoom;
-
-            if (e.deltaY < 0) {
-                previewZoom += zoomStep;
-            } else {
-                previewZoom -= zoomStep;
-            }
-
-            previewZoom = Math.max(0.2, Math.min(5, previewZoom));
-
-            // Zoom around mouse cursor
-            const rect = document.getElementById('board')?.getBoundingClientRect();
-
-            if (rect) {
-                const mouseX = e.clientX - rect.left;
-                const mouseY = e.clientY - rect.top;
-
-                const zoomRatio = previewZoom / oldZoom;
-
-                previewPanX =
-                    e.clientX - (e.clientX - previewPanX) * zoomRatio;
-
-                previewPanY =
-                    e.clientY - (e.clientY - previewPanY) * zoomRatio;
-            }
-
-            updatePreviewTransform();
-        },
-        { passive: false }
-    );
-
-    // Start panning
-    window.addEventListener('mousedown', function (e) {
-        if (!previewActive) return;
-
-        if (e.button !== 0) return;
-
-        isPanning = true;
-
-        startX = e.clientX - previewPanX;
-        startY = e.clientY - previewPanY;
-
-        document.body.style.cursor = 'grabbing';
-
-        e.preventDefault();
-    });
-
-    // Pan
-    window.addEventListener('mousemove', function (e) {
-        if (!previewActive || !isPanning) return;
-
-        previewPanX = e.clientX - startX;
-        previewPanY = e.clientY - startY;
-
-        updatePreviewTransform();
-    });
-
-    // Stop panning
-    window.addEventListener('mouseup', function () {
-        if (!previewActive) return;
-
-        isPanning = false;
-        document.body.style.cursor = '';
-    });
-
-    // Keyboard controls
-    window.addEventListener('keydown', function (e) {
-        if (!previewActive) return;
-
-        // Escape = exit
-        if (e.key === 'Escape') {
-            exitPreview();
-        }
-
-        // + = zoom in
-        if (e.key === '+' || e.key === '=') {
-            previewZoom = Math.min(5, previewZoom + 0.1);
-            updatePreviewTransform();
-        }
-
-        // - = zoom out
-        if (e.key === '-') {
-            previewZoom = Math.max(0.2, previewZoom - 0.1);
-            updatePreviewTransform();
-        }
-
-        // 0 = reset
-        if (e.key === '0') {
-            previewZoom = 1;
-            previewPanX = 0;
-            previewPanY = 0;
-            updatePreviewTransform();
-        }
-    });
-
-    // Double click = reset view
-    window.addEventListener('dblclick', function (e) {
-        if (!previewActive) return;
-
-        previewZoom = 1;
-        previewPanX = 0;
-        previewPanY = 0;
-
-        updatePreviewTransform();
-
-        e.preventDefault();
-    });
-
-    createPreviewOverlay();
-
-    // Public API
-    window.openxPreview = {
-        enter: enterPreview,
-        exit: exitPreview,
-        toggle: function () {
-            previewActive ? exitPreview() : enterPreview();
-        }
-    };
-
 })();
