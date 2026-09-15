@@ -1,7 +1,4 @@
 // --- FIREBASE AUTHENTICATION & LICENSE VALIDATION ---
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 // --- TESSERACT OCR OPTIMIZATION ---
 let tesseractWorker = null;
@@ -828,3 +825,4 @@ function runFlyingOrbitAnimation() {
   });
 });
 
+// ============================================================================

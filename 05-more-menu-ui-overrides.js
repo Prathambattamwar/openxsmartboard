@@ -1,3 +1,258 @@
+// =========================================================
+// GEOMETRY TOOLS MENU
+// =========================================================
+const btnGeometryTools = document.getElementById('btnGeometryTools');
+const geometryToolsDropdownMenu = document.getElementById('geometryToolsDropdownMenu');
+
+btnGeometryTools?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  geometryToolsDropdownMenu?.classList.toggle('hidden');
+
+  // Keep the More menu independent from the new Geometry Tools menu.
+  document.getElementById('moreDropdownMenu')?.classList.add('hidden');
+  document.getElementById('exportDropdownMenu')?.classList.add('hidden');
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.geometry-tools-container')) {
+    geometryToolsDropdownMenu?.classList.add('hidden');
+  }
+});
+
+// =========================================================
+// GEOMETRY TOOLS DROPDOWN ACTIVATORS
+// =========================================================
+document.getElementById('btnGeoCompass')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  isCompassVisible = true;
+  compass.x = window.innerWidth / 2;
+  compass.y = window.innerHeight / 2;
+  if (compCanvas) {
+    compCanvas.style.display = 'block';
+    compCanvas.style.pointerEvents = 'auto';
+    resizeCompass();
+    renderCompass();
+  }
+});
+
+document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  if (protContainer) {
+    protContainer.style.display = 'block';
+    protPosX = window.innerWidth / 2;
+    protPosY = window.innerHeight / 2;
+    protRot = 0;
+    protWidth = Math.min(550, window.innerWidth * 0.8);
+    updateProt();
+    updateArms();
+  }
+});
+
+document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  rulerVisible = true;
+  if (rW2) {
+    rSt.cm = 15;
+    rSt.angle = 0;
+    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
+    rSt.y = Math.round((window.innerHeight - RH) / 2);
+    rW2.style.display = 'block';
+    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
+    rTransform();
+  }
+});
+
+/* ===== OPENX SCREENSHOT-STYLE STYLUS PANEL ===== */
+(() => {
+  const modal = document.getElementById('openxStylusModal');
+  const opener = document.getElementById('btnStylusGroup');
+  const closeBtn = document.getElementById('openxStylusClose');
+  const title = document.getElementById('openxStylusTitle');
+  const size = document.getElementById('openxStylusSize');
+  const preview = document.getElementById('openxStylusColorPreview');
+  const tray = document.getElementById('openxStylusTray');
+  const colorsBox = document.getElementById('openxStylusColors');
+  if (!modal || !opener || !size || !preview || !tray || !colorsBox) return;
+
+  const colors = ['#ff1c13','#ff920d','#ffc32b','#65c83d','#39268e','#416bb5','#5b9aad','#ed149b','#215d00','#050505','#948c7e','#eeeeee'];
+  colors.forEach(color => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'openx-color-swatch'; b.style.background = color; b.dataset.color = color;
+    colorsBox.appendChild(b);
+  });
+  const picker = document.createElement('input');
+  picker.type = 'color'; picker.value = toolColors[currentTool] || '#000000'; picker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none';
+  const pickWrap = document.createElement('button'); pickWrap.type='button'; pickWrap.className='openx-color-swatch picker'; pickWrap.textContent='⌕'; pickWrap.title='Custom color';
+  colorsBox.append(pickWrap,picker);
+
+  const refresh = () => {
+    const c = toolColors[currentTool] || '#000000';
+    preview.style.background = c; picker.value = c;
+    size.max = toolMaxSizes[currentTool] || 100; size.value = toolSizes[currentTool] || 3;
+    title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
+    colorsBox.querySelectorAll('.openx-color-swatch[data-color]').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === c.toLowerCase()));
+  };
+  const open = () => { closePopovers(); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false'); refresh(); };
+  const close = () => { modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); };
+
+  // Capture phase prevents the old horizontal stylus popover from opening.
+  opener.addEventListener('pointerdown', e => { e.preventDefault(); e.stopImmediatePropagation(); open(); }, true);
+  opener.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  closeBtn?.addEventListener('click', close);
+  modal.addEventListener('pointerdown', e => { if (e.target === modal) close(); });
+  tray.addEventListener('click', e => {
+    const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
+    currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
+    tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
+    refresh();
+    // Yahan se close() hata diya gaya hai taaki pen select karne par panel band na ho.
+  });
+
+  // Jaise hi canvas par first touch hoga, panel fatak se hat jayega
+  document.getElementById('board').addEventListener('pointerdown', () => {
+    if (!modal.classList.contains('hidden')) {
+      close();
+    }
+  });
+  size.addEventListener('input', () => { setToolSize(currentTool, Number(size.value)); currentSize = Number(size.value); updateSizePreview(); });
+  colorsBox.addEventListener('click', e => {
+    const b = e.target.closest('.openx-color-swatch[data-color]'); if (!b) return;
+    currentColor = b.dataset.color; toolColors[currentTool] = currentColor; if (mainColorPicker) mainColorPicker.value = currentColor; updateSizePreview(); refresh();
+  });
+  preview.addEventListener('click', () => pickWrap.click());
+  pickWrap.addEventListener('click', () => picker.click());
+  picker.addEventListener('input', () => { currentColor = picker.value; toolColors[currentTool] = currentColor; if (mainColorPicker) mainColorPicker.value = currentColor; updateSizePreview(); refresh(); });
+})();
+
+
+// ===== OPENX MORE MENU: RESTORED FUNCTIONALITY =====
+(() => {
+  const byId = id => document.getElementById(id);
+  const hideMore = () => byId('moreDropdownMenu')?.classList.add('hidden');
+  const showUtility = (title, body) => {
+    const modal = byId('openxUtilityModal');
+    const content = byId('openxUtilityContent');
+    if (!modal || !content) return;
+    content.innerHTML = `<h2 style="margin:0 0 16px">${title}</h2>${body}`;
+    modal.classList.remove('hidden');
+  };
+
+  byId('moreSticky')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('sticky'); hideMore(); });
+  byId('moreImage')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('image'); hideMore(); });
+
+  document.querySelectorAll('.openx-submenu-btn').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const target = byId(btn.dataset.target); if (!target) return;
+    document.querySelectorAll('.openx-more-subpanel').forEach(x => { if (x !== target) x.classList.add('hidden'); });
+    target.classList.toggle('hidden');
+  }));
+
+  document.querySelectorAll('[data-layout]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    currentBgPattern = btn.dataset.layout;
+    localStorage.setItem('smartboard_bgPattern', currentBgPattern);
+    redrawBoard(); hideMore();
+    byId('themeLayoutSub')?.classList.add('hidden');
+  }));
+  document.querySelectorAll('[data-bg]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    currentBgColor = btn.dataset.bg; localStorage.setItem('smartboard_bgColor', currentBgColor);
+    updateTheme(currentBgColor); redrawBoard(); hideMore(); byId('themeColorSub')?.classList.add('hidden');
+  }));
+  byId('moreCustomBg')?.addEventListener('input', e => {
+    currentBgColor = e.target.value; localStorage.setItem('smartboard_bgColor', currentBgColor); updateTheme(currentBgColor); redrawBoard();
+  });
+
+  const roughToggle = byId('roughBoardToggle');
+  roughToggle?.addEventListener('click', e => {
+    e.stopPropagation();
+    const enabled = roughToggle.dataset.enabled !== 'false';
+    const next = !enabled; roughToggle.dataset.enabled = String(next); roughToggle.classList.toggle('active', next);
+    ['roughPageStrip','roughPageRing','roughPagePanel'].forEach(id => { const el=byId(id); if(el) el.style.display = next ? '' : 'none'; });
+    if (!next && typeof setRoughPanelHeight === 'function') setRoughPanelHeight(28, true);
+    hideMore();
+  });
+
+  const calcBody = scientific => `
+    <div class="openx-calc">${scientific?'<div class="openx-calc-row"><button>sin</button><button>cos</button><button>tan</button><button>√</button></div>':''}
+    <input id="openxCalcDisplay" readonly value="0" style="width:100%;box-sizing:border-box;padding:14px;font-size:24px;text-align:right;margin-bottom:10px">
+    <div class="openx-calc-grid">${['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=', '+'].map(x=>`<button data-calc="${x}">${x}</button>`).join('')}</div></div>`;
+  const utilityMap = {
+    planets: ['Planets', '<p>Explore the Solar System.</p><div style="font-size:42px;letter-spacing:10px">☿ ♀ 🌍 ♂ ♃ ♄ ♅ ♆</div>'],
+    calculator: ['Calculator', calcBody(false)], scientific: ['Scientific Calculator', calcBody(true)],
+    mindmap: ['Mind Map Generator', '<div contenteditable="true" style="min-height:400px; width:100%; border:2px dashed #5d35ff; border-radius:14px; padding:20px; outline:none; font-family:sans-serif; font-size:16px; background:rgba(255,255,255,0.05); color:var(--tb-text);"><h3>Main Topic</h3><ul><li>Subtopic 1</li><li>Subtopic 2</li></ul><br><i>(Type here to map out your ideas...)</i></div>'],
+    timer: ['Timer', '<div style="text-align:center"><div id="openxTimerDisplay" style="font-size:64px;font-weight:700">05:00</div><button id="openxTimerStart">Start</button> <button id="openxTimerReset">Reset</button></div>']
+  };
+  document.querySelectorAll('[data-openx-modal]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation(); const key=btn.dataset.openxModal;
+    if (key === 'periodic') { hideMore(); return; } // periodic listener in index.html opens its own modal
+    const item=utilityMap[key]; if(item){ showUtility(item[0], item[1]); hideMore(); }
+  }));
+  byId('openxUtilityModal')?.addEventListener('click', e => {
+    if (e.target.classList.contains('openx-utility-close') || e.target === e.currentTarget) e.currentTarget.classList.add('hidden');
+    const b=e.target.closest('[data-calc]'); if(b){ const d=byId('openxCalcDisplay'); if(!d)return; const v=b.dataset.calc; if(v==='='){try{d.value=Function('return ('+d.value+')')()}catch(_){d.value='Error'}}else d.value=d.value==='0'?v:d.value+v; }
+    if(e.target.id==='openxTimerStart'){ let sec=300, running=true; const d=byId('openxTimerDisplay'); const id=setInterval(()=>{if(!running){clearInterval(id);return} sec--; d.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; if(sec<=0){running=false;clearInterval(id)}},1000); }
+    if(e.target.id==='openxTimerReset'){ const d=byId('openxTimerDisplay'); if(d)d.textContent='05:00'; }
+  });
+})();
+
+// ===== OPENX FINAL MORE UTILITIES: SPORTS + WORKING CALCULATORS + TIMER =====
+(() => {
+  const byId=id=>document.getElementById(id);
+  const hideMore=()=>byId('moreDropdownMenu')?.classList.add('hidden');
+  // Rename supplied sports options
+  const labels={football:'Football Ground',cricket:'Badminton Court',kabaddi:'Kabaddi Ground',basketball:'Volleyball Court'};
+  document.querySelectorAll('[data-layout]').forEach(b=>{if(labels[b.dataset.layout]) b.textContent=labels[b.dataset.layout];});
+
+  function openUtility(title, body){
+    const modal=byId('openxUtilityModal'), content=byId('openxUtilityContent');
+    if(!modal||!content)return; content.innerHTML=`<div class="openx-final-head"><h2>${title}</h2><button class="openx-utility-close">×</button></div>${body}`; modal.classList.remove('hidden'); hideMore();
+  }
+  function sportSvg(kind){
+    const common='stroke="white" stroke-width="3" fill="none"';
+    let marks='';
+    if(kind==='football') marks=`<rect x="8%" y="8%" width="84%" height="84%" rx="2" ${common}/><line x1="50%" y1="8%" x2="50%" y2="92%" ${common}/><circle cx="50%" cy="50%" r="12%" ${common}/><circle cx="50%" cy="50%" r="1%" fill="white"/><rect x="8%" y="28%" width="14%" height="44%" ${common}/><rect x="78%" y="28%" width="14%" height="44%" ${common}/>`;
+    if(kind==='cricket') marks=`<circle cx="50%" cy="50%" r="38%" ${common}/><rect x="42%" y="28%" width="16%" height="44%" ${common}/><line x1="42%" y1="50%" x2="58%" y2="50%" ${common}/>`;
+    if(kind==='kabaddi') marks=`<rect x="8%" y="10%" width="84%" height="80%" ${common}/><line x1="50%" y1="10%" x2="50%" y2="90%" ${common}/><line x1="28%" y1="10%" x2="28%" y2="90%" ${common}/><line x1="72%" y1="10%" x2="72%" y2="90%" ${common}/><line x1="8%" y1="28%" x2="92%" y2="28%" ${common}/><line x1="8%" y1="72%" x2="92%" y2="72%" ${common}/>`;
+    if(kind==='basketball') marks=`<rect x="8%" y="10%" width="84%" height="80%" ${common}/><line x1="50%" y1="10%" x2="50%" y2="90%" ${common}/><circle cx="50%" cy="50%" r="12%" ${common}/><line x1="12%" y1="10%" x2="12%" y2="90%" ${common}/><line x1="88%" y1="10%" x2="88%" y2="90%" ${common}/>`;
+    return `<div class="openx-sport"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${marks}</svg><div class="openx-sport-label">${labels[kind]}</div></div>`;
+  }
+  function calcMarkup(scientific){
+    const sci=scientific?['sin','cos','tan','√','log','(',')','^']:[];
+    const keys=[...sci,'C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+    return `<div class="openx-calc-final"><input class="openx-final-display" readonly value="0"><div class="openx-final-keypad">${keys.map(k=>`<button data-final-calc="${k}" class="${['+','−','×','÷','^','√','='].includes(k)?'op':''}">${k}</button>`).join('')}</div></div>`;
+  }
+  function timerMarkup(){return `<div class="openx-timer-final"><label>Minutes <input id="finalTimerInput" type="number" min="1" max="999" value="5"></label><div id="finalTimerDisplay">05:00</div><div><button id="finalTimerStart">Start</button><button id="finalTimerReset">Reset</button></div></div>`;}
+
+  document.querySelectorAll('[data-openx-modal="calculator"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Calculator',calcMarkup(false));},true));
+  document.querySelectorAll('[data-openx-modal="scientific"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Scientific Calculator',calcMarkup(true));},true));
+  document.querySelectorAll('[data-openx-modal="timer"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Timer',timerMarkup());},true));
+
+  let timerId=null, timerSeconds=300;
+  function updateTimer(){const d=byId('finalTimerDisplay');if(d)d.textContent=`${String(Math.floor(timerSeconds/60)).padStart(2,'0')}:${String(timerSeconds%60).padStart(2,'0')}`;}
+  document.addEventListener('click',e=>{
+    const sport=e.target.closest('[data-layout]'); if(sport && ['football','cricket','kabaddi','basketball'].includes(sport.dataset.layout)){e.stopImmediatePropagation();openUtility(labels[sport.dataset.layout],sportSvg(sport.dataset.layout)); return;}
+    const k=e.target.closest('[data-final-calc]'); if(k){const d=document.querySelector('.openx-final-display'); if(!d)return; let v=k.dataset.finalCalc, cur=d.value;
+      if(v==='C'){d.value='0';return;} if(v==='±'){if(cur!=='0')d.value=String(-Number(cur));return;} if(v==='='){try{let ex=cur.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/√/g,'Math.sqrt').replace(/sin\(/g,'Math.sin(').replace(/cos\(/g,'Math.cos(').replace(/tan\(/g,'Math.tan(').replace(/log\(/g,'Math.log10(').replace(/\^/g,'**'); let r=Function('"use strict";return ('+ex+')')(); d.value=Number.isFinite(r)?String(r):'Error';}catch(_){d.value='Error';}return;}
+      if(v==='%'){d.value=String(Number(cur)/100);return;} if(['sin','cos','tan','log'].includes(v)){d.value=cur==='0'?v+'(':cur+v+'(';return;} if(v==='√'){d.value=cur==='0'?'√(':cur+'√(';return;} d.value=(cur==='0'||cur==='Error')?(v==='.'?'0.':v):cur+v; return;
+    }
+    if(e.target.id==='finalTimerStart'){const inp=byId('finalTimerInput'); const btn=e.target; if(!timerId && timerSeconds===300 && inp) timerSeconds=Math.max(1,Number(inp.value)||5)*60; if(timerId){clearInterval(timerId);timerId=null;btn.textContent='Resume';return; } btn.textContent='Pause';timerId=setInterval(()=>{timerSeconds--;updateTimer();if(timerSeconds<=0){clearInterval(timerId);timerId=null;timerSeconds=0;btn.textContent='Start';}},1000);return;}
+    if(e.target.id==='finalTimerReset'){if(timerId){clearInterval(timerId);timerId=null;} const inp=byId('finalTimerInput');timerSeconds=Math.max(1,Number(inp?.value)||5)*60;updateTimer();const b=byId('finalTimerStart');if(b)b.textContent='Start';return;}
+    if(e.target.closest('.openx-utility-close')){if(timerId){clearInterval(timerId);timerId=null;}byId('openxUtilityModal')?.classList.add('hidden');}
+  },true);
+})();
+
+
 // ===== OPENX FINAL EXACT UI INTEGRATION OVERRIDE =====
 (() => {
   const EXACT = {
@@ -760,146 +1015,6 @@ async function askOpenXAI(message) {
       updateTheme(bg); redrawBoard();
     }, true);
   });
-})();
-
-
-
-
-// =========================================================
-// OPENX IMPORT / EXPORT / THEME — CLEAN REBUILD
-// Old V3 UI logic removed. Buttons are cloned to remove old listeners.
-// =========================================================
-(() => {
-  const $ = id => document.getElementById(id);
-  function ready(){
-    // Remove old UI if present, then create fresh UI.
-    ['openxMenuFlyout','openxThemeModal','openxCleanFlyout','openxCleanThemeModal'].forEach(id => {
-      const el=$(id); if(el) el.remove();
-    });
-
-    const fly=document.createElement('div');
-    fly.id='openxCleanFlyout'; fly.className='openx-clean-flyout hidden';
-    fly.innerHTML='<div class="openx-clean-head"><span id="openxCleanFlyTitle"></span><button type="button" id="openxCleanFlyClose">×</button></div><div id="openxCleanFlyOptions" class="openx-clean-options"></div>';
-    document.body.appendChild(fly);
-
-    const modal=document.createElement('div');
-    modal.id='openxCleanThemeModal'; modal.className='openx-clean-modal hidden';
-    modal.innerHTML=`<div class="openx-clean-theme-card" role="dialog" aria-modal="true">
-      <div class="openx-clean-theme-head"><b>🎨 Theme</b><button type="button" id="openxCleanThemeClose">×</button></div>
-      <div class="openx-clean-theme-body">
-        <div class="openx-clean-label">Layout</div>
-        <div class="openx-clean-grid" id="openxCleanLayouts">
-          <button type="button" data-layout="plain">Plain</button><button type="button" data-layout="grid">Grid</button><button type="button" data-layout="lines">Lines</button>
-        </div>
-        <div class="openx-clean-label">Background</div>
-        <div class="openx-clean-grid" id="openxCleanColors">
-          <button type="button" data-bg="#ffffff" style="background:#fff;color:#111">White</button><button type="button" data-bg="#f8fafc" style="background:#f8fafc;color:#111">Light</button><button type="button" data-bg="#121212">Dark</button><button type="button" data-bg="#0f172a">Navy</button>
-        </div>
-        <div class="openx-clean-custom"><span>Custom color</span><input id="openxCleanCustomColor" type="color" value="#ffffff"></div>
-      </div>
-      <div class="openx-clean-theme-foot"><button type="button" id="openxCleanThemeCancel">Cancel</button><button type="button" id="openxCleanThemeApply">Apply</button></div>
-    </div>`;
-    document.body.appendChild(modal);
-
-    const title=$('openxCleanFlyTitle'), opts=$('openxCleanFlyOptions');
-    let mode=null, pendingLayout=null, pendingBg=null;
-    const importItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['🎬 Video','video'],['📓 Notebook','notebook']];
-    const exportItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['📝 Editable PDF','editable-pdf']];
-
-    function closeFly(){fly.classList.add('hidden');mode=null;}
-    function openFly(kind,anchor){
-      mode=kind; title.textContent=kind==='import'?'📥 Import':'📤 Export';
-      const list=kind==='import'?importItems:exportItems;
-      opts.innerHTML='';
-      list.forEach(([label,type])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.type=type;opts.appendChild(b);});
-      const r=anchor.getBoundingClientRect();
-      fly.style.left=Math.min(window.innerWidth-260,Math.max(8,r.right+8))+'px';
-      fly.style.top=Math.min(window.innerHeight-300,Math.max(8,r.top))+'px';
-      fly.classList.remove('hidden');
-    }
-    function closeTheme(){modal.classList.add('hidden');}
-    function openTheme(){
-      pendingLayout=localStorage.getItem('smartboard_bgPattern')||'plain';
-      pendingBg=localStorage.getItem('smartboard_bgColor')||'#ffffff';
-      $('openxCleanCustomColor').value=/^#[0-9a-f]{6}$/i.test(pendingBg)?pendingBg:'#ffffff';
-      refreshTheme(); modal.classList.remove('hidden');
-    }
-    function refreshTheme(){
-      document.querySelectorAll('#openxCleanLayouts button').forEach(b=>b.classList.toggle('selected',b.dataset.layout===pendingLayout));
-      document.querySelectorAll('#openxCleanColors button').forEach(b=>b.classList.toggle('selected',b.dataset.bg.toLowerCase()===String(pendingBg).toLowerCase()));
-    }
-
-    // Clone only the three main buttons: this deletes all old click listeners.
-    ['openxImportMenuBtn','openxExportMenuBtn','openxThemeMenuBtn'].forEach(id=>{
-      const old=$(id); if(!old) return;
-      const clean=old.cloneNode(true); old.replaceWith(clean);
-      clean.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
-        if(id==='openxImportMenuBtn') openFly('import',clean);
-        else if(id==='openxExportMenuBtn') openFly('export',clean);
-        else openTheme();
-      });
-    });
-
-    opts.addEventListener('click', e => {
-      const b = e.target.closest('button[data-type]'); 
-      if(!b) return;
-      const type = b.dataset.type; 
-      closeFly();
-
-      if (mode === 'import') {
-        // IMPORT FIX: Directly click the hidden file inputs correctly
-        const map = {
-          image: 'imageInput', 
-          pdf: 'pdfImportInput', 
-          ppt: 'pptImportInput', 
-          video: 'videoImportInput', 
-          notebook: 'projectInput'
-        };
-        const inputId = map[type];
-        if (inputId && document.getElementById(inputId)) {
-            document.getElementById(inputId).click();
-        }
-      } else {
-        // EXPORT FIX: Directly trigger the functions that already exist in your app.js
-        if (type === 'pdf' || type === 'editable-pdf') {
-            document.getElementById('btnExportPDF')?.click();
-        } else if (type === 'image') {
-            if (typeof exportImages === 'function') {
-                exportImages();
-            } else {
-                alert("Export image function is loading, please try again.");
-            }
-        } else if (type === 'ppt') {
-            if (typeof exportPpt === 'function') {
-                exportPpt();
-            } else {
-                alert("PPT Export library is loading.");
-            }
-        }
-      }
-    });
-    
-    $('openxCleanFlyClose').onclick=closeFly;
-    $('openxCleanThemeClose').onclick=closeTheme;
-    $('openxCleanThemeCancel').onclick=closeTheme;
-    modal.addEventListener('click',e=>{if(e.target===modal)closeTheme();});
-    $('openxCleanLayouts').addEventListener('click',e=>{const b=e.target.closest('button[data-layout]');if(b){pendingLayout=b.dataset.layout;refreshTheme();}});
-    $('openxCleanColors').addEventListener('click',e=>{const b=e.target.closest('button[data-bg]');if(b){pendingBg=b.dataset.bg;refreshTheme();}});
-    $('openxCleanCustomColor').addEventListener('input',e=>{pendingBg=e.target.value;refreshTheme();});
-    $('openxCleanThemeApply').onclick=()=>{
-      try{
-        localStorage.setItem('smartboard_bgPattern',pendingLayout||'plain');
-        localStorage.setItem('smartboard_bgColor',pendingBg||'#ffffff');
-        if(typeof currentBgPattern!=='undefined') currentBgPattern=pendingLayout||'plain';
-        if(typeof currentBgColor!=='undefined') currentBgColor=pendingBg||'#ffffff';
-        if(typeof updateTheme==='function') updateTheme(pendingBg||'#ffffff');
-        if(typeof redrawBoard==='function') redrawBoard();
-      }catch(err){console.error('Theme apply error',err);}
-      closeTheme();
-    };
-    document.addEventListener('click',e=>{if(!fly.contains(e.target)&&!e.target.closest('#openxImportMenuBtn,#openxExportMenuBtn'))closeFly();});
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ready,{once:true}); else ready();
 })();
 
 
