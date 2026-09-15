@@ -2,7 +2,7 @@
 // --- PREMIUM GEOMETRY INSTRUMENTS ENGINE (NODE-BASED & TRACING) ---
 // ============================================================================
 
-var ICONS = {
+const ICONS = {
   close: `<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
   move: `<svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M19 9l3 3-3 3M9 19l3 3-3 3M2 12h20M12 2v20"/></svg>`,
   rotate: `<svg viewBox="0 0 24 24"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>`,
@@ -17,18 +17,18 @@ var ICONS = {
 // ----------------------------------------------------
 // 1. COMPASS ENGINE
 // ----------------------------------------------------
-var compCanvas = document.getElementById('compassCanvas');
-var cCtx = compCanvas ? compCanvas.getContext('2d') : null;
-var compW, compH, isCompassVisible = false;
+const compCanvas = document.getElementById('compassCanvas');
+const cCtx = compCanvas ? compCanvas.getContext('2d') : null;
+let compW, compH, isCompassVisible = false;
 
-var compass = {
+const compass = {
     x: 0, y: 0, radius: 120, legLen: 220, angle: 0, color: '#22c55e',
     action: null, rotOffset: 0, scale: 1, startScale: 1, startDist: 1, moveOffsetX: 0, moveOffsetY: 0
 };
-var hndl = { move: {}, spread: {}, draw: {}, rot: {}, resize: {}, close: {} };
+const hndl = { move: {}, spread: {}, draw: {}, rot: {}, resize: {}, close: {} };
 
 // USING STANDARD UNICODE INSTEAD OF FONT AWESOME FOR GUARANTEED VISIBILITY
-var Icons = { move: '✥', gap: '↔', rot: '↻', resize: '⤢', close: '✖' };
+const Icons = { move: '✥', gap: '↔', rot: '↻', resize: '⤢', close: '✖' };
 
 function resizeCompass() {
     if (!compCanvas) return;
@@ -122,7 +122,7 @@ function renderCompass() {
     drawIconC(cCtx, hndl.close.x, hndl.close.y, Icons.close);
 }
 
-var compassTracePoints = [];
+let compassTracePoints = [];
 
 function compStart(e) {
     if (!isCompassVisible) return;
@@ -235,11 +235,11 @@ window.closeCompass = function () {
 // ----------------------------------------------------
 // 2. PROTRACTOR ENGINE (SVG)
 // ----------------------------------------------------
-var protSvg = document.getElementById('prot-svg');
-var protContainer = document.getElementById('protractor-container');
-var armAngle = 0, armFlipped = false, armDragging = false;
-var protPosX = window.innerWidth / 2, protPosY = window.innerHeight / 2, protRot = 0, protWidth = 300, protAction = null;
-var pSA, pSX, pSY, pSW, pSPX, pSPY;
+const protSvg = document.getElementById('prot-svg');
+const protContainer = document.getElementById('protractor-container');
+let armAngle = 0, armFlipped = false, armDragging = false;
+let protPosX = window.innerWidth / 2, protPosY = window.innerHeight / 2, protRot = 0, protWidth = 300, protAction = null;
+let pSA, pSX, pSY, pSW, pSPX, pSPY;
 
 function pNs(tag){return document.createElementNS('http://www.w3.org/2000/svg',tag);}
 
@@ -271,27 +271,27 @@ if (protSvg) {
     protSvg.innerHTML = protDraw;
 }
 
-var armGroup = pNs('g');
+const armGroup = pNs('g');
 if (protSvg) {
     armGroup.setAttribute('id','arm-group');
     protSvg.appendChild(armGroup);
 }
 
-var armFixed = pNs('line');
+const armFixed = pNs('line');
 armFixed.setAttribute('x1','400'); armFixed.setAttribute('y1','400'); armFixed.setAttribute('x2',String(400+255)); armFixed.setAttribute('y2','400');
 armFixed.setAttribute('stroke','#ef4444'); armFixed.setAttribute('stroke-width','3'); armFixed.setAttribute('stroke-dasharray','10,5'); armFixed.setAttribute('pointer-events','none');
 armGroup.appendChild(armFixed);
 
-var armMoving = pNs('line');
+const armMoving = pNs('line');
 armMoving.setAttribute('x1','400'); armMoving.setAttribute('y1','400'); armMoving.setAttribute('x2',String(400+255)); armMoving.setAttribute('y2','400');
 armMoving.setAttribute('stroke','#ef4444'); armMoving.setAttribute('stroke-width','3'); armMoving.setAttribute('pointer-events','none');
 armGroup.appendChild(armMoving);
 
-var angleArc = pNs('path');
+const angleArc = pNs('path');
 angleArc.setAttribute('fill','rgba(239,68,68,0.1)'); angleArc.setAttribute('stroke','#ef4444'); angleArc.setAttribute('stroke-width','1.5'); angleArc.setAttribute('pointer-events','none');
 armGroup.appendChild(angleArc);
 
-var angleLabel = pNs('text');
+const angleLabel = pNs('text');
 angleLabel.setAttribute('fill','#c0392b'); angleLabel.setAttribute('font-size','22'); angleLabel.setAttribute('font-weight','bold'); angleLabel.setAttribute('text-anchor','middle'); angleLabel.setAttribute('pointer-events','none');
 armGroup.appendChild(angleLabel);
 
@@ -304,11 +304,11 @@ function makeArmHandle(label, fill){
   return {g,hit,c,t};
 }
 
-var handleC = makeArmHandle('','#5b8def'); handleC.c.setAttribute('r','16');
-var handleA = makeArmHandle('','#ef4444'); handleA.c.setAttribute('r','16');
-var tickG = pNs('g'); tickG.style.cursor='pointer'; tickG.style.display='none';
-var tickC = pNs('circle'); tickC.setAttribute('r','22'); tickC.setAttribute('fill','#22c55e'); tickC.setAttribute('stroke','#fff'); tickC.setAttribute('stroke-width','2.5');
-var tickT = pNs('text'); tickT.setAttribute('text-anchor','middle'); tickT.setAttribute('dy','8'); tickT.setAttribute('fill','white'); tickT.setAttribute('font-size','22'); tickT.setAttribute('font-weight','bold'); tickT.setAttribute('pointer-events','none'); tickT.textContent='✓';
+const handleC = makeArmHandle('','#5b8def'); handleC.c.setAttribute('r','16');
+const handleA = makeArmHandle('','#ef4444'); handleA.c.setAttribute('r','16');
+const tickG = pNs('g'); tickG.style.cursor='pointer'; tickG.style.display='none';
+const tickC = pNs('circle'); tickC.setAttribute('r','22'); tickC.setAttribute('fill','#22c55e'); tickC.setAttribute('stroke','#fff'); tickC.setAttribute('stroke-width','2.5');
+const tickT = pNs('text'); tickT.setAttribute('text-anchor','middle'); tickT.setAttribute('dy','8'); tickT.setAttribute('fill','white'); tickT.setAttribute('font-size','22'); tickT.setAttribute('font-weight','bold'); tickT.setAttribute('pointer-events','none'); tickT.textContent='✓';
 tickG.appendChild(tickC); tickG.appendChild(tickT); armGroup.appendChild(tickG);
 
 window.updateArms = function() {
@@ -375,7 +375,7 @@ function drawProtractorLine() {
     if(typeof redrawBoard === 'function') redrawBoard();
 }
 
-var pDown = (e, ac) => {
+const pDown = (e, ac) => {
     e.preventDefault(); e.stopPropagation(); protAction = ac;
     pSX = e.clientX || (e.touches ? e.touches[0].clientX : 0); pSY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
     pSPX = protPosX; pSPY = protPosY; pSW = protWidth;
@@ -458,17 +458,17 @@ window.closeProtractor = function () {
 // ----------------------------------------------------
 // 3. RULER ENGINE
 // ----------------------------------------------------
-var PPC = 62, RH = 88, RTOP = 52, RMIN = 3, RMAX = 30;
-var rW2 = document.getElementById('ruler-wrapper');
-var rCvs = document.getElementById('ruler-canvas');
-var rCtx2 = rCvs ? rCvs.getContext('2d') : null;
-var rkn = document.getElementById('rot-knob');
-var rst = document.getElementById('rot-stem');
-var rrsz = document.getElementById('ruler-resize-handle');
-var rmv = document.getElementById('ruler-move-btn');
-var rrst = document.getElementById('ruler-reset-btn');
-var rSt = { x: 0, y: 0, cm: 15, angle: 0 };
-var rulerVisible = false;
+const PPC = 62, RH = 88, RTOP = 52, RMIN = 3, RMAX = 30;
+const rW2 = document.getElementById('ruler-wrapper');
+const rCvs = document.getElementById('ruler-canvas');
+const rCtx2 = rCvs ? rCvs.getContext('2d') : null;
+const rkn = document.getElementById('rot-knob');
+const rst = document.getElementById('rot-stem');
+const rrsz = document.getElementById('ruler-resize-handle');
+const rmv = document.getElementById('ruler-move-btn');
+const rrst = document.getElementById('ruler-reset-btn');
+let rSt = { x: 0, y: 0, cm: 15, angle: 0 };
+let rulerVisible = false;
 
 function rWpx() { return Math.round(rSt.cm * PPC); }
 function rTransform() {
@@ -547,8 +547,8 @@ function snapRuler(cx2, cy2) {
     return { x: edgeX + proj * ux, y: edgeY + proj * uy, proj };
 }
 
-var rLA = false, rLSX, rLSY, rLCX, rLCY;
-var rulerTracePoints = [];
+let rLA = false, rLSX, rLSY, rLCX, rLCY;
+let rulerTracePoints = [];
 
 function rPD(e) {
     if (!rulerVisible || !e.target.closest('#ruler-canvas')) return;
@@ -695,4 +695,141 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     rTransform();
   }
 });
+
+// =========================================================
+// GEOMETRY TOOLS MENU
+// =========================================================
+const btnGeometryTools = document.getElementById('btnGeometryTools');
+const geometryToolsDropdownMenu = document.getElementById('geometryToolsDropdownMenu');
+
+btnGeometryTools?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  geometryToolsDropdownMenu?.classList.toggle('hidden');
+
+  // Keep the More menu independent from the new Geometry Tools menu.
+  document.getElementById('moreDropdownMenu')?.classList.add('hidden');
+  document.getElementById('exportDropdownMenu')?.classList.add('hidden');
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.geometry-tools-container')) {
+    geometryToolsDropdownMenu?.classList.add('hidden');
+  }
+});
+
+// =========================================================
+// GEOMETRY TOOLS DROPDOWN ACTIVATORS
+// =========================================================
+document.getElementById('btnGeoCompass')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  isCompassVisible = true;
+  compass.x = window.innerWidth / 2;
+  compass.y = window.innerHeight / 2;
+  if (compCanvas) {
+    compCanvas.style.display = 'block';
+    compCanvas.style.pointerEvents = 'auto';
+    resizeCompass();
+    renderCompass();
+  }
+});
+
+document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  if (protContainer) {
+    protContainer.style.display = 'block';
+    protPosX = window.innerWidth / 2;
+    protPosY = window.innerHeight / 2;
+    protRot = 0;
+    protWidth = Math.min(550, window.innerWidth * 0.8);
+    updateProt();
+    updateArms();
+  }
+});
+
+document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  rulerVisible = true;
+  if (rW2) {
+    rSt.cm = 15;
+    rSt.angle = 0;
+    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
+    rSt.y = Math.round((window.innerHeight - RH) / 2);
+    rW2.style.display = 'block';
+    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
+    rTransform();
+  }
+});
+
+/* ===== OPENX SCREENSHOT-STYLE STYLUS PANEL ===== */
+(() => {
+  const modal = document.getElementById('openxStylusModal');
+  const opener = document.getElementById('btnStylusGroup');
+  const closeBtn = document.getElementById('openxStylusClose');
+  const title = document.getElementById('openxStylusTitle');
+  const size = document.getElementById('openxStylusSize');
+  const preview = document.getElementById('openxStylusColorPreview');
+  const tray = document.getElementById('openxStylusTray');
+  const colorsBox = document.getElementById('openxStylusColors');
+  if (!modal || !opener || !size || !preview || !tray || !colorsBox) return;
+
+  const colors = ['#ff1c13','#ff920d','#ffc32b','#65c83d','#39268e','#416bb5','#5b9aad','#ed149b','#215d00','#050505','#948c7e','#eeeeee'];
+  colors.forEach(color => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'openx-color-swatch'; b.style.background = color; b.dataset.color = color;
+    colorsBox.appendChild(b);
+  });
+  const picker = document.createElement('input');
+  picker.type = 'color'; picker.value = toolColors[currentTool] || '#000000'; picker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none';
+  const pickWrap = document.createElement('button'); pickWrap.type='button'; pickWrap.className='openx-color-swatch picker'; pickWrap.textContent='⌕'; pickWrap.title='Custom color';
+  colorsBox.append(pickWrap,picker);
+
+  const refresh = () => {
+    const c = toolColors[currentTool] || '#000000';
+    preview.style.background = c; picker.value = c;
+    size.max = toolMaxSizes[currentTool] || 100; size.value = toolSizes[currentTool] || 3;
+    title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
+    colorsBox.querySelectorAll('.openx-color-swatch[data-color]').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === c.toLowerCase()));
+  };
+  const open = () => { closePopovers(); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false'); refresh(); };
+  const close = () => { modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); };
+
+  // Capture phase prevents the old horizontal stylus popover from opening.
+  opener.addEventListener('pointerdown', e => { e.preventDefault(); e.stopImmediatePropagation(); open(); }, true);
+  opener.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  closeBtn?.addEventListener('click', close);
+  modal.addEventListener('pointerdown', e => { if (e.target === modal) close(); });
+  tray.addEventListener('click', e => {
+    const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
+    currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
+    tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
+    refresh();
+    // Yahan se close() hata diya gaya hai taaki pen select karne par panel band na ho.
+  });
+
+  // Jaise hi canvas par first touch hoga, panel fatak se hat jayega
+  document.getElementById('board').addEventListener('pointerdown', () => {
+    if (!modal.classList.contains('hidden')) {
+      close();
+    }
+  });
+  size.addEventListener('input', () => { setToolSize(currentTool, Number(size.value)); currentSize = Number(size.value); updateSizePreview(); });
+  colorsBox.addEventListener('click', e => {
+    const b = e.target.closest('.openx-color-swatch[data-color]'); if (!b) return;
+    currentColor = b.dataset.color; toolColors[currentTool] = currentColor; if (mainColorPicker) mainColorPicker.value = currentColor; updateSizePreview(); refresh();
+  });
+  preview.addEventListener('click', () => pickWrap.click());
+  pickWrap.addEventListener('click', () => picker.click());
+  picker.addEventListener('input', () => { currentColor = picker.value; toolColors[currentTool] = currentColor; if (mainColorPicker) mainColorPicker.value = currentColor; updateSizePreview(); refresh(); });
+})();
+
 

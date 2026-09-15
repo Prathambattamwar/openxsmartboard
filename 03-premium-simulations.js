@@ -1,10 +1,11 @@
+// ============================================================================
 // --- PREMIUM SIMULATIONS INTEGRATION ---
 // ============================================================================
 
 // -----------------------------------------
 // 1. PhET (2D) Data
 // -----------------------------------------
-var phetData = {
+const phetData = {
   physics: {
     title: "Physics",
     chapters: {
@@ -249,7 +250,7 @@ var phetData = {
 // -----------------------------------------
 // 2. Free Video Content Data
 // -----------------------------------------
-var videoData = {
+const videoData = {
   biology: {
     title: "Biology",
     chapters: {
@@ -334,7 +335,7 @@ var videoData = {
 // -----------------------------------------
 // 3. e-Book Library Data
 // -----------------------------------------
-var eBooksData = {
+const eBooksData = {
   maharashtra: {
     title: "Maharashtra State Board",
     chapters: {
@@ -357,15 +358,15 @@ var eBooksData = {
 // -----------------------------------------
 // UI logic & App State variables
 // -----------------------------------------
-var currentMode = '3d'; // Default active tab is '3d'
-var viewerAPI = null;   // Sketchfab Viewer API instance
+let currentMode = '3d'; // Default active tab is '3d'
+let viewerAPI = null;   // Sketchfab Viewer API instance
 
 // ============================================================================
 // --- SIMULATIONS MODAL OPEN / CLOSE HANDLERS ---
 // ============================================================================
-var btnOpenSimulations = document.getElementById('btnOpenSimulations');
-var simulationsModal = document.getElementById('simulationsModal');
-var closeSimModalBtn = document.getElementById('closeSimModalBtn');
+const btnOpenSimulations = document.getElementById('btnOpenSimulations');
+const simulationsModal = document.getElementById('simulationsModal');
+const closeSimModalBtn = document.getElementById('closeSimModalBtn');
 
 function openSimModal(e) {
   if (e) {
