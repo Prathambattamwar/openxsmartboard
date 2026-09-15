@@ -787,7 +787,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const shapesPopover = document.getElementById('shapes-popover');
 
   btnStylusGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); stylusPopover.classList.toggle('hidden'); shapesPopover?.classList.add('hidden'); });
-  btnShapesGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); shapesPopover.classList.toggle('hidden'); stylusPopover?.classList.add('hidden'); });
+
+  // Shapes must open reliably on mouse, touch and pen input.
+  // Use one capture-phase pointer handler so no other toolbar/global handler
+  // can immediately close the popover again.
+  btnShapesGroup?.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    closePopovers();
+    shapesPopover?.classList.toggle('hidden');
+    stylusPopover?.classList.add('hidden');
+  }, true);
 
   window.addEventListener('click', (e) => {
     if (!e.target.closest('.export-menu-container')) exportMenu?.classList.add('hidden');
