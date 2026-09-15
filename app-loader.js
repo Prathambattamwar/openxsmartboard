@@ -1,13 +1,21 @@
 // OpenX Smartboard split-module loader
 // Loads the split source files in their original order, combines them,
 // and executes the result as one ES module so shared variables/imports remain intact.
-const OPENX_PARTS = ['app-01.js', 'app-02.js', 'app-03.js', 'app-04.js', 'app-05.js', 'app-06.js', 'app-07.js'];
+const OPENX_PARTS = [
+  'app-core-auth-profile.js',
+  'app-canvas-engine.js',
+  'app-drawing-selection.js',
+  'app-simulations.js',
+  'app-geometry-tools.js',
+  'app-floating-utilities.js',
+  'app-instant-hub.js'
+];
 
 (async () => {
   try {
     const source = (await Promise.all(
       OPENX_PARTS.map(async (part) => {
-        const response = await fetch(part, { cache: "no-cache" });
+        const response = await fetch(part, { cache: "force-cache" });
         if (!response.ok) throw new Error(`Failed to load ${part}: ${response.status} ${response.statusText}`);
         return await response.text();
       })
