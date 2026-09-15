@@ -192,7 +192,7 @@ onAuthStateChanged(auth, async (user) => {
 // Google Login Event
 btnGoogleLogin?.addEventListener('click', () => {
   showLoading(true, 'Authenticating with Google...');
-  signInWithPopup(auth, provider).catch((error) => {
+  signInWithRedirect(auth, provider).catch((error) => {
     console.error("Auth error:", error);
     showLoading(false);
     authStepLogin.classList.remove('hidden');

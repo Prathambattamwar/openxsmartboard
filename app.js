@@ -1,9 +1,16 @@
 // OpenX Smartboard split bootstrap
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getAuth, signInWithRedirect, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-const __OPENX_CHUNKS = ['01-authentication-license-profile.js', '02-canvas-smartboard-engine.js', '03-premium-simulations.js', '04-premium-geometry-instruments.js', '05-more-menu-utilities-ui.js', '06-instant-hub-final.js'];
+const __OPENX_CHUNKS = [
+  './01-authentication-license-profile.js',
+  './02-canvas-smartboard-engine.js',
+  './03-premium-simulations.js',
+  './04-premium-geometry-instruments.js',
+  './05-more-menu-utilities-ui.js',
+  './06-instant-hub-final.js'
+];
 
 async function __openxLoadSplitApp() {
   try {
