@@ -53,6 +53,9 @@ Object.assign(window, {
     for (const chunk of chunks) {
       await loadClassicScript(chunk);
     }
+    if (typeof window.openxInitCanvas === "function") {
+      window.openxInitCanvas();
+    }
     window.dispatchEvent(new CustomEvent("openx:app-ready"));
   } catch (error) {
     console.error("OpenX Smartboard failed to load:", error);

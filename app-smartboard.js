@@ -855,7 +855,9 @@ function initCanvas() {
 
 window.addEventListener('resize', handleScreenAutoAdjust);
 window.addEventListener('orientationchange', handleScreenAutoAdjust);
-initCanvas();
+// Initialization is triggered by app.js after every module has loaded,
+// because redrawBoard() is defined by app-canvas-export.js.
+window.openxInitCanvas = initCanvas;
 
 function getCoordinates(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
