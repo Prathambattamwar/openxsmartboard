@@ -566,11 +566,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('mainMenuDropdown')?.classList.add('hidden');
     const profileModal = document.getElementById('profileModal');
     if (profileModal) {
-      if (typeof currentUser !== 'undefined' && currentUser) {
-        const namePart = currentUser.displayName || currentUser.email.split('@')[0];
-        const cardHolderName = document.getElementById('cardHolderName');
-        if (cardHolderName) cardHolderName.textContent = namePart;
-      }
+      const cardHolderName = document.getElementById('cardHolderName');
+      if (cardHolderName) cardHolderName.textContent = 'OpenX User';
       profileModal.classList.remove('hidden');
       profileModal.style.display = 'flex';
     }
