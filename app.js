@@ -16,7 +16,8 @@ async function __openxLoadSplitApp() {
       return response.text();
     }));
     const source = parts.join('\n');
-    (0, eval)(source);
+    const runOpenX = new Function(source);
+    runOpenX();
   } catch (error) {
     console.error('OpenX Smartboard failed to load split application:', error);
   }
