@@ -293,6 +293,31 @@
 }
 @media(max-width:900px){.openx-periodic-panel{width:100vw;height:100vh;border-radius:0}.openx-periodic-stage{padding:10px}.openx-classic-wrap{min-width:980px}.openx-classic-grid{grid-template-columns:52px repeat(18,52px);grid-template-rows:repeat(10,72px)}#openx-periodic-table{grid-template-columns:repeat(18,52px);grid-template-rows:repeat(10,72px)}.openx-axis{grid-template-columns:52px repeat(18,52px)}.openx-element,.openx-series-placeholder{padding:3px}.openx-el-symbol{font-size:24px}.openx-el-name{font-size:8px}.openx-periodic-title{font-size:22px}}
 </style>
+
+<style id="openx-instant-fix-css">
+/* OpenX Instant radial hub — restored locally so the split package does not
+   depend on missing Instant-specific rules from styles.css. */
+#openxInstant{position:fixed;left:50%;top:50%;width:0;height:0;z-index:100000;pointer-events:none;transform:none}
+#openxInstant.openx-instant-auth-locked{display:block}
+#openxInstantCore{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:72px;height:72px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:center;touch-action:none;z-index:2}
+.openx-instant-hub{position:relative;display:block;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff 0%,#cbd5e1 24%,#64748b 62%,#1e293b 100%);border:2px solid #e2e8f0;box-shadow:0 10px 25px rgba(0,0,0,.35),inset 0 2px 5px rgba(255,255,255,.7),inset 0 -4px 8px rgba(0,0,0,.4);overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+#openxInstantCore:hover .openx-instant-hub{transform:scale(1.05)}
+.openx-hub-segment{position:absolute;inset:0;opacity:.42;clip-path:polygon(50% 50%,50% 0,61% 2%,66% 50%)}
+.openx-hub-segment.s1{background:#0ea5e9;transform:rotate(0deg)}.openx-hub-segment.s2{background:#22c55e;transform:rotate(60deg)}.openx-hub-segment.s3{background:#eab308;transform:rotate(120deg)}.openx-hub-segment.s4{background:#f97316;transform:rotate(180deg)}.openx-hub-segment.s5{background:#ef4444;transform:rotate(240deg)}.openx-hub-segment.s6{background:#a855f7;transform:rotate(300deg)}
+.openx-hub-mark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 25px/1 Arial,sans-serif;color:#0f172a;text-shadow:0 1px 1px rgba(255,255,255,.7)}
+.openx-instant-ring{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none}
+.openx-instant-ring.hidden{display:none}
+.openx-instant-item{position:absolute;left:0;top:0;transform:var(--pos);translate:-50% -50%;width:92px;min-height:58px;padding:7px 5px;border:1px solid rgba(255,255,255,.65);border-radius:16px;background:linear-gradient(145deg,#f8fafc,#94a3b8);color:#0f172a;box-shadow:0 10px 22px rgba(0,0,0,.3),inset 0 1px 2px rgba(255,255,255,.8);cursor:pointer;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 11px/1.1 Arial,sans-serif;text-align:center;transition:transform .16s ease,filter .16s ease;touch-action:manipulation}
+.openx-instant-item:hover{filter:brightness(1.04);transform:var(--pos) scale(1.06)}
+.openx-instant-item i{font-style:normal;font-size:19px;line-height:1}
+.openx-instant-back{width:68px;min-height:42px;border-radius:14px}
+.openx-instant-panel{position:fixed;z-index:100001;right:18px;bottom:90px;width:min(420px,calc(100vw - 36px));max-height:min(70vh,620px);overflow:auto;background:linear-gradient(145deg,#f8fafc,#cbd5e1);border:1px solid #64748b;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.4);color:#0f172a;padding:16px;pointer-events:auto}
+.openx-instant-panel.show{display:block}
+.openx-instant-panel button,.openx-instant-panel input{font:inherit}
+.openx-browser-results{max-height:45vh;overflow:auto}
+@media (max-width:700px){.openx-instant-item{width:80px;font-size:10px}.openx-instant-item i{font-size:17px}}
+</style>
+
 </head>
 <body>
 <!-- OpenX intro video temporarily disabled for bandwidth testing. -->
