@@ -120,177 +120,36 @@ if (!myDeviceId) {
   localStorage.setItem('smartboard_device_id', myDeviceId);
 }
 
-// UI Elements for Auth
-const authOverlay = document.getElementById('authOverlay');
-const authStepLogin = document.getElementById('authStepLogin');
-const authStepKey = document.getElementById('authStepKey');
-const authLoading = document.getElementById('authLoading');
-const btnGoogleLogin = document.getElementById('btnGoogleLogin');
-const btnLogout = document.getElementById('btnLogout');
+// Authentication UI disabled: Smartboard starts directly without login/license screen.
+const authOverlay = null;
+const authStepLogin = null;
+const authStepKey = null;
+const authLoading = null;
+const btnGoogleLogin = null;
+const btnLogout = null;
 
 let currentUser = null;
 let keyUnsubscribeListener = null;
-let currentLicenseDoc = null; // Stores active license info for the digital card
+let currentLicenseDoc = null;
 
 function showLoading(show, text = 'Processing...') {
-  if (show) {
-    authLoading.classList.remove('hidden');
-    document.getElementById('authLoadingText').innerText = text;
-    authStepLogin.classList.add('hidden');
-    authStepKey.classList.add('hidden');
-  } else {
-    authLoading.classList.add('hidden');
-  }
+  // Auth UI removed; intentionally no-op.
 }
 
 function showError(msg) {
-  const sm = document.getElementById('statusMessage');
-  if (sm) {
-    sm.textContent = msg;
-    sm.className = "status-message error";
-  } else {
-    alert(msg);
-  }
+  console.warn('[OpenX Auth disabled]', msg);
 }
 
-// Check Auth State
-onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    currentUser = user;
-    authStepLogin.classList.add('hidden');
-    btnLogout.classList.remove('hidden');
-    
-    // Check for saved key in localStorage
-    const savedKey = localStorage.getItem('smartboard_access_key');
-    if (savedKey) {
-      showLoading(true, 'Verifying license session...');
-      const isValid = await verifyAndClaimKey(savedKey, user);
-      if (isValid) {
-        unlockApp();
-      } else {
-        localStorage.removeItem('smartboard_access_key');
-        showLoading(false);
-        authStepKey.classList.remove('hidden');
-      }
-    } else {
-      showLoading(false);
-      authStepKey.classList.remove('hidden');
-    }
-  } else {
-    currentUser = null;
-    document.body.classList.remove('openx-unlocked');
-    showLoading(false);
-    authStepKey.classList.add('hidden');
-    btnLogout.classList.add('hidden');
-    authStepLogin.classList.remove('hidden');
-    if (keyUnsubscribeListener) {
-      keyUnsubscribeListener();
-      keyUnsubscribeListener = null;
-    }
-  }
-});
-
-// Google Login Event
-btnGoogleLogin?.addEventListener('click', () => {
-  showLoading(true, 'Authenticating with Google...');
-  signInWithPopup(auth, provider).catch((error) => {
-    console.error("Auth error:", error);
-    showLoading(false);
-    authStepLogin.classList.remove('hidden');
-    alert("Authentication failed: " + error.message);
-  });
-});
-
-// Logout Event
-btnLogout?.addEventListener('click', () => {
-  if (keyUnsubscribeListener) {
-    keyUnsubscribeListener();
-    keyUnsubscribeListener = null;
-  }
-  localStorage.removeItem('smartboard_access_key');
-  signOut(auth);
-});
-
-// First-Come First-Serve Claim & Active Session Enforcement
+// Legacy license functions remain available for compatibility with existing code,
+// but they are no longer invoked by the startup flow because auth UI is removed.
 async function verifyAndClaimKey(key, user) {
-  try {
-    const q = query(collection(db, "users"), where("activeCode", "==", key));
-    const querySnapshot = await getDocs(q);
-    
-    if (querySnapshot.empty) {
-      showError("Invalid license key. Please check and try again.");
-      return false;
-    }
-
-    const docSnap = querySnapshot.docs[0];
-    const keyDocId = docSnap.id;
-    const licenseData = docSnap.data();
-    const now = Date.now();
-
-    if (licenseData.startsAt && now < licenseData.startsAt) {
-      showError("This key is not active yet.");
-      return false;
-    }
-
-    if (licenseData.expiresAt && now > licenseData.expiresAt) {
-      showError("This license key has expired.");
-      return false;
-    }
-
-    currentLicenseDoc = { id: keyDocId, ...licenseData };
-
-    // First-Come First-Serve Claiming Logic
-    if (!licenseData.claimedByEmail) {
-      await updateDoc(doc(db, "users", keyDocId), {
-        claimedByEmail: user.email,
-        currentDeviceId: myDeviceId
-      });
-    } else if (licenseData.claimedByEmail !== user.email) {
-      showError("This key has already been claimed by a different Google account.");
-      return false;
-    } else {
-      await updateDoc(doc(db, "users", keyDocId), {
-        currentDeviceId: myDeviceId
-      });
-    }
-
-    listenToKeySession(keyDocId);
-    return true;
-  } catch (error) {
-    console.error("Database error:", error);
-    showError("Network error. Please try again.");
-    return false;
-  }
+  console.warn('[OpenX] License verification is disabled in this build.');
+  return false;
 }
 
-// Real-Time Listener for Concurrent Session Eviction
 function listenToKeySession(keyDocId) {
   if (keyUnsubscribeListener) keyUnsubscribeListener();
-
-  keyUnsubscribeListener = onSnapshot(doc(db, "users", keyDocId), (docSnap) => {
-    if (!docSnap.exists()) {
-      lockAppDueToSession("Your access key has been revoked by the admin.");
-      return;
-    }
-
-    const data = docSnap.data();
-    currentLicenseDoc = { id: keyDocId, ...data };
-    const now = Date.now();
-
-    if (data.expiresAt && now > data.expiresAt) {
-      lockAppDueToSession("Your key license has expired.");
-      return;
-    }
-
-    if (data.claimedByEmail && data.claimedByEmail !== currentUser?.email) {
-      lockAppDueToSession("Key ownership has been modified.");
-      return;
-    }
-
-    if (data.currentDeviceId && data.currentDeviceId !== myDeviceId) {
-      lockAppDueToSession("Logged out: This key was used to log in on another device.");
-    }
-  });
+  keyUnsubscribeListener = null;
 }
 
 function lockAppDueToSession(reason) {
@@ -298,18 +157,13 @@ function lockAppDueToSession(reason) {
     keyUnsubscribeListener();
     keyUnsubscribeListener = null;
   }
-  localStorage.removeItem('smartboard_access_key');
-  document.body.classList.remove('openx-unlocked');
-  authOverlay.style.display = 'flex';
-  showLoading(false);
-  authStepKey.classList.remove('hidden');
-  showError(reason);
+  document.body.classList.add('openx-unlocked');
+  console.warn('[OpenX] Auth lock ignored because authentication UI is disabled:', reason);
 }
 
 function unlockApp() {
-  // Keep the Instant hub locked/hidden until the Smartboard is actually unlocked.
+  // Authentication UI is disabled, so always expose the full Smartboard UI.
   document.body.classList.add('openx-unlocked');
-  authOverlay.style.display = 'none';
-  handleScreenAutoAdjust();
+  if (authOverlay) authOverlay.style.display = 'none';
 }
 

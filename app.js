@@ -53,20 +53,15 @@ Object.assign(window, {
     for (const chunk of chunks) {
       await loadClassicScript(chunk);
     }
+    if (typeof window.unlockApp === "function") {
+      window.unlockApp();
+    }
     if (typeof window.openxInitCanvas === "function") {
       window.openxInitCanvas();
     }
     window.dispatchEvent(new CustomEvent("openx:app-ready"));
   } catch (error) {
     console.error("OpenX Smartboard failed to load:", error);
-    const overlay = document.getElementById("authOverlay");
-    if (overlay) {
-      overlay.style.display = "flex";
-      overlay.innerHTML = `
-        <div style="color:#fff;font-family:system-ui;text-align:center;padding:30px;max-width:620px">
-          <h2>OpenX Smartboard could not start</h2>
-          <p style="color:#cbd5e1">A required application module failed to load. Check the browser console for details and refresh the page.</p>
-        </div>`;
-    }
+    console.error("OpenX Smartboard could not start because a required module failed to load.");
   }
 })();
