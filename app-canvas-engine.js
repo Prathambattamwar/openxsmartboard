@@ -557,7 +557,7 @@ function drawBackground(targetCtx, w, h) {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const __openxInitUI = () => {
   updateTheme(currentBgColor);
   updateToolIcons();
 
@@ -832,7 +832,16 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById('pat-plain')?.addEventListener('click', () => setPat('plain'));
   document.getElementById('pat-grid')?.addEventListener('click', () => setPat('grid'));
   document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
-});
+};
+
+// The split loader fetches and imports this module asynchronously. By the time
+// it runs, DOMContentLoaded may already have fired, so initialize immediately
+// when the DOM is already ready, otherwise wait exactly once.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', __openxInitUI, { once: true });
+} else {
+  __openxInitUI();
+}
 
 function handleScreenAutoAdjust() {
   const dpr = window.devicePixelRatio || 1;
