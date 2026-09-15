@@ -695,4 +695,3 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
   }
 });
 
-// =========================================================

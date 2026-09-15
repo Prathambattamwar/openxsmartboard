@@ -510,7 +510,7 @@
   }
 
   if (document.readyState === 'loading') {
-    onOpenXReady(initInstant);
+    document.addEventListener('DOMContentLoaded', initInstant, { once: true });
   } else {
     initInstant();
   }

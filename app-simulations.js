@@ -417,7 +417,7 @@ simulationsModal?.addEventListener('click', (e) => {
 window.openSimModal = openSimModal;
 window.closeSimModal = closeSimModal;
 
-onOpenXReady(() => {
+document.addEventListener("DOMContentLoaded", () => {
   // Initialize the first tab explicitly upon load
   switchMode('3d');
 
