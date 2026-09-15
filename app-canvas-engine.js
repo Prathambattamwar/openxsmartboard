@@ -1,3 +1,4 @@
+// ============================================================================
 // --- CANVAS & SMARTBOARD ENGINE ---
 // ============================================================================
 
@@ -557,7 +558,7 @@ function drawBackground(targetCtx, w, h) {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+onOpenXReady(() => {
   updateTheme(currentBgColor);
   updateToolIcons();
 
@@ -787,10 +788,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const shapesPopover = document.getElementById('shapes-popover');
 
   btnStylusGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); stylusPopover.classList.toggle('hidden'); shapesPopover?.classList.add('hidden'); });
-
-  // Shapes is bound here only for keyboard/click fallback. The reliable
-  // pointer handler is installed outside DOMContentLoaded below because the
-  // split loader can import this module after DOMContentLoaded has already fired.
+  btnShapesGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); shapesPopover.classList.toggle('hidden'); stylusPopover?.classList.add('hidden'); });
 
   window.addEventListener('click', (e) => {
     if (!e.target.closest('.export-menu-container')) exportMenu?.classList.add('hidden');
@@ -937,46 +935,6 @@ function closePopovers() {
   document.getElementById('shapes-popover')?.classList.add('hidden');
   document.getElementById('eraser-popover')?.classList.add('hidden');
 }
-
-// =======================================================
-// SHAPES GROUP — HARDENED POINTER HANDLER
-// The split-module loader imports this file asynchronously. Do not depend on
-// DOMContentLoaded here because it may have already fired before import().
-// =======================================================
-(() => {
-  const btn = document.getElementById('btnShapesGroup');
-  const popover = document.getElementById('shapes-popover');
-  const stylus = document.getElementById('stylus-popover');
-  if (!btn || !popover || btn.dataset.shapesHandlerReady === '1') return;
-
-  const openShapes = (event) => {
-    if (event && event.type === 'pointerdown') {
-      if (event.button !== undefined && event.button !== 0) return;
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    const wasHidden = popover.classList.contains('hidden');
-    closePopovers();
-    if (wasHidden) {
-      popover.classList.remove('hidden');
-      stylus?.classList.add('hidden');
-      btn.classList.add('active');
-      btn.setAttribute('aria-expanded', 'true');
-    } else {
-      btn.classList.remove('active');
-      btn.setAttribute('aria-expanded', 'false');
-    }
-  };
-
-  btn.addEventListener('pointerdown', openShapes, { capture: true, passive: false });
-  btn.addEventListener('click', (event) => {
-    // Pointer input normally already handled the toggle. Keep click only for
-    // keyboard activation and browsers that don't emit pointer events.
-    if (event.detail !== 0) return;
-    openShapes(event);
-  });
-  btn.dataset.shapesHandlerReady = '1';
-})();
 
 function positionPopover(popover, targetBtn) {
   popover.style.visibility = 'hidden'; 

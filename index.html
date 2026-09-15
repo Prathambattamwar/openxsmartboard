@@ -7,10 +7,10 @@
 <title>OpenX Smartboard</title>
 <link href="styles.css" rel="stylesheet"/>
 <!-- Export / Import support libraries -->
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script type="text/javascript" src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
 
 <!-- Dynamic Theme Mapping & Popover Styles (METALLIC THEME APPLIED) -->
@@ -229,7 +229,7 @@
 <meta content="default" name="apple-mobile-web-app-status-bar-style"/>
 <meta content="Open X Smartboard" name="apple-mobile-web-app-title"/>
 <link href="./icon.png" rel="apple-touch-icon"/>
-<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 /* FINAL: each replacement SVG fills the existing toolbar button */
 .tool > img.openx-new-icon {
@@ -296,6 +296,10 @@
 </head>
 <body>
 <!-- OpenX intro video temporarily disabled for bandwidth testing. -->
+<!-- ========================================== -->
+<!-- AUTHENTICATION & LICENSE OVERLAY           -->
+<!-- ========================================== -->
+
 <!-- ========================================== -->
 <!-- OPENX STYLUS PANEL (METALLIC + NEW PENS) -->
 <!-- ========================================== -->
@@ -422,7 +426,6 @@
 <button class="tool" data-tool="cylinder" title="Cylinder"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M12 5c-4.42 0-8 1.79-8 4s3.58 4 8 4 8-1.79 8-4-3.58-4-8-4z"></path><path d="M4 9v6c0 2.21 3.58 4 8 4s8-1.79 8-4V9"></path></svg></button>
 <button class="tool" data-tool="cube" title="Cube"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" x2="12" y1="22.08" y2="12"></line></svg></button>
 <button class="tool" data-tool="cuboid" title="Cuboid"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><rect height="12" rx="1" width="14" x="3" y="8"></rect><path d="M7 4h14v12"></path><path d="M21 4l-4 4"></path><path d="M7 4l-4 4"></path><path d="M21 16l-4 4"></path></svg></button>
-
 <!-- NEW: PREMIUM COLOR PICKER FOR SHAPES -->
 <div class="popover-divider"></div>
 <div class="shape-color-wrapper" title="Change Shape Color">
@@ -1307,9 +1310,6 @@
     </style>
 </head>
 <body>
-
-
-
 <div class="hud-header">Cinematic <span>Solar System</span> Command</div>
 <div id="info-card">
 <h2 id="planet-title">Sun</h2>

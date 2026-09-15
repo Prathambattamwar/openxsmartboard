@@ -786,16 +786,6 @@ function deleteSelectedShapes() {
   return true;
 }
 
-let redrawFramePending = false;
-function scheduleRedraw() {
-  if (redrawFramePending) return;
-  redrawFramePending = true;
-  requestAnimationFrame(() => {
-    redrawFramePending = false;
-    redrawBoard();
-  });
-}
-
 function redrawBoard() {
   bgCtx.save();
   bgCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1331,7 +1321,7 @@ canvas.addEventListener('pointermove', (e) => {
       // with a finger or a high-frequency stylus.
       if (!prev || Math.hypot(next.x - prev.x, next.y - prev.y) >= 2.2) pts.push(next);
     }
-    scheduleRedraw();
+    redrawBoard();
     return;
   }
 
@@ -1341,7 +1331,7 @@ canvas.addEventListener('pointermove', (e) => {
 
     if (isResizing && selectionResizeState) {
       resizeSelectedGroup(coords.x, coords.y);
-      scheduleRedraw();
+      redrawBoard();
       return;
     }
 
@@ -1366,7 +1356,7 @@ canvas.addEventListener('pointermove', (e) => {
       }
       dragStartX = coords.x;
       dragStartY = coords.y;
-      scheduleRedraw();
+      redrawBoard();
       return;
     }
   }
@@ -1391,7 +1381,7 @@ canvas.addEventListener('pointermove', (e) => {
       stroke.lastErasePoint = { ...newest };
       stroke.didErase = true;
       showNormalEraserCursor(e.clientX, e.clientY, stroke.size);
-      scheduleRedraw();
+      redrawBoard();
       stroke.lastRenderedIndex = stroke.points.length;
     } else if (stroke.tool === 'chinese') {
       if (stroke.points.length >= 2) {
@@ -1651,3 +1641,4 @@ function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight
   document.body.appendChild(note);
 }
 
+// ============================================================================

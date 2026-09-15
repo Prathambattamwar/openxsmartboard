@@ -1,4 +1,3 @@
-// ============================================================================
 // --- PREMIUM SIMULATIONS INTEGRATION ---
 // ============================================================================
 
@@ -418,7 +417,7 @@ simulationsModal?.addEventListener('click', (e) => {
 window.openSimModal = openSimModal;
 window.closeSimModal = closeSimModal;
 
-document.addEventListener("DOMContentLoaded", () => {
+onOpenXReady(() => {
   // Initialize the first tab explicitly upon load
   switchMode('3d');
 
