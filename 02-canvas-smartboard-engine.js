@@ -786,8 +786,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnShapesGroup = document.getElementById('btnShapesGroup');
   const shapesPopover = document.getElementById('shapes-popover');
 
-  btnStylusGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); stylusPopover.classList.toggle('hidden'); shapesPopover?.classList.add('hidden'); });
-  btnShapesGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); shapesPopover.classList.toggle('hidden'); stylusPopover?.classList.add('hidden'); });
 
   window.addEventListener('click', (e) => {
     if (!e.target.closest('.export-menu-container')) exportMenu?.classList.add('hidden');

@@ -317,38 +317,7 @@
     </button>
 </div>
 <!-- Step 2: License Key Input -->
-<div class="hidden" id="authStepKey" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-<div class="orbit-container" id="orbitContainer" style="margin-bottom: 20px; width: 120px; height: 120px; position: relative; display: flex; align-items: center; justify-content: center;">
-<div class="orbit" id="orbitArea" style="position: relative; width: 120px; height: 120px;">
-<svg class="orbit__ring" style="width: 120px; height: 120px; display: block;" viewbox="0 0 120 120">
-<circle class="orbit__path" cx="60" cy="60" r="48"></circle>
-</svg>
-<div class="orbit__hub" id="orbitHub" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: rgba(93, 53, 255, 0.15); border: 1px solid rgba(93, 53, 255, 0.35); border-radius: 14px; display: flex; align-items: center; justify-content: center; z-index: 2;">
-<svg class="key-icon" fill="none" id="keyIcon" stroke="#818cf8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="width: 22px; height: 22px;" viewbox="0 0 24 24"><path d="M21 2l-2 2m-1.5 1.5l1.5 1.5m-3 1.5l1.5 1.5M15 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-3 6a3 3 0 1 1 6 0 3 3 0 0 1-6 0z"></path></svg>
-<svg class="check-icon hidden" fill="none" id="checkIcon" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" style="width: 24px; height: 24px;" viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
-</div>
-</div>
-</div>
-<h2 style="color: white; margin-bottom: 8px; font-size: 1.55rem; font-weight: 700;">Activate License</h2>
-<p style="color: #94a3b8; font-size: 0.88rem; line-height: 1.45; max-width: 400px; margin-bottom: 24px;">
-         Enter your access key. If this is a new key, it will be <strong>permanently bound</strong> to your current Google account.
-        </p>
-<form id="licenseForm" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-<div class="key-inputs-container" id="keyInputsContainer" style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 20px; width: 100%; flex-wrap: wrap;">
-<div class="input-group" style="display: flex; gap: 5px;"><input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/></div>
-<span class="hyphen" style="color: #94a3b8; font-size: 1.1rem; font-weight: 700; padding: 0 1px;">-</span>
-<div class="input-group" style="display: flex; gap: 5px;"><input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/></div>
-<span class="hyphen" style="color: #94a3b8; font-size: 1.1rem; font-weight: 700; padding: 0 1px;">-</span>
-<div class="input-group" style="display: flex; gap: 5px;"><input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/></div>
-<span class="hyphen" style="color: #94a3b8; font-size: 1.1rem; font-weight: 700; padding: 0 1px;">-</span>
-<div class="input-group" style="display: flex; gap: 5px;"><input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/></div>
-</div>
-<div class="status-message" id="statusMessage" style="font-size: 0.88rem; min-height: 20px; margin-bottom: 16px; font-weight: 500;"></div>
-<button class="primary-btn" disabled="" id="submitBtn" style="width: 100%; padding: 13px; border: none; border-radius: 12px; background-color: #5d35ff; color: #ffffff; font-size: 0.98rem; font-weight: 600; cursor: pointer; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(93, 53, 255, 0.3);" type="submit">
-<span class="btn-text">Unlock Smartboard</span>
-</button>
-</form>
-</div>
+<div class="hidden" id="authStepKey" style="display:none !important;"></div>
 <!-- Loading State -->
 <div class="hidden" id="authLoading" style="color: #94a3b8; font-size: 15px; margin-top: 24px;">
 <svg fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="animation: spin 1s linear infinite; margin: 0 auto 12px auto; display: block;" viewbox="0 0 24 24" width="28"><line x1="12" x2="12" y1="2" y2="6"></line><line x1="12" x2="12" y1="18" y2="22"></line><line x1="4.93" x2="7.76" y1="4.93" y2="7.76"></line><line x1="16.24" x2="19.07" y1="16.24" y2="19.07"></line><line x1="2" x2="6" y1="12" y2="12"></line><line x1="18" x2="22" y1="12" y2="12"></line><line x1="4.93" x2="7.76" y1="19.07" y2="16.24"></line><line x1="16.24" x2="19.07" y1="7.76" y2="4.93"></line></svg>

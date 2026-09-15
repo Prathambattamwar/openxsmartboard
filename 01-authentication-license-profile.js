@@ -158,28 +158,14 @@ onAuthStateChanged(auth, async (user) => {
     currentUser = user;
     authStepLogin.classList.add('hidden');
     btnLogout.classList.remove('hidden');
-    
-    // Check for saved key in localStorage
-    const savedKey = localStorage.getItem('smartboard_access_key');
-    if (savedKey) {
-      showLoading(true, 'Verifying license session...');
-      const isValid = await verifyAndClaimKey(savedKey, user);
-      if (isValid) {
-        unlockApp();
-      } else {
-        localStorage.removeItem('smartboard_access_key');
-        showLoading(false);
-        authStepKey.classList.remove('hidden');
-      }
-    } else {
-      showLoading(false);
-      authStepKey.classList.remove('hidden');
-    }
+    showLoading(false);
+    if (authStepKey) authStepKey.classList.add('hidden');
+    unlockApp();
   } else {
     currentUser = null;
     document.body.classList.remove('openx-unlocked');
     showLoading(false);
-    authStepKey.classList.add('hidden');
+    if (authStepKey) authStepKey.classList.add('hidden');
     btnLogout.classList.add('hidden');
     authStepLogin.classList.remove('hidden');
     if (keyUnsubscribeListener) {
