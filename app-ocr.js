@@ -77,11 +77,52 @@ async function processTextPen() {
     if (!response.ok) throw new Error(`Google Handwriting API HTTP ${response.status}`);
 
     const result = await response.json();
-    const recognizedText = result?.[0] === 'SUCCESS'
+    let recognizedText = result?.[0] === 'SUCCESS'
       ? result?.[1]?.[0]?.[1]?.[0]
       : '';
 
-    if (typeof recognizedText !== 'string' || !recognizedText.trim()) return;
+    // Browser/CORS-safe fallback: recognize the same stroke data through
+    // the Tesseract.js library already loaded by index.html.
+    if (typeof recognizedText !== 'string' || !recognizedText.trim()) {
+      if (window.Tesseract && canvas) {
+        const off = document.createElement('canvas');
+        const pad = 24;
+        off.width = Math.max(1, Math.ceil(width + pad * 2));
+        off.height = Math.max(1, Math.ceil(height + pad * 2));
+        const octx = off.getContext('2d');
+        octx.fillStyle = '#ffffff';
+        octx.fillRect(0, 0, off.width, off.height);
+        octx.strokeStyle = validStrokes[0].color || '#000000';
+        octx.fillStyle = validStrokes[0].color || '#000000';
+        octx.lineCap = 'round';
+        octx.lineJoin = 'round';
+        for (const stroke of validStrokes) {
+          if (!stroke.points || stroke.points.length < 1) continue;
+          octx.beginPath();
+          stroke.points.forEach((p, i) => {
+            const x = Number(p.x) - minX + pad;
+            const y = Number(p.y) - minY + pad;
+            if (i === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
+          });
+          octx.lineWidth = Math.max(2, Number(stroke.size) || 3);
+          octx.stroke();
+        }
+        try {
+          const langSelect = document.getElementById('textPenInputLang');
+          const langMap = { en:'eng', hi:'hin', mr:'mar', gu:'guj', bn:'ben', ne:'nep', ta:'tam', te:'tel', kn:'kan', ml:'mal', pa:'pan', ur:'urd', or:'ori', as:'asm', sa:'san', mai:'eng', bho:'eng' };
+          const tessLang = langMap[langSelect?.value || 'en'] || 'eng';
+          const tess = await window.Tesseract.recognize(off, tessLang, { logger: () => {} });
+          recognizedText = tess?.data?.text || '';
+        } catch (tessErr) {
+          console.warn('Tesseract Text Pen fallback failed:', tessErr);
+        }
+      }
+    }
+
+    if (typeof recognizedText !== 'string' || !recognizedText.trim()) {
+      console.warn('Text Pen: no text recognized from handwriting.');
+      return;
+    }
 
     const text = recognizedText.trim();
     shapes = shapes.filter(shape => !validStrokes.includes(shape));
