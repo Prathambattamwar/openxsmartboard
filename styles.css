@@ -3104,3 +3104,49 @@ body.openx-unlocked #openxInstant {
   color: #ffffff;
   box-shadow: 0 4px 10px rgba(0,0,0,0.2);
 }
+
+
+/* ================= OPENX INSTANT FINAL REPAIR ================= */
+#openxInstant {
+  position: fixed !important;
+  z-index: 2147483000 !important;
+  pointer-events: auto !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: visible !important;
+  touch-action: none !important;
+}
+#openxInstantCore {
+  position: absolute !important;
+  z-index: 2147483001 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 64px !important;
+  height: 64px !important;
+  min-width: 64px !important;
+  min-height: 64px !important;
+  pointer-events: auto !important;
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: grab !important;
+}
+#openxInstantRing {
+  pointer-events: none !important;
+  z-index: 2147483002 !important;
+}
+#openxInstantRing:not(.hidden) {
+  pointer-events: auto !important;
+}
+#openxInstantRing .openx-instant-item {
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+
+
+/* OpenX Ai Junta launcher interaction fix */
+.openx-ai-launcher{pointer-events:auto!important;z-index:2147483647!important;touch-action:none!important;cursor:grab!important}
+.openx-ai-launcher:active{cursor:grabbing!important}
+.openx-ai-launcher img{pointer-events:none!important}
+.openx-ai-window,.openx-ai-controls,.openx-ai-controls button,.openx-ai-inputrow,.openx-ai-input,.openx-ai-send{pointer-events:auto!important}
