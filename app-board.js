@@ -623,7 +623,7 @@ function drawBackground(targetCtx, w, h) {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const initBoardUI = () => {
   updateTheme(currentBgColor);
   updateToolIcons();
 
@@ -899,7 +899,15 @@ document.addEventListener('click', (e) => {
   document.getElementById('pat-plain')?.addEventListener('click', () => setPat('plain'));
   document.getElementById('pat-grid')?.addEventListener('click', () => setPat('grid'));
   document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
-});
+};
+
+// app.js is loaded as a module after index.html is parsed, so DOMContentLoaded
+// may already have fired. Initialize immediately when the DOM is already ready.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initBoardUI, { once: true });
+} else {
+  initBoardUI();
+}
 
 function handleScreenAutoAdjust() {
   const dpr = window.devicePixelRatio || 1;
