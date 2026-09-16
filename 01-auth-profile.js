@@ -1,3 +1,7 @@
+ // --- FIREBASE AUTHENTICATION & LICENSE VALIDATION ---
+const { initializeApp } = window.__OPENX_FIREBASE_APP__;
+const { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } = window.__OPENX_FIREBASE_AUTH__;
+const { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } = window.__OPENX_FIREBASE_FIRESTORE__;
 
 // --- GOOGLE HANDWRITING API TEXT PEN OCR ---
 let pendingOCRStrokes = [];
