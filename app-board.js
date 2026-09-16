@@ -161,7 +161,7 @@ const handleTranslation = async (e) => {
   }
 };
 
-selBtnTrans.addEventListener('pointerdown', handleTranslation);
+// Use a single activation path to prevent duplicate translation requests.
 selBtnTrans.addEventListener('click', handleTranslation);
 
 // Tri-Layer Canvas Setup
