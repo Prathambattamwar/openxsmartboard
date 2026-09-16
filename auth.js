@@ -1,162 +1,9 @@
-// --- GOOGLE HANDWRITING API TEXT PEN OCR ---
-let pendingOCRStrokes = [];
-let ocrTimeout = null;
-let textPenProcessing = false;
-
-async function processTextPen() {
-  if (textPenProcessing || pendingOCRStrokes.length === 0) return;
-
-  const strokesToProcess = pendingOCRStrokes.splice(0);
-  const validStrokes = strokesToProcess.filter(
-    stroke => stroke && Array.isArray(stroke.points) && stroke.points.length > 0
-  );
-  if (!validStrokes.length) return;
-
-  let minX = Infinity, minY = Infinity;
-  let maxX = -Infinity, maxY = -Infinity;
-
-  const ink = validStrokes.map(stroke => {
-    const xs = [], ys = [], ts = [];
-    stroke.points.forEach((point, index) => {
-      const x = Number(point.x);
-      const y = Number(point.y);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      xs.push(Math.round(x));
-      ys.push(Math.round(y));
-      ts.push(index * 20);
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-    });
-    return [xs, ys, ts];
-  }).filter(stroke => stroke[0].length > 0);
-
-  if (!ink.length || !Number.isFinite(minX) || !Number.isFinite(minY)) return;
-
-  const padding = 20;
-  const textX = Math.max(0, minX - padding);
-  const textY = Math.max(0, minY - padding);
-  const width = Math.max(1, maxX - minX + padding * 2);
-  const height = Math.max(1, maxY - minY + padding * 2);
-
-  const payload = {
-    app_version: 0.4,
-    api_level: '537.36',
-    device: navigator.userAgent || 'Mozilla/5.0',
-    input_type: 0,
-    options: 'enable_pre_space',
-    requests: [{
-      writing_guide: {
-        writing_area: {
-          width: Math.max(1, canvas.width),
-          height: Math.max(1, canvas.height)
-        }
-      },
-      pre_context: '',
-      max_num_results: 1,
-      max_completions: 0,
-      language: (() => {
-        const langSelect = document.getElementById('textPenInputLang');
-        return langSelect ? langSelect.value : 'en';
-      })(),
-      ink
-    }]
-  };
-
-  textPenProcessing = true;
-  try {
-    const response = await fetch(
-      'https://www.google.com/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }
-    );
-    if (!response.ok) throw new Error(`Google Handwriting API HTTP ${response.status}`);
-
-    const result = await response.json();
-    const recognizedText = result?.[0] === 'SUCCESS'
-      ? result?.[1]?.[0]?.[1]?.[0]
-      : '';
-
-    if (typeof recognizedText !== 'string' || !recognizedText.trim()) return;
-
-    const text = recognizedText.trim();
-    shapes = shapes.filter(shape => !validStrokes.includes(shape));
-
-    // 1. Original handwriting ka exact area calculate karein
-    const originalWidth = maxX - minX;
-    const originalHeight = Math.max(16, maxY - minY); 
-    
-    // 2. Text ka size exactly aadha (50%) karein
-    const newTextHeight = originalHeight / 2; 
-    const size = newTextHeight / 5; // OpenX font logic
-    
-    // 3. PERFECT POSITION: Text ko exactly handwriting ke andar (inside) laane ka math
-    // X: Wahi se start hoga jahan pen rakha tha
-    // Y: Original box ke vertically center mein set karega
-    const exactInsideX = minX;
-    const exactInsideY = minY + (originalHeight / 4);
-
-    shapes.push({
-      tool: 'text',
-      text,
-      x: exactInsideX, 
-      y: exactInsideY,
-      color: validStrokes[0].color || '#000000',
-      size: size,
-      w: newTextHeight * 3, // rough width
-      h: newTextHeight
-    });
-
-    saveState();
-    redrawBoard();
-} catch (error) {
-    console.error('Smartboard Text Pen recognition failed:', error);
-    // Restore strokes if recognition fails so the user's handwriting is not lost.
-    pendingOCRStrokes.unshift(...validStrokes);
-  } finally {
-    textPenProcessing = false; // <--- YEH LINE ZAROORI HAI, varna text pen dobara nahi chalega
-    if (pendingOCRStrokes.length) {
-      clearTimeout(ocrTimeout);
-      // Timeout increased to 2.5 seconds
-      ocrTimeout = setTimeout(processTextPen, 2500);
-    }
-  }
-}
-
-// ================================================================
-// OPENX AUTHENTICATION / LICENSE — SEPARATE MODULE
-// ================================================================
-// This file is intentionally a classic script (not an ES module).
-// That preserves the original app's shared global lexical scope.
-// Firebase SDKs are loaded dynamically because classic scripts cannot
-// use top-level `import` statements.
-
-let initializeApp;
-let getAuth;
-let signInWithPopup;
-let GoogleAuthProvider;
-let onAuthStateChanged;
-let signOut;
-let getFirestore;
-let collection;
-let query;
-let where;
-let getDocs;
-let doc;
-let updateDoc;
-let onSnapshot;
-
-let app;
-let auth;
-let db;
-let provider;
-
+// ============================================================================
+// OPENX SMARTBOARD — AUTH
+// Source fragment. app.js executes all fragments together in original order.
+// ============================================================================
 const firebaseConfig = {
-  apiKey: "AIzaSyBo1BSDC-5om7ekOiljQ8EH7OTbfRU0dY4",
+  apiKey: "AIzaSyBo1BSDC-5om7ekOilj8QEH7OTbfRU0dY4",
   authDomain: "openx-smartboard-352af.firebaseapp.com",
   databaseURL: "https://openx-smartboard-352af-default-rtdb.firebaseio.com",
   projectId: "openx-smartboard-352af",
@@ -165,6 +12,12 @@ const firebaseConfig = {
   appId: "1:36487598722:web:05fb94e4b789c415d99a9b",
   measurementId: "G-S9LQVHB153"
 };
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
 
 // Device Identification Logic
 let myDeviceId = localStorage.getItem('smartboard_device_id');
@@ -206,74 +59,70 @@ function showError(msg) {
   }
 }
 
-// Check Auth State + button handlers.
-// Registered only after Firebase has finished loading.
-function initializeAuthRuntime() {
-  // Check Auth State
-  onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      currentUser = user;
-      authStepLogin.classList.add('hidden');
-      btnLogout.classList.remove('hidden');
-
-      // Check for saved key in localStorage
-      const savedKey = localStorage.getItem('smartboard_access_key');
-      if (savedKey) {
-        showLoading(true, 'Verifying license session...');
-        const isValid = await verifyAndClaimKey(savedKey, user);
-        if (isValid) {
-          unlockApp();
-        } else {
-          localStorage.removeItem('smartboard_access_key');
-          showLoading(false);
-          authStepKey.classList.remove('hidden');
-        }
+// Check Auth State
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    currentUser = user;
+    authStepLogin.classList.add('hidden');
+    btnLogout.classList.remove('hidden');
+    
+    // Check for saved key in localStorage
+    const savedKey = localStorage.getItem('smartboard_access_key');
+    if (savedKey) {
+      showLoading(true, 'Verifying license session...');
+      const isValid = await verifyAndClaimKey(savedKey, user);
+      if (isValid) {
+        unlockApp();
       } else {
+        localStorage.removeItem('smartboard_access_key');
         showLoading(false);
         authStepKey.classList.remove('hidden');
       }
     } else {
-      currentUser = null;
-      document.body.classList.remove('openx-unlocked');
       showLoading(false);
-      authStepKey.classList.add('hidden');
-      btnLogout.classList.add('hidden');
-      authStepLogin.classList.remove('hidden');
-      if (keyUnsubscribeListener) {
-        keyUnsubscribeListener();
-        keyUnsubscribeListener = null;
-      }
+      authStepKey.classList.remove('hidden');
     }
-  });
-
-  // Google Login Event
-  btnGoogleLogin?.addEventListener('click', () => {
-    showLoading(true, 'Authenticating with Google...');
-    signInWithPopup(auth, provider).catch((error) => {
-      console.error("Auth error:", error);
-      showLoading(false);
-      authStepLogin.classList.remove('hidden');
-      alert("Authentication failed: " + error.message);
-    });
-  });
-
-  // Logout Event
-  btnLogout?.addEventListener('click', () => {
+  } else {
+    currentUser = null;
+    document.body.classList.remove('openx-unlocked');
+    showLoading(false);
+    authStepKey.classList.add('hidden');
+    btnLogout.classList.add('hidden');
+    authStepLogin.classList.remove('hidden');
     if (keyUnsubscribeListener) {
       keyUnsubscribeListener();
       keyUnsubscribeListener = null;
     }
-    localStorage.removeItem('smartboard_access_key');
-    signOut(auth);
+  }
+});
+
+// Google Login Event
+btnGoogleLogin?.addEventListener('click', () => {
+  showLoading(true, 'Authenticating with Google...');
+  signInWithPopup(auth, provider).catch((error) => {
+    console.error("Auth error:", error);
+    showLoading(false);
+    authStepLogin.classList.remove('hidden');
+    alert("Authentication failed: " + error.message);
   });
-}
+});
+
+// Logout Event
+btnLogout?.addEventListener('click', () => {
+  if (keyUnsubscribeListener) {
+    keyUnsubscribeListener();
+    keyUnsubscribeListener = null;
+  }
+  localStorage.removeItem('smartboard_access_key');
+  signOut(auth);
+});
 
 // First-Come First-Serve Claim & Active Session Enforcement
 async function verifyAndClaimKey(key, user) {
   try {
     const q = query(collection(db, "users"), where("activeCode", "==", key));
     const querySnapshot = await getDocs(q);
-
+    
     if (querySnapshot.empty) {
       showError("Invalid license key. Please check and try again.");
       return false;
@@ -367,34 +216,9 @@ function unlockApp() {
   // Keep the Instant hub locked/hidden until the Smartboard is actually unlocked.
   document.body.classList.add('openx-unlocked');
   authOverlay.style.display = 'none';
-  if (typeof handleScreenAutoAdjust === 'function') {
-    handleScreenAutoAdjust();
-  }
+  handleScreenAutoAdjust();
 }
 
-// Load Firebase and then register the original auth runtime.
-(async () => {
-  try {
-    const firebaseApp = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js");
-    const firebaseAuth = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js");
-    const firebaseFirestore = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js");
-
-    ({ initializeApp } = firebaseApp);
-    ({ getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } = firebaseAuth);
-    ({ getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } = firebaseFirestore);
-
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getFirestore(app);
-    provider = new GoogleAuthProvider();
-
-    initializeAuthRuntime();
-    window.dispatchEvent(new CustomEvent('openx-auth-ready'));
-  } catch (error) {
-    console.error("Firebase initialization failed:", error);
-    showError("Authentication service failed to load. Please refresh the page.");
-  }
-})();
 // =======================================================
 // 2-4-4-4 ORBIT ANIMATION LOGIC
 // =======================================================
