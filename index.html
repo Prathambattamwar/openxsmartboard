@@ -222,13 +222,11 @@
     @keyframes spin { 100% { transform: rotate(360deg); } }
   </style>
 <!-- OpenX Smartboard PWA -->
-<link href="./manifest.json" rel="manifest"/>
 <meta content="#5d35ff" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="default" name="apple-mobile-web-app-status-bar-style"/>
 <meta content="Open X Smartboard" name="apple-mobile-web-app-title"/>
-<link href="./icon.png" rel="apple-touch-icon"/>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 /* FINAL: each replacement SVG fills the existing toolbar button */
@@ -306,6 +304,27 @@
 <div class="openx-stylus-left">
 <div class="openx-stylus-controls">
 <input aria-label="Stylus thickness" id="openxStylusSize" max="100" min="1" type="range" value="3"/>
+
+<!-- NEW: Text Pen Language Selector (Matches your dark metallic theme) -->
+<select id="textPenInputLang" style="margin-left: 12px; padding: 6px 10px; border-radius: 8px; background: #202a35; color: #fff; border: 1px solid #68727d; outline: none; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);">
+    <option value="en">English</option>
+    <option value="hi">Hindi (हिन्दी)</option>
+    <option value="mr">Marathi (मराठी)</option>
+    <option value="gu">Gujarati (ગુજરાતી)</option>
+    <option value="bn">Bengali (বাংলা)</option>
+    <option value="ne">Nepali (नेपाली)</option>
+    <option value="ta">Tamil (தமிழ்)</option>
+    <option value="te">Telugu (తెలుగు)</option>
+    <option value="kn">Kannada (ಕನ್ನಡ)</option>
+    <option value="ml">Malayalam (മലയാളം)</option>
+    <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+    <option value="ur">Urdu (اردو)</option>
+    <option value="or">Odia (ଓଡ଼ିଆ)</option>
+    <option value="as">Assamese (অসমীয়া)</option>
+    <option value="sa">Sanskrit (संस्कृतम्)</option>
+    <option value="mai">Maithili (मैथिली)</option>
+    <option value="bho">Bhojpuri (भोजपुरी)</option>
+</select>
 <button aria-label="Current color" class="openx-stylus-color-preview" id="openxStylusColorPreview" type="button"></button>
 </div>
 <div aria-label="Stylus tools" class="openx-stylus-tray" id="openxStylusTray">
@@ -763,6 +782,8 @@
 <button disabled="" id="openxSettingsApplyUpdate" style="flex:1; min-width:170px; background:#94a3b8; color:white; border:0; padding:10px 12px; border-radius:9px; font-weight:700; cursor:not-allowed;" type="button">Update to Latest Version</button>
 </div>
 </div>
+<!-- Modal Footer (Logout Button) -->
+
 </div>
 </div>
 <!-- OPENX INSTANT RADIAL MENU -->
@@ -781,7 +802,7 @@
   <div id="openxInstantRing" class="openx-instant-ring hidden"></div>
 </div>
 
-<script src="app.js" type="module"></script>
+<script src="app.js"></script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {
