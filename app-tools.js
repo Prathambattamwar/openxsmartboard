@@ -629,15 +629,15 @@ async function askOpenXAI(message) {
   if(document.getElementById('openx-ai-style'))return;
   const s=document.createElement('style');s.id='openx-ai-style';s.textContent=`
 .openx-ai-launcher{position:fixed;right:28px;bottom:95px;width:58px;height:58px;padding:0;border:0;border-radius:50%;overflow:hidden;background:#070b18;cursor:pointer;box-shadow:0 10px 28px rgba(77,66,255,.42);z-index:10000160;touch-action:none;transition:transform .18s ease,box-shadow .18s ease}.openx-ai-launcher:hover{transform:scale(1.06);box-shadow:0 14px 34px rgba(77,66,255,.58)}.openx-ai-launcher img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
-.openx-ai-window{position:fixed;right:32px;bottom:85px;width:380px;height:520px;min-width:300px;min-height:330px;resize:both;overflow:hidden;display:flex;flex-direction:column;background:var(--panel-bg,#10131d);color:var(--text,#fff);border:1px solid rgba(148,163,184,.28);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.35);z-index:10000170}
+.openx-ai-window{position:fixed;right:32px;bottom:165px;width:380px;height:520px;min-width:300px;min-height:330px;resize:both;overflow:hidden;display:flex;flex-direction:column;background:var(--panel-bg,#10131d);color:var(--text,#fff);border:1px solid rgba(148,163,184,.28);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.35);z-index:10000170}
 .openx-ai-header{height:54px;flex:0 0 54px;padding:0 10px 0 16px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#5d35ff,#7c3aed);color:#fff;cursor:move;touch-action:none;user-select:none}.openx-ai-title{font-weight:800;display:flex;gap:9px}.openx-ai-controls{display:flex;gap:6px}.openx-ai-controls button{width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font-size:17px;cursor:pointer}
 .openx-ai-body{flex:1;min-height:0;display:flex;flex-direction:column}.openx-ai-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}.openx-ai-msg{max-width:84%;padding:10px 13px;border-radius:14px;line-height:1.42;font-size:14px;white-space:pre-wrap;word-break:break-word}.openx-ai-msg.bot{align-self:flex-start;background:rgba(148,163,184,.14)}.openx-ai-msg.user{align-self:flex-end;background:#5d35ff;color:#fff}
 .openx-ai-inputrow{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(148,163,184,.18)}.openx-ai-input{flex:1;min-width:0;padding:11px 12px;border:1px solid rgba(148,163,184,.28);border-radius:11px;background:rgba(148,163,184,.08);color:inherit;outline:none}.openx-ai-send{border:0;border-radius:11px;padding:0 16px;background:#5d35ff;color:#fff;font-weight:800;cursor:pointer}.openx-ai-window.minimized{height:54px!important;min-height:54px;resize:none}.openx-ai-window.minimized .openx-ai-body{display:none}`;
   document.head.appendChild(s);
  }
-function drag(el,handle,click){
+ function drag(el,handle,click){
   let on=false,moved=false,sx,sy,bx,by;
-  handle.addEventListener('pointerdown',e=>{if(e.target.closest('button, input, .openx-ai-messages'))return;front(el);on=true;moved=false;sx=e.clientX;sy=e.clientY;const r=el.getBoundingClientRect();bx=r.left;by=r.top;handle.setPointerCapture?.(e.pointerId);e.preventDefault()});
+  handle.addEventListener('pointerdown',e=>{if(e.target.closest('button')&&handle!==el)return;front(el);on=true;moved=false;sx=e.clientX;sy=e.clientY;const r=el.getBoundingClientRect();bx=r.left;by=r.top;handle.setPointerCapture?.(e.pointerId);e.preventDefault()});
   handle.addEventListener('pointermove',e=>{if(!on)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>4||Math.abs(dy)>4)moved=true;el.style.left=Math.max(0,bx+dx)+'px';el.style.top=Math.max(0,by+dy)+'px';el.style.right='auto';el.style.bottom='auto'});
   handle.addEventListener('pointerup',()=>{if(!on)return;on=false;if(el===launcher)localStorage.setItem(POS,JSON.stringify({left:el.style.left,top:el.style.top}));if(!moved&&click)click()});handle.addEventListener('pointercancel',()=>on=false);
  }
@@ -645,7 +645,7 @@ function drag(el,handle,click){
  function open(){
   if(chat){chat.classList.remove('minimized');chat.style.display='flex';front(chat);chat.querySelector('.openx-ai-input')?.focus();return}
   chat=document.createElement('section');chat.className='openx-ai-window';chat.innerHTML=`<div class="openx-ai-header"><div class="openx-ai-title">✦ <span>Ai Junta</span></div><div class="openx-ai-controls"><button data-a="min">−</button><button data-a="close">×</button></div></div><div class="openx-ai-body"><div class="openx-ai-messages"></div><form class="openx-ai-inputrow"><input class="openx-ai-input" autocomplete="off" placeholder="Ask Ai Junta anything..."><button class="openx-ai-send">Send</button></form></div>`;document.body.appendChild(chat);front(chat);
-  const header=chat.querySelector('.openx-ai-header'),box=chat.querySelector('.openx-ai-messages'),form=chat.querySelector('form'),input=chat.querySelector('input'),send=chat.querySelector('button.openx-ai-send');drag(chat,chat);msg(box,'bot',"Hi! I'm Ai Junta. How can I help you today?");
+  const header=chat.querySelector('.openx-ai-header'),box=chat.querySelector('.openx-ai-messages'),form=chat.querySelector('form'),input=chat.querySelector('input'),send=chat.querySelector('button.openx-ai-send');drag(chat,header);msg(box,'bot',"Hi! I'm Ai Junta. How can I help you today?");
   chat.querySelector('[data-a="min"]').onclick=()=>chat.classList.toggle('minimized');chat.querySelector('[data-a="close"]').onclick=()=>{chat.remove();chat=null};
   form.onsubmit=async e=>{e.preventDefault();const q=input.value.trim();if(!q)return;msg(box,'user',q);input.value='';input.disabled=true;send.disabled=true;const wait=msg(box,'bot','Thinking…');try{wait.textContent=await askOpenXAI(q)||'Sorry, I could not generate a response.'}catch(err){console.error(err);wait.textContent="Sorry, I couldn't connect to Ai Junta."}finally{input.disabled=false;send.disabled=false;input.focus();box.scrollTop=box.scrollHeight}};
   input.focus();
@@ -1650,6 +1650,7 @@ function drag(el,handle,click){
     let activePointerId = null;
     core.addEventListener('pointerdown', e => {
       if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
       e.stopPropagation();
       dragging = true;
       moved = false;
@@ -1708,142 +1709,5 @@ function drag(el,handle,click){
     document.addEventListener('DOMContentLoaded', initInstant, { once: true });
   } else {
     initInstant();
-  }
-})();
-// ===== GLOBAL ACTION BUTTON HIGHLIGHTER =====
-document.addEventListener("DOMContentLoaded", () => {
-    // Aapke saare tools aur action buttons ki list
-    const allBoardButtons = [
-        'btnOpenProfile', 'btnMainMenu', 'btnAppExit', 
-        'btnSelect', 'btnStylusGroup', 'btnShapesGroup', 'btnEraserMenu', 
-        'btnGeometryTools', 'btnOpenSimulations', 
-        'btnUndo', 'btnRedo', 'btnMainExport', 'btnMore', 
-        'btnPrevPage', 'btnNextPage', 'btnAddPage'
-    ];
-
-    allBoardButtons.forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) {
-            // Click (pointerdown) hone par ye logic chalega
-            btn.addEventListener('pointerdown', () => {
-                
-                // 1. Pehle list mein maujood saare buttons se 'active' background hatao
-                allBoardButtons.forEach(btnId => {
-                    const b = document.getElementById(btnId);
-                    if (b) b.classList.remove('active');
-                });
-                
-                // 2. Ab sirf usi button par 'active' lagao jispar aapne click kiya hai
-                btn.classList.add('active');
-            });
-        }
-    });
-});
-
-
-// ================= OPENX INSTANT CLICK/DRAG HARDENING =================
-(() => {
-  function hardenInstantHub() {
-    const host = document.getElementById('openxInstant');
-    const core = document.getElementById('openxInstantCore');
-    const ring = document.getElementById('openxInstantRing');
-    if (!host || !core || !ring || host.dataset.hardened === '1') return;
-    host.dataset.hardened = '1';
-
-    // Keep the existing menu implementation, but make the anchor reliably interactive.
-    host.style.setProperty('pointer-events', 'auto', 'important');
-    host.style.setProperty('z-index', '2147483000', 'important');
-    core.style.setProperty('pointer-events', 'auto', 'important');
-    core.style.setProperty('touch-action', 'none', 'important');
-    core.style.setProperty('user-select', 'none', 'important');
-    core.style.setProperty('-webkit-user-select', 'none', 'important');
-    core.style.setProperty('cursor', 'grab', 'important');
-
-    let dragging = false;
-    let moved = false;
-    let pointerId = null;
-    let startX = 0, startY = 0, originX = 0, originY = 0;
-
-    const center = () => {
-      const r = host.getBoundingClientRect();
-      return { x: r.left, y: r.top };
-    };
-
-    const place = (x, y) => {
-      const open = core.classList.contains('open');
-      const radius = open ? 155 : 42;
-      const pad = 8;
-      const maxX = Math.max(radius + pad, window.innerWidth - radius - pad);
-      const maxY = Math.max(radius + pad, window.innerHeight - radius - pad);
-      x = Math.max(radius + pad, Math.min(maxX, x));
-      y = Math.max(radius + pad, Math.min(maxY, y));
-      host.style.setProperty('left', `${x}px`, 'important');
-      host.style.setProperty('top', `${y}px`, 'important');
-      host.style.setProperty('transform', 'none', 'important');
-    };
-
-    core.addEventListener('pointerdown', (event) => {
-      if (event.button !== undefined && event.button !== 0) return;
-      dragging = true;
-      moved = false;
-      pointerId = event.pointerId;
-      startX = event.clientX;
-      startY = event.clientY;
-      const c = center();
-      originX = c.x;
-      originY = c.y;
-      core.style.cursor = 'grabbing';
-      try { core.setPointerCapture(pointerId); } catch (_) {}
-      // Do not preventDefault here; it can cancel the click event.
-      event.stopPropagation();
-    }, { capture: true, passive: true });
-
-    const move = (event) => {
-      if (!dragging || (pointerId !== null && event.pointerId !== pointerId)) return;
-      const dx = event.clientX - startX;
-      const dy = event.clientY - startY;
-      if (Math.hypot(dx, dy) > 5) moved = true;
-      if (moved) {
-        event.preventDefault();
-        place(originX + dx, originY + dy);
-      }
-    };
-
-    const end = (event) => {
-      if (!dragging || (pointerId !== null && event.pointerId !== pointerId)) return;
-      dragging = false;
-      pointerId = null;
-      core.style.cursor = 'grab';
-      try { core.releasePointerCapture(event.pointerId); } catch (_) {}
-      if (moved) {
-        // Existing click handler will see this and ignore the drag-release click.
-        setTimeout(() => { moved = false; }, 0);
-      }
-    };
-
-    core.addEventListener('pointermove', move, { passive: false });
-    window.addEventListener('pointermove', move, { passive: false });
-    core.addEventListener('pointerup', end, { passive: true });
-    core.addEventListener('pointercancel', end, { passive: true });
-    window.addEventListener('pointerup', end, { passive: true });
-    window.addEventListener('pointercancel', end, { passive: true });
-    window.addEventListener('blur', () => {
-      dragging = false;
-      pointerId = null;
-      core.style.cursor = 'grab';
-    });
-
-    // Ensure the hub starts in a visible, usable location.
-    const c = center();
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y) ||
-        c.x < 1 || c.y < 1) {
-      place(window.innerWidth / 2, window.innerHeight / 2);
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', hardenInstantHub, { once: true });
-  } else {
-    hardenInstantHub();
   }
 })();

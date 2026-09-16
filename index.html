@@ -296,15 +296,12 @@
 </head>
 <body>
 <!-- OpenX intro video temporarily disabled for bandwidth testing. -->
-<!--
-OPENX AUTHENTICATION + LICENSE CODE TEMPORARILY COMMENTED OUT
-
-&lt;!-- ========================================== --&gt;
-&lt;!-- AUTHENTICATION & LICENSE OVERLAY           --&gt;
-&lt;!-- ========================================== --&gt;
+<!-- ========================================== -->
+<!-- AUTHENTICATION & LICENSE OVERLAY           -->
+<!-- ========================================== -->
 <div id="authOverlay" style="position: fixed; inset: 0; background: #0f172a; z-index: 9999999; display: flex; align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
 <div style="background: rgba(255, 255, 255, 0.03); padding: 40px 20px; border-radius: 24px; text-align: center; max-width: 600px; width: 95%; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 20px 40px rgba(0,0,0,0.5); backdrop-filter: blur(16px); animation: fadeIn 0.3s ease-out;">
-&lt;!-- Step 1: Google Login --&gt;
+<!-- Step 1: Google Login -->
 <div id="authStepLogin">
 <img alt="OpenX Smartboard" src="./icon.png" style="width: 76px; height: 76px; object-fit: contain; border-radius: 18px; display: block; margin: 0 auto 20px auto;"/>
 <h2 style="color: white; margin-bottom: 8px; font-size: 24px; font-weight: 700;">Welcome to OpenX</h2>
@@ -319,7 +316,7 @@ OPENX AUTHENTICATION + LICENSE CODE TEMPORARILY COMMENTED OUT
       Sign in with Google
     </button>
 </div>
-&lt;!-- Step 2: License Key Input --&gt;
+<!-- Step 2: License Key Input -->
 <div class="hidden" id="authStepKey" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
 <div class="orbit-container" id="orbitContainer" style="margin-bottom: 20px; width: 120px; height: 120px; position: relative; display: flex; align-items: center; justify-content: center;">
 <div class="orbit" id="orbitArea" style="position: relative; width: 120px; height: 120px;">
@@ -352,7 +349,7 @@ OPENX AUTHENTICATION + LICENSE CODE TEMPORARILY COMMENTED OUT
 </button>
 </form>
 </div>
-&lt;!-- Loading State --&gt;
+<!-- Loading State -->
 <div class="hidden" id="authLoading" style="color: #94a3b8; font-size: 15px; margin-top: 24px;">
 <svg fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="animation: spin 1s linear infinite; margin: 0 auto 12px auto; display: block;" viewbox="0 0 24 24" width="28"><line x1="12" x2="12" y1="2" y2="6"></line><line x1="12" x2="12" y1="18" y2="22"></line><line x1="4.93" x2="7.76" y1="4.93" y2="7.76"></line><line x1="16.24" x2="19.07" y1="16.24" y2="19.07"></line><line x1="2" x2="6" y1="12" y2="12"></line><line x1="18" x2="22" y1="12" y2="12"></line><line x1="4.93" x2="7.76" y1="19.07" y2="16.24"></line><line x1="16.24" x2="19.07" y1="7.76" y2="4.93"></line></svg>
 <span id="authLoadingText">Authenticating...</span>
@@ -360,8 +357,6 @@ OPENX AUTHENTICATION + LICENSE CODE TEMPORARILY COMMENTED OUT
 <button class="hidden" id="btnLogout" style="background: transparent; color: #64748b; border: none; font-size: 13px; cursor: pointer; margin-top: 24px; transition: color 0.2s;">Sign out &amp; Use different account</button>
 </div>
 </div>
-
--->
 <!-- ========================================== -->
 <!-- OPENX STYLUS PANEL (METALLIC + NEW PENS) -->
 <!-- ========================================== -->
@@ -850,6 +845,10 @@ OPENX AUTHENTICATION + LICENSE CODE TEMPORARILY COMMENTED OUT
 <button disabled="" id="openxSettingsApplyUpdate" style="flex:1; min-width:170px; background:#94a3b8; color:white; border:0; padding:10px 12px; border-radius:9px; font-weight:700; cursor:not-allowed;" type="button">Update to Latest Version</button>
 </div>
 </div>
+<!-- Modal Footer (Logout Button) -->
+<button id="modalLogoutBtn" style="background: #ef4444; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: filter 0.2s;">
+        Log Out Session
+      </button>
 </div>
 </div>
 <!-- OPENX INSTANT RADIAL MENU -->
@@ -869,6 +868,40 @@ OPENX AUTHENTICATION + LICENSE CODE TEMPORARILY COMMENTED OUT
 </div>
 
 <script src="app.js" type="module"></script>
+<script>
+(() => {
+  // HARD FIX: Shapes + More are handled at capture phase so their clicks
+  // cannot be swallowed by split-loader / initialization timing issues.
+  document.addEventListener('click', (e) => {
+    const shapesBtn = e.target.closest('#btnShapesGroup');
+    if (shapesBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const shapesMenu = document.getElementById('shapes-popover');
+      const stylusMenu = document.getElementById('stylus-popover');
+      const moreMenu = document.getElementById('moreDropdownMenu');
+      if (moreMenu) moreMenu.classList.add('hidden');
+      if (stylusMenu) stylusMenu.classList.add('hidden');
+      if (shapesMenu) shapesMenu.classList.toggle('hidden');
+      return;
+    }
+
+    const moreBtn = e.target.closest('#btnMore');
+    if (moreBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const moreMenu = document.getElementById('moreDropdownMenu');
+      const exportMenu = document.getElementById('exportDropdownMenu');
+      const shapesMenu = document.getElementById('shapes-popover');
+      const stylusMenu = document.getElementById('stylus-popover');
+      if (shapesMenu) shapesMenu.classList.add('hidden');
+      if (stylusMenu) stylusMenu.classList.add('hidden');
+      if (exportMenu) exportMenu.classList.add('hidden');
+      if (moreMenu) moreMenu.classList.toggle('hidden');
+    }
+  }, true);
+})();
+</script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {

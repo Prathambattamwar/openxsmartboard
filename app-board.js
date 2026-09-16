@@ -1,3 +1,4 @@
+// ============================================================================
 // --- CANVAS & SMARTBOARD ENGINE ---
 // ============================================================================
 
@@ -160,7 +161,7 @@ const handleTranslation = async (e) => {
   }
 };
 
-selBtnTrans.addEventListener('pointerdown', handleTranslation);
+// Use a single activation path to prevent duplicate translation requests.
 selBtnTrans.addEventListener('click', handleTranslation);
 
 // Tri-Layer Canvas Setup
@@ -622,7 +623,7 @@ function drawBackground(targetCtx, w, h) {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const initBoardUI = () => {
   updateTheme(currentBgColor);
   updateToolIcons();
 
@@ -631,6 +632,11 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('mainMenuDropdown')?.classList.add('hidden');
     const profileModal = document.getElementById('profileModal');
     if (profileModal) {
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        const namePart = currentUser.displayName || currentUser.email.split('@')[0];
+        const cardHolderName = document.getElementById('cardHolderName');
+        if (cardHolderName) cardHolderName.textContent = namePart;
+      }
       profileModal.classList.remove('hidden');
       profileModal.style.display = 'flex';
     }
@@ -844,8 +850,22 @@ document.addEventListener('click', (e) => {
   const btnMore = document.getElementById('btnMore');
   const moreMenu = document.getElementById('moreDropdownMenu');
 
-  // Shapes/More bindings are installed outside this DOMContentLoaded block.
-  // The split loader can execute after DOMContentLoaded has already fired.
+  if (btnMore && moreMenu) {
+    btnMore.addEventListener('click', (e) => {
+      e.stopPropagation();
+      moreMenu.classList.toggle('hidden');
+      if (exportMenu) exportMenu.classList.add('hidden');
+      closePopovers();
+    });
+  }
+
+  const btnStylusGroup = document.getElementById('btnStylusGroup');
+  const stylusPopover = document.getElementById('stylus-popover');
+  const btnShapesGroup = document.getElementById('btnShapesGroup');
+  const shapesPopover = document.getElementById('shapes-popover');
+
+  btnStylusGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); stylusPopover.classList.toggle('hidden'); shapesPopover?.classList.add('hidden'); });
+  btnShapesGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); shapesPopover.classList.toggle('hidden'); stylusPopover?.classList.add('hidden'); });
 
   window.addEventListener('click', (e) => {
     if (!e.target.closest('.export-menu-container')) exportMenu?.classList.add('hidden');
@@ -879,7 +899,15 @@ document.addEventListener('click', (e) => {
   document.getElementById('pat-plain')?.addEventListener('click', () => setPat('plain'));
   document.getElementById('pat-grid')?.addEventListener('click', () => setPat('grid'));
   document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
-});
+};
+
+// app.js is loaded as a module after index.html is parsed, so DOMContentLoaded
+// may already have fired. Initialize immediately when the DOM is already ready.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initBoardUI, { once: true });
+} else {
+  initBoardUI();
+}
 
 function handleScreenAutoAdjust() {
   const dpr = window.devicePixelRatio || 1;
@@ -3039,49 +3067,3 @@ function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight
 }
 
 // ============================================================================
-
-
-// ===== OPENX SHAPES + MORE: READY-STATE SAFE FIX =====
-// These two controls must work when app.js is loaded after DOMContentLoaded.
-(() => {
-  const bindShapesAndMore = () => {
-    const btnMore = document.getElementById('btnMore');
-    const moreMenu = document.getElementById('moreDropdownMenu');
-    const exportMenu = document.getElementById('exportDropdownMenu');
-    const btnShapesGroup = document.getElementById('btnShapesGroup');
-    const shapesPopover = document.getElementById('shapes-popover');
-    const stylusPopover = document.getElementById('stylus-popover');
-
-    if (btnMore && moreMenu && btnMore.dataset.openxBound !== '1') {
-      btnMore.dataset.openxBound = '1';
-      btnMore.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const willOpen = moreMenu.classList.contains('hidden');
-        closePopovers();
-        shapesPopover?.classList.add('hidden');
-        moreMenu.classList.toggle('hidden', !willOpen);
-        if (willOpen && exportMenu) exportMenu.classList.add('hidden');
-      }, true);
-    }
-
-    if (btnShapesGroup && shapesPopover && btnShapesGroup.dataset.openxBound !== '1') {
-      btnShapesGroup.dataset.openxBound = '1';
-      btnShapesGroup.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const willOpen = shapesPopover.classList.contains('hidden');
-        closePopovers();
-        moreMenu?.classList.add('hidden');
-        stylusPopover?.classList.add('hidden');
-        shapesPopover.classList.toggle('hidden', !willOpen);
-      }, true);
-    }
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindShapesAndMore, { once: true });
-  } else {
-    bindShapesAndMore();
-  }
-})();
