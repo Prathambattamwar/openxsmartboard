@@ -1,46 +1,30 @@
-// OpenX Smartboard bootstrap / module loader
-// The original monolithic app.js has been split into ordered classic-script chunks.
+// OpenX Smartboard split entry point.
+// Firebase stays here exactly once; the two source chunks are evaluated together
+// in the same execution context so the original global/lexical dependencies stay intact.
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-// Expose the Firebase modular APIs to the classic-script chunks.
-Object.assign(globalThis, {
-  initializeApp, getAuth, signInWithPopup, GoogleAuthProvider,
-  onAuthStateChanged, signOut, getFirestore, collection, query,
-  where, getDocs, doc, updateDoc, onSnapshot
-});
-
-// Dynamically-loaded chunks can finish after DOMContentLoaded. Make existing
-// DOMContentLoaded handlers from the original source run immediately in that case.
-const _addEventListener = document.addEventListener.bind(document);
-document.addEventListener = function(type, listener, options) {
-  if (type === 'DOMContentLoaded' && document.readyState !== 'loading') {
-    queueMicrotask(() => {
-      if (typeof listener === 'function') listener(new Event('DOMContentLoaded'));
-      else if (listener && typeof listener.handleEvent === 'function') listener.handleEvent(new Event('DOMContentLoaded'));
-    });
-    return;
+function loadTextSync(url) {
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', url, false);
+  xhr.send(null);
+  if (xhr.status !== 0 && (xhr.status < 200 || xhr.status >= 300)) {
+    throw new Error(`Failed to load ${url}: HTTP ${xhr.status}`);
   }
-  return _addEventListener(type, listener, options);
-};
-
-function loadClassicScript(src) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = src;
-    script.async = false;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`Failed to load ${src}`));
-    document.head.appendChild(script);
-  });
+  if (!xhr.responseText) throw new Error(`Empty response while loading ${url}`);
+  return xhr.responseText;
 }
 
 try {
-  await loadClassicScript('./app-core.js');
-  await loadClassicScript('./app-features.js');
+  const core = loadTextSync('./app-core.js');
+  const features = loadTextSync('./app-features.js');
+
+  // Direct eval intentionally keeps both chunks in the same module lexical
+  // environment, matching the original monolithic app.js behavior.
+  eval(`${core}\n\n${features}\n//# sourceURL=openx-smartboard-split.js`);
 } catch (error) {
-  console.error('OpenX Smartboard module load failed:', error);
-  alert('OpenX Smartboard failed to load. Check that app-core.js and app-features.js are present.');
+  console.error('OpenX Smartboard split application failed to load:', error);
+  alert('OpenX Smartboard failed to load. Check app-core.js and app-features.js.');
 }
