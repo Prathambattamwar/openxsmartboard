@@ -844,22 +844,8 @@ document.addEventListener('click', (e) => {
   const btnMore = document.getElementById('btnMore');
   const moreMenu = document.getElementById('moreDropdownMenu');
 
-  if (btnMore && moreMenu) {
-    btnMore.addEventListener('click', (e) => {
-      e.stopPropagation();
-      moreMenu.classList.toggle('hidden');
-      if (exportMenu) exportMenu.classList.add('hidden');
-      closePopovers();
-    });
-  }
-
-  const btnStylusGroup = document.getElementById('btnStylusGroup');
-  const stylusPopover = document.getElementById('stylus-popover');
-  const btnShapesGroup = document.getElementById('btnShapesGroup');
-  const shapesPopover = document.getElementById('shapes-popover');
-
-  btnStylusGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); stylusPopover.classList.toggle('hidden'); shapesPopover?.classList.add('hidden'); });
-  btnShapesGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); shapesPopover.classList.toggle('hidden'); stylusPopover?.classList.add('hidden'); });
+  // Shapes/More bindings are installed outside this DOMContentLoaded block.
+  // The split loader can execute after DOMContentLoaded has already fired.
 
   window.addEventListener('click', (e) => {
     if (!e.target.closest('.export-menu-container')) exportMenu?.classList.add('hidden');
@@ -3053,3 +3039,49 @@ function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight
 }
 
 // ============================================================================
+
+
+// ===== OPENX SHAPES + MORE: READY-STATE SAFE FIX =====
+// These two controls must work when app.js is loaded after DOMContentLoaded.
+(() => {
+  const bindShapesAndMore = () => {
+    const btnMore = document.getElementById('btnMore');
+    const moreMenu = document.getElementById('moreDropdownMenu');
+    const exportMenu = document.getElementById('exportDropdownMenu');
+    const btnShapesGroup = document.getElementById('btnShapesGroup');
+    const shapesPopover = document.getElementById('shapes-popover');
+    const stylusPopover = document.getElementById('stylus-popover');
+
+    if (btnMore && moreMenu && btnMore.dataset.openxBound !== '1') {
+      btnMore.dataset.openxBound = '1';
+      btnMore.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const willOpen = moreMenu.classList.contains('hidden');
+        closePopovers();
+        shapesPopover?.classList.add('hidden');
+        moreMenu.classList.toggle('hidden', !willOpen);
+        if (willOpen && exportMenu) exportMenu.classList.add('hidden');
+      }, true);
+    }
+
+    if (btnShapesGroup && shapesPopover && btnShapesGroup.dataset.openxBound !== '1') {
+      btnShapesGroup.dataset.openxBound = '1';
+      btnShapesGroup.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const willOpen = shapesPopover.classList.contains('hidden');
+        closePopovers();
+        moreMenu?.classList.add('hidden');
+        stylusPopover?.classList.add('hidden');
+        shapesPopover.classList.toggle('hidden', !willOpen);
+      }, true);
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindShapesAndMore, { once: true });
+  } else {
+    bindShapesAndMore();
+  }
+})();
