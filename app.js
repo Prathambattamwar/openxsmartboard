@@ -1,37 +1,46 @@
-// OpenX Smartboard modular loader
-(function () {
-  const current = document.currentScript;
-  const base = new URL('.', current && current.src ? current.src : location.href).href;
-  const files = [
-    'app-ocr-profile.js',
-    'app-smartboard.js',
-    'app-simulations.js',
-    'app-geometry.js',
-    'app-export-import.js',
-    'app-ui-utilities.js',
-    'app-instant.js'
-  ];
+// OpenX Smartboard bootstrap / module loader
+// The original monolithic app.js has been split into ordered classic-script chunks.
 
-  function loadClassic(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = new URL(src, base).href;
-      s.async = false;
-      s.onload = resolve;
-      s.onerror = () => reject(new Error('Failed to load OpenX module: ' + src));
-      document.head.appendChild(s);
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+// Expose the Firebase modular APIs to the classic-script chunks.
+Object.assign(globalThis, {
+  initializeApp, getAuth, signInWithPopup, GoogleAuthProvider,
+  onAuthStateChanged, signOut, getFirestore, collection, query,
+  where, getDocs, doc, updateDoc, onSnapshot
+});
+
+// Dynamically-loaded chunks can finish after DOMContentLoaded. Make existing
+// DOMContentLoaded handlers from the original source run immediately in that case.
+const _addEventListener = document.addEventListener.bind(document);
+document.addEventListener = function(type, listener, options) {
+  if (type === 'DOMContentLoaded' && document.readyState !== 'loading') {
+    queueMicrotask(() => {
+      if (typeof listener === 'function') listener(new Event('DOMContentLoaded'));
+      else if (listener && typeof listener.handleEvent === 'function') listener.handleEvent(new Event('DOMContentLoaded'));
     });
+    return;
   }
+  return _addEventListener(type, listener, options);
+};
 
-  async function start() {
-    try {
-      for (const file of files) await loadClassic(file);
-      window.dispatchEvent(new CustomEvent('openx:ready'));
-      console.log('OpenX Smartboard modules loaded successfully.');
-    } catch (error) {
-      console.error('OpenX Smartboard startup failed:', error);
-    }
-  }
+function loadClassicScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = false;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`Failed to load ${src}`));
+    document.head.appendChild(script);
+  });
+}
 
-  start();
-})();
+try {
+  await loadClassicScript('./app-core.js');
+  await loadClassicScript('./app-features.js');
+} catch (error) {
+  console.error('OpenX Smartboard module load failed:', error);
+  alert('OpenX Smartboard failed to load. Check that app-core.js and app-features.js are present.');
+}
