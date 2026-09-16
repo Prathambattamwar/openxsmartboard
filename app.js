@@ -2,7 +2,7 @@
 // Loads the original app sections in their exact source order, then executes
 // them as one ES module so existing declarations/references keep their scope.
 const APP_PARTS = [
-  "./app-auth-license.js",
+  "./app-profile.js",
   "./app-board.js",
   "./app-simulations.js",
   "./app-geometry.js",
