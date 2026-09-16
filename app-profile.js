@@ -1,4 +1,3 @@
-// ============================================================================
 // --- PROFILE MODAL & DIGITAL CARD POPULATOR ---
 // ============================================================================
 
@@ -7,7 +6,6 @@ const btnAppExit = document.getElementById('btnAppExit');
 const profileModal = document.getElementById('profileModal');
 const closeProfileModal = document.getElementById('closeProfileModal');
 const cardFlipScene = document.getElementById('cardFlipScene');
-
 const cardProfileNum = document.getElementById('cardProfileNum');
 const cardHolderName = document.getElementById('cardHolderName');
 const cardExpiryDate = document.getElementById('cardExpiryDate');
@@ -47,3 +45,6 @@ btnAppExit?.addEventListener('click', () => {
     window.location.href = "about:blank";
   }
 });
+
+
+// ============================================================================

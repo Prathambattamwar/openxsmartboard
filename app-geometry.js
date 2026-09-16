@@ -1,4 +1,3 @@
-// ============================================================================
 // --- PREMIUM GEOMETRY INSTRUMENTS ENGINE (NODE-BASED & TRACING) ---
 // ============================================================================
 
@@ -786,137 +785,14 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     const style = document.createElement('style');
     style.id = 'stylus-panel-override';
     style.innerHTML = `
-      /* Stylus UI: compact, centered and fully usable at 100% scale. */
       #openxStylusModal {
-        position: fixed !important;
-        inset: 0 !important;
-        z-index: 100005 !important;
-        display: flex !important;
-        align-items: flex-end !important;
-        justify-content: center !important;
-        padding: 0 16px 92px !important;
-        box-sizing: border-box !important;
-        background: rgba(7, 12, 22, 0.22) !important;
-        backdrop-filter: blur(2px) !important;
+        top: auto !important;
+        bottom: 85px !important; /* Toolbar se thoda upar set karega */
+        left: 50% !important;
+        transform: translateX(-50%) scale(0.70) !important; /* Height and Size ko 50-70% kam karne ke liye */
+        transform-origin: bottom center !important;
       }
-      #openxStylusModal.hidden {
-        display: none !important;
-      }
-      #openxStylusModal .openx-stylus-panel {
-        position: relative !important;
-        width: min(760px, calc(100vw - 32px)) !important;
-        max-width: 760px !important;
-        max-height: min(360px, calc(100vh - 130px)) !important;
-        margin: 0 auto !important;
-        transform: none !important;
-        transform-origin: center bottom !important;
-        overflow: hidden !important;
-        border-radius: 18px !important;
-        border: 1px solid rgba(148, 163, 184, 0.45) !important;
-        background: linear-gradient(145deg, rgba(34, 42, 53, 0.98), rgba(16, 22, 31, 0.98)) !important;
-        box-shadow: 0 24px 60px rgba(0,0,0,.48), inset 0 1px 1px rgba(255,255,255,.08) !important;
-        color: #f8fafc !important;
-      }
-      #openxStylusModal .openx-stylus-header {
-        min-height: 46px !important;
-        padding: 0 14px 0 18px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 12px !important;
-        border-bottom: 1px solid rgba(148,163,184,.18) !important;
-      }
-      #openxStylusModal .openx-stylus-header span {
-        font-size: 15px !important;
-        font-weight: 800 !important;
-        letter-spacing: .2px !important;
-      }
-      #openxStylusModal #openxStylusClose {
-        width: 32px !important;
-        height: 32px !important;
-        border-radius: 9px !important;
-        border: 1px solid rgba(148,163,184,.28) !important;
-        background: rgba(255,255,255,.05) !important;
-        color: #e5e7eb !important;
-        font-size: 22px !important;
-        line-height: 1 !important;
-        cursor: pointer !important;
-      }
-      #openxStylusModal .openx-stylus-body {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) auto !important;
-        gap: 14px !important;
-        padding: 14px !important;
-        align-items: center !important;
-      }
-      #openxStylusModal .openx-stylus-left {
-        min-width: 0 !important;
-      }
-      #openxStylusModal .openx-stylus-controls {
-        display: flex !important;
-        align-items: center !important;
-        gap: 10px !important;
-        margin-bottom: 12px !important;
-      }
-      #openxStylusModal #openxStylusSize {
-        flex: 1 1 auto !important;
-        min-width: 140px !important;
-        accent-color: #7c5cff !important;
-      }
-      #openxStylusModal #textPenInputLang {
-        margin-left: 0 !important;
-        min-width: 122px !important;
-      }
-      #openxStylusModal .openx-stylus-color-preview {
-        flex: 0 0 30px !important;
-        width: 30px !important;
-        height: 30px !important;
-        border-radius: 9px !important;
-        border: 2px solid rgba(255,255,255,.5) !important;
-        box-shadow: 0 4px 12px rgba(0,0,0,.28) !important;
-        cursor: pointer !important;
-      }
-      #openxStylusModal .openx-stylus-tray {
-        display: grid !important;
-        grid-template-columns: repeat(6, minmax(58px, 1fr)) !important;
-        gap: 8px !important;
-      }
-      #openxStylusModal .openx-stylus-tool {
-        min-width: 58px !important;
-        height: 58px !important;
-        border-radius: 13px !important;
-        border: 1px solid rgba(148,163,184,.24) !important;
-        background: rgba(255,255,255,.035) !important;
-        color: #e5e7eb !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        cursor: pointer !important;
-        transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease !important;
-      }
-      #openxStylusModal .openx-stylus-tool:hover {
-        transform: translateY(-2px) !important;
-        background: rgba(124,92,255,.12) !important;
-        border-color: rgba(124,92,255,.45) !important;
-      }
-      #openxStylusModal .openx-stylus-tool.active {
-        background: linear-gradient(145deg, rgba(124,92,255,.30), rgba(56,189,248,.12)) !important;
-        border-color: rgba(129,140,248,.75) !important;
-        box-shadow: 0 8px 22px rgba(79,70,229,.22), inset 0 1px 0 rgba(255,255,255,.08) !important;
-      }
-      #openxStylusModal .openx-tool-art {
-        width: 30px !important;
-        height: 30px !important;
-        display: block !important;
-      }
-      #openxStylusModal .openx-stylus-colors {
-        width: 140px !important;
-        min-width: 140px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-      }
-      #openxStylusModal .custom-spectrum-picker {
+      .custom-spectrum-picker {
         width: 140px;
         height: 95px;
         border-radius: 8px;
@@ -1013,10 +889,6 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
   };
   
-
-  // The modal is the only stylus UI; keep the legacy horizontal popover inert.
-  stylusPopover?.classList.add('hidden');
-
   const open = () => { closePopovers(); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false'); refresh(); };
   const close = () => { modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); };
 
@@ -1029,12 +901,8 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
   tray.addEventListener('click', e => {
     const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
     currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
-    tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    
-    // FIX: Main toolbar ke selection background update karna
-    document.querySelectorAll('.toolbar-bottom .tool').forEach(btn => btn.classList.remove('active'));
-    document.getElementById('btnStylusGroup')?.classList.add('active');
+    tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
     refresh();
   });
 

@@ -417,29 +417,20 @@ simulationsModal?.addEventListener('click', (e) => {
 window.openSimModal = openSimModal;
 window.closeSimModal = closeSimModal;
 
-function initSimulationUI() {
+document.addEventListener("DOMContentLoaded", () => {
   // Initialize the first tab explicitly upon load
   switchMode('3d');
 
   // Search input hit enter event listener
   const searchInput = document.getElementById('searchInput');
-  if (searchInput && !searchInput.dataset.openxSearchBound) {
-    searchInput.dataset.openxSearchBound = '1';
+  if (searchInput) {
     searchInput.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && currentMode === '3d') {
         performSketchfabSearch();
       }
     });
   }
-}
-
-// app.js may execute after DOMContentLoaded because the split loader fetches
-// the source files first, so initialize immediately when the DOM is ready.
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initSimulationUI, { once: true });
-} else {
-  initSimulationUI();
-}
+});
 
 // -----------------------------------------
 // Core Functions
@@ -697,3 +688,4 @@ window.filterSimulations = function() {
   });
 }
 
+// ============================================================================

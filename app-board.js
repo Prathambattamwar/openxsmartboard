@@ -1,4 +1,3 @@
-// ============================================================================
 // --- CANVAS & SMARTBOARD ENGINE ---
 // ============================================================================
 
@@ -161,7 +160,7 @@ const handleTranslation = async (e) => {
   }
 };
 
-// Use a single activation path to prevent duplicate translation requests.
+selBtnTrans.addEventListener('pointerdown', handleTranslation);
 selBtnTrans.addEventListener('click', handleTranslation);
 
 // Tri-Layer Canvas Setup
@@ -623,7 +622,7 @@ function drawBackground(targetCtx, w, h) {
   }
 }
 
-const initBoardUI = () => {
+document.addEventListener("DOMContentLoaded", () => {
   updateTheme(currentBgColor);
   updateToolIcons();
 
@@ -632,11 +631,6 @@ const initBoardUI = () => {
     document.getElementById('mainMenuDropdown')?.classList.add('hidden');
     const profileModal = document.getElementById('profileModal');
     if (profileModal) {
-      if (typeof currentUser !== 'undefined' && currentUser) {
-        const namePart = currentUser.displayName || currentUser.email.split('@')[0];
-        const cardHolderName = document.getElementById('cardHolderName');
-        if (cardHolderName) cardHolderName.textContent = namePart;
-      }
       profileModal.classList.remove('hidden');
       profileModal.style.display = 'flex';
     }
@@ -899,15 +893,7 @@ document.addEventListener('click', (e) => {
   document.getElementById('pat-plain')?.addEventListener('click', () => setPat('plain'));
   document.getElementById('pat-grid')?.addEventListener('click', () => setPat('grid'));
   document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
-};
-
-// app.js is loaded as a module after index.html is parsed, so DOMContentLoaded
-// may already have fired. Initialize immediately when the DOM is already ready.
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initBoardUI, { once: true });
-} else {
-  initBoardUI();
-}
+});
 
 function handleScreenAutoAdjust() {
   const dpr = window.devicePixelRatio || 1;
