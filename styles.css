@@ -2942,3 +2942,79 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 .openx-ai-launcher:active{cursor:grabbing!important}
 .openx-ai-launcher img{pointer-events:none!important}
 .openx-ai-window,.openx-ai-controls,.openx-ai-controls button,.openx-ai-inputrow,.openx-ai-input,.openx-ai-send{pointer-events:auto!important}
+
+/* =========================================================
+   OPENX FINAL TOOLBAR STABILITY PATCH
+   ========================================================= */
+.toolbar-container.neon-toolbar{box-sizing:border-box!important;isolation:isolate!important}
+.toolbar-bottom.neon-toolbar{position:fixed!important;left:50%!important;right:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px) + 8px)!important;transform:translateX(-50%)!important;z-index:10000!important;width:max-content!important;max-width:calc(100vw - 24px)!important;height:86px!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:9px 12px!important;overflow:visible!important;white-space:nowrap!important}
+.toolbar-bottom.neon-toolbar>.tool-group,.toolbar-bottom.neon-toolbar>.export-menu-container,.toolbar-bottom.neon-toolbar>.more-menu-container,.toolbar-bottom.neon-toolbar>.geometry-tools-container{flex:0 0 auto!important;min-width:0!important}
+.toolbar-bottom.neon-toolbar>.tool-group>.tool,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool,.toolbar-bottom.neon-toolbar>.tool{flex:0 0 64px!important;width:64px!important;min-width:64px!important;max-width:64px!important;height:68px!important;min-height:68px!important;max-height:68px!important;padding:4px!important;margin:0!important;gap:5px!important}
+.toolbar-bottom.neon-toolbar>.tool-group>.tool .icon-box,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool .icon-box{flex:0 0 42px!important}
+.toolbar-bottom.neon-toolbar .tool-label{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;line-height:1.1!important}
+.toolbar-bottom.neon-toolbar .divider{flex:0 0 1px!important;width:1px!important;height:34px!important;margin:0 2px!important}
+.toolbar-right.neon-toolbar{position:fixed!important;left:auto!important;right:max(12px,env(safe-area-inset-right,0px) + 8px)!important;bottom:max(12px,env(safe-area-inset-bottom,0px) + 8px)!important;transform:none!important;z-index:10001!important;width:max-content!important;max-width:calc(100vw - 24px)!important;height:86px!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;overflow:visible!important}
+.toolbar-profile-left.neon-toolbar{position:fixed!important;left:max(12px,env(safe-area-inset-left,0px) + 8px)!important;right:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px) + 8px)!important;transform:none!important;z-index:10001!important;width:max-content!important;height:86px!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;overflow:visible!important}
+.toolbar-right.neon-toolbar .tool,.toolbar-profile-left.neon-toolbar .tool{flex:0 0 64px!important}
+.toolbar-container.neon-toolbar .horizontal-popover,.toolbar-container.neon-toolbar .popover,.toolbar-container.neon-toolbar .dropdown-menu{z-index:2147483000!important}
+.toolbar-container.neon-toolbar .horizontal-popover,.toolbar-container.neon-toolbar .popover{max-width:min(92vw,720px)!important}
+@media(max-width:1200px){
+ .toolbar-container.neon-toolbar{height:78px!important;padding:7px 9px!important;border-radius:20px!important}
+ .toolbar-bottom.neon-toolbar{max-width:calc(100vw - 20px)!important;gap:4px!important}
+ .toolbar-bottom.neon-toolbar>.tool-group>.tool,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool,.toolbar-bottom.neon-toolbar>.tool{flex-basis:58px!important;width:58px!important;min-width:58px!important;max-width:58px!important;height:62px!important;min-height:62px!important;max-height:62px!important}
+ .toolbar-bottom.neon-toolbar>.tool-group>.tool .icon-box,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool .icon-box{width:38px!important;height:38px!important;min-width:38px!important}
+ .toolbar-bottom.neon-toolbar .tool-label{font-size:10px!important}
+}
+@media(max-width:700px){
+ .toolbar-bottom.neon-toolbar{left:8px!important;right:8px!important;bottom:max(8px,env(safe-area-inset-bottom,0px) + 4px)!important;transform:none!important;width:auto!important;max-width:none!important;height:64px!important;padding:5px 7px!important;justify-content:flex-start!important;overflow-x:auto!important;overflow-y:visible!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
+ .toolbar-bottom.neon-toolbar::-webkit-scrollbar{display:none!important}
+ .toolbar-bottom.neon-toolbar>.tool-group>.tool,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool,.toolbar-bottom.neon-toolbar>.tool{flex-basis:52px!important;width:52px!important;min-width:52px!important;max-width:52px!important;height:54px!important;min-height:54px!important;max-height:54px!important}
+ .toolbar-bottom.neon-toolbar>.tool-group>.tool .icon-box,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool .icon-box{width:32px!important;height:32px!important;min-width:32px!important;border-radius:9px!important}
+ .toolbar-bottom.neon-toolbar .tool-label{font-size:8px!important}
+ .toolbar-right.neon-toolbar,.toolbar-profile-left.neon-toolbar{height:58px!important;bottom:max(78px,env(safe-area-inset-bottom,0px) + 70px)!important}
+ .toolbar-right.neon-toolbar{right:8px!important}
+ .toolbar-profile-left.neon-toolbar{left:8px!important}
+}
+@media(max-width:460px){
+ .toolbar-bottom.neon-toolbar .tool-label{display:none!important}
+ .toolbar-bottom.neon-toolbar>.tool-group>.tool,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool,.toolbar-bottom.neon-toolbar>.tool{height:48px!important;min-height:48px!important;max-height:48px!important}
+}
+.toolbar-container.neon-toolbar,.toolbar-container.neon-toolbar *{pointer-events:auto!important}
+
+/* Toolbar popovers: anchor to their toolbar button instead of the viewport. */
+.toolbar-bottom.neon-toolbar .horizontal-popover,
+.toolbar-profile-left.neon-toolbar .horizontal-popover,
+.toolbar-right.neon-toolbar .horizontal-popover{
+  position:absolute!important;
+  left:50%!important;
+  top:auto!important;
+  bottom:calc(100% + 14px)!important;
+  transform:translateX(-50%)!important;
+  width:max-content!important;
+  max-width:min(92vw,760px)!important;
+  min-height:0!important;
+  overflow:visible!important;
+}
+
+/* Popovers that JS places with exact top/left coordinates (size/color). */
+.toolbar-container.neon-toolbar > .popover,
+.toolbar-container.neon-toolbar .tool-group > .popover{
+  position:fixed!important;
+  right:auto!important;
+  bottom:auto!important;
+  top:auto!important;
+  width:max-content!important;
+  max-width:min(92vw,420px)!important;
+  overflow:visible!important;
+}
+
+/* JS writes top/left directly; these two properties must remain authoritative. */
+.toolbar-container.neon-toolbar .popover[style*="top"],
+.toolbar-container.neon-toolbar .popover[style*="left"]{
+  bottom:auto!important;
+}
+
+/* Keep toolbar content above the canvas but below full-screen modals. */
+.toolbar-bottom.neon-toolbar,
+.toolbar-profile-left.neon-toolbar,
+.toolbar-right.neon-toolbar{isolation:isolate!important}
