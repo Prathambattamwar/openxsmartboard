@@ -32,9 +32,7 @@ async function ensureScript(url, globalName) {
 }
 
 const BASE = [
-  './auth-auth-license.js',
-  './auth-license-ui.js',
-  './auth-profile.js',
+  './profile.js',
   './board-canvas-state.js',
   './board-rough-page.js',
   './board-board-ui.js',
@@ -56,8 +54,7 @@ const OPTIONAL = {
 };
 
 async function bootstrap() {
-  // Firebase is the only external runtime dependency required before login.
-  await import('./core-firebase-client.js');
+  // Authentication/license layer removed: board starts directly.
   await loadMany(BASE);
 
   // PDF export exists in the existing board engine; load jsPDF only on first use.
