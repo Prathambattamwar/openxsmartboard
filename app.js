@@ -7,7 +7,7 @@ async function loadOpenX() {
   window.__OPENX_FIREBASE_APP__ = firebaseApp;
   window.__OPENX_FIREBASE_AUTH__ = firebaseAuth;
   window.__OPENX_FIREBASE_FIRESTORE__ = firebaseFirestore;
-  const files = ['./01-auth-profile.js','./02-canvas-engine.js','./07-instant-hub.js','./03-simulations.js','./04-geometry.js','./05-more-utilities.js','./06-import-export.js','./08-final-actions.js'];
+  const files = ['./01-auth-profile.js','./02-canvas-engine.js','./07-instant-hub.js','./03-simulations.js','./04-geometry.js','./05-more-utilities.js','./06-import-export.js','./08-final-actions.js','./09-ui-repair.js'];
   for (const src of files) {
     try {
       await new Promise((resolve, reject) => {
