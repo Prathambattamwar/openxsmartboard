@@ -348,3 +348,4 @@ function unlockApp() {
   authOverlay.style.display = 'none';
   handleScreenAutoAdjust();
 }
+
