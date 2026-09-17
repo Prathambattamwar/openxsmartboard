@@ -3263,3 +3263,20 @@ body.openx-unlocked #openxInstant {
   stroke: #ffffff !important;
   filter: drop-shadow(0 0 6px rgba(167,139,250,0.9)) !important;
 }
+
+/* =========================================================
+   OPENX INSTANT — LEFT-SIDE DEFAULT POSITION
+   The JS sets the initial left/top; this only prevents any
+   older center-position transform from moving the hub back.
+   ========================================================= */
+#openxInstant {
+  transform: none !important;
+}
+
+
+/* OPENX INSTANT — FINAL LEFT-SIDE STARTUP OVERRIDE */
+#openxInstant {
+  left: 66px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
