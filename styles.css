@@ -359,6 +359,205 @@ input[type="range"]::-webkit-slider-runnable-track {
   transform: translateX(-20px);
 }
 
+/* --- ORBIT & LICENSE KEY ANIMATION STYLES --- */
+.orbit__path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 6;
+  transition: stroke 0.4s ease, stroke-dasharray 0.4s ease;
+}
+.orbit-container.verified .orbit__path {
+  stroke: #20e6a0;
+  stroke-dasharray: none;
+}
+.orbit-container.verified .orbit__hub {
+  background: #20e6a0;
+  border-color: #20e6a0;
+  box-shadow: 0 0 24px #20e6a0;
+}
+.key-box {
+  width: 30px;
+  height: 44px;
+  background-color: #0e111a;
+  border: 1.5px solid #232a3d;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-align: center;
+  text-transform: uppercase;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s, color 0.2s;
+}
+.key-box:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(88, 76, 244, 0.35);
+  background-color: #141926;
+  transform: translateY(-2px);
+}
+.key-box.error {
+  border-color: #ff68a0;
+  box-shadow: 0 0 0 3px rgba(255, 104, 160, 0.2);
+}
+
+.status-message.success { color: #20e6a0; }
+.status-message.error { color: #ff68a0; }
+
+@media (max-width: 600px) {
+  #keyInputsContainer { gap: 4px !important; }
+  .input-group { gap: 3px !important; }
+  .key-box { width: 22px !important; height: 36px !important; font-size: 0.95rem !important; border-radius: 6px !important; }
+  .hyphen { font-size: 1rem !important; margin: 0 1px !important; }
+}
+
+/* =========================================================
+   OPENX LICENSE — BLACK HOLE / VACUUM ACTIVATION
+   ========================================================= */
+#orbitContainer {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  overflow: visible;
+}
+
+#orbitHub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #7c3aed 0%, #4c1d95 22%, #17052b 55%, #000000 100%);
+  border: 1px solid rgba(167, 139, 250, 0.8);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.9), 0 0 32px rgba(124, 58, 237, 0.65), 0 0 65px rgba(124, 58, 237, 0.3), inset 0 0 20px #000000;
+  z-index: 10;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+#orbitHub::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #000000;
+  box-shadow: 0 0 12px #000000, 0 0 25px rgba(124, 58, 237, 0.55);
+}
+
+#orbitContainer::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 88px;
+  height: 88px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.18), inset 0 0 20px rgba(139, 92, 246, 0.08);
+  pointer-events: none;
+  z-index: 1;
+}
+
+#orbitContainer::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 104px;
+  height: 104px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid transparent;
+  border-top-color: rgba(168, 85, 247, 0.9);
+  border-right-color: rgba(124, 58, 237, 0.35);
+  pointer-events: none;
+  z-index: 2;
+  animation: openxBlackHoleRotate 3s linear infinite;
+}
+
+@keyframes openxBlackHoleRotate {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+#orbitContainer.vacuum-active #orbitHub {
+  animation: openxBlackHoleVacuum 0.8s ease-in-out infinite;
+  box-shadow: 0 0 18px rgba(139, 92, 246, 1), 0 0 40px rgba(124, 58, 237, 0.8), 0 0 85px rgba(124, 58, 237, 0.4), inset 0 0 25px #000000;
+}
+
+#orbitContainer.vacuum-active::before {
+  animation: openxGravityPulse 0.9s ease-in-out infinite;
+}
+
+#orbitContainer.vacuum-active::after {
+  animation: openxBlackHoleRotate 0.7s linear infinite;
+}
+
+@keyframes openxBlackHoleVacuum {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.16); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes openxGravityPulse {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+  50% { transform: translate(-50%, -50%) scale(1.18); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+}
+
+.openx-flying-license-digit {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: linear-gradient(145deg, rgba(54, 30, 100, 0.98), rgba(9, 5, 20, 0.98));
+  border: 1px solid rgba(167, 139, 250, 0.95);
+  color: #ffffff;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.95), 0 0 24px rgba(139, 92, 246, 0.65), 0 0 45px rgba(124, 58, 237, 0.25);
+  text-shadow: 0 0 8px #ffffff, 0 0 15px rgba(167, 139, 250, 0.9);
+  pointer-events: none;
+  user-select: none;
+  z-index: 9999999;
+  will-change: left, top, transform, opacity;
+}
+
+#orbitContainer.verified #orbitHub {
+  background: radial-gradient(circle, #22c55e 0%, #15803d 30%, #052e16 62%, #000000 100%);
+  border-color: rgba(74, 222, 128, 0.95);
+  box-shadow: 0 0 18px rgba(34, 197, 94, 1), 0 0 45px rgba(34, 197, 94, 0.7), 0 0 80px rgba(34, 197, 94, 0.35);
+}
+
+#orbitContainer.error-state #orbitHub {
+  background: radial-gradient(circle, #ef4444 0%, #991b1b 30%, #350606 62%, #000000 100%);
+  border-color: rgba(248, 113, 113, 0.95);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 1), 0 0 45px rgba(239, 68, 68, 0.7), 0 0 80px rgba(239, 68, 68, 0.35);
+  animation: openxBlackHoleError 0.45s ease-in-out;
+}
+
+@keyframes openxBlackHoleError {
+  0% { transform: translate(-50%, -50%); }
+  25% { transform: translate(calc(-50% - 6px), -50%); }
+  50% { transform: translate(calc(-50% + 6px), -50%); }
+  75% { transform: translate(calc(-50% - 4px), -50%); }
+  100% { transform: translate(-50%, -50%); }
+}
 
 /* =========================================================
    PREMIUM GEOMETRY INSTRUMENTS UI (NEW)
@@ -2149,10 +2348,19 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 
 
 /* =========================================================
-   OPENX FIX PACK — INSTANT + BROWSER
+   OPENX FIX PACK — AUTH + INSTANT + BROWSER
    ========================================================= */
-/* Authentication/license gating removed: Instant is always available. */
-#openxInstant { display: block !important; pointer-events: auto !important; }
+/* The Instant hub must behave like the normal Smartboard toolbar: it only
+   appears after a valid login/license unlock. This also overrides the older
+   extremely high z-index rule that previously placed it over the login page. */
+body:not(.openx-unlocked) #openxInstant {
+  display: none !important;
+  pointer-events: none !important;
+}
+body.openx-unlocked #openxInstant {
+  display: block !important;
+}
+
 .openx-browser-home {
   flex: 1;
   min-height: 0;
@@ -2942,79 +3150,3 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 .openx-ai-launcher:active{cursor:grabbing!important}
 .openx-ai-launcher img{pointer-events:none!important}
 .openx-ai-window,.openx-ai-controls,.openx-ai-controls button,.openx-ai-inputrow,.openx-ai-input,.openx-ai-send{pointer-events:auto!important}
-
-/* =========================================================
-   OPENX FINAL TOOLBAR STABILITY PATCH
-   ========================================================= */
-.toolbar-container.neon-toolbar{box-sizing:border-box!important;isolation:isolate!important}
-.toolbar-bottom.neon-toolbar{position:fixed!important;left:50%!important;right:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px) + 8px)!important;transform:translateX(-50%)!important;z-index:10000!important;width:max-content!important;max-width:calc(100vw - 24px)!important;height:86px!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:9px 12px!important;overflow:visible!important;white-space:nowrap!important}
-.toolbar-bottom.neon-toolbar>.tool-group,.toolbar-bottom.neon-toolbar>.export-menu-container,.toolbar-bottom.neon-toolbar>.more-menu-container,.toolbar-bottom.neon-toolbar>.geometry-tools-container{flex:0 0 auto!important;min-width:0!important}
-.toolbar-bottom.neon-toolbar>.tool-group>.tool,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool,.toolbar-bottom.neon-toolbar>.tool{flex:0 0 64px!important;width:64px!important;min-width:64px!important;max-width:64px!important;height:68px!important;min-height:68px!important;max-height:68px!important;padding:4px!important;margin:0!important;gap:5px!important}
-.toolbar-bottom.neon-toolbar>.tool-group>.tool .icon-box,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool .icon-box{flex:0 0 42px!important}
-.toolbar-bottom.neon-toolbar .tool-label{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;line-height:1.1!important}
-.toolbar-bottom.neon-toolbar .divider{flex:0 0 1px!important;width:1px!important;height:34px!important;margin:0 2px!important}
-.toolbar-right.neon-toolbar{position:fixed!important;left:auto!important;right:max(12px,env(safe-area-inset-right,0px) + 8px)!important;bottom:max(12px,env(safe-area-inset-bottom,0px) + 8px)!important;transform:none!important;z-index:10001!important;width:max-content!important;max-width:calc(100vw - 24px)!important;height:86px!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;overflow:visible!important}
-.toolbar-profile-left.neon-toolbar{position:fixed!important;left:max(12px,env(safe-area-inset-left,0px) + 8px)!important;right:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px) + 8px)!important;transform:none!important;z-index:10001!important;width:max-content!important;height:86px!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;overflow:visible!important}
-.toolbar-right.neon-toolbar .tool,.toolbar-profile-left.neon-toolbar .tool{flex:0 0 64px!important}
-.toolbar-container.neon-toolbar .horizontal-popover,.toolbar-container.neon-toolbar .popover,.toolbar-container.neon-toolbar .dropdown-menu{z-index:2147483000!important}
-.toolbar-container.neon-toolbar .horizontal-popover,.toolbar-container.neon-toolbar .popover{max-width:min(92vw,720px)!important}
-@media(max-width:1200px){
- .toolbar-container.neon-toolbar{height:78px!important;padding:7px 9px!important;border-radius:20px!important}
- .toolbar-bottom.neon-toolbar{max-width:calc(100vw - 20px)!important;gap:4px!important}
- .toolbar-bottom.neon-toolbar>.tool-group>.tool,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool,.toolbar-bottom.neon-toolbar>.tool{flex-basis:58px!important;width:58px!important;min-width:58px!important;max-width:58px!important;height:62px!important;min-height:62px!important;max-height:62px!important}
- .toolbar-bottom.neon-toolbar>.tool-group>.tool .icon-box,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool .icon-box{width:38px!important;height:38px!important;min-width:38px!important}
- .toolbar-bottom.neon-toolbar .tool-label{font-size:10px!important}
-}
-@media(max-width:700px){
- .toolbar-bottom.neon-toolbar{left:8px!important;right:8px!important;bottom:max(8px,env(safe-area-inset-bottom,0px) + 4px)!important;transform:none!important;width:auto!important;max-width:none!important;height:64px!important;padding:5px 7px!important;justify-content:flex-start!important;overflow-x:auto!important;overflow-y:visible!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
- .toolbar-bottom.neon-toolbar::-webkit-scrollbar{display:none!important}
- .toolbar-bottom.neon-toolbar>.tool-group>.tool,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool,.toolbar-bottom.neon-toolbar>.tool{flex-basis:52px!important;width:52px!important;min-width:52px!important;max-width:52px!important;height:54px!important;min-height:54px!important;max-height:54px!important}
- .toolbar-bottom.neon-toolbar>.tool-group>.tool .icon-box,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool .icon-box,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool .icon-box{width:32px!important;height:32px!important;min-width:32px!important;border-radius:9px!important}
- .toolbar-bottom.neon-toolbar .tool-label{font-size:8px!important}
- .toolbar-right.neon-toolbar,.toolbar-profile-left.neon-toolbar{height:58px!important;bottom:max(78px,env(safe-area-inset-bottom,0px) + 70px)!important}
- .toolbar-right.neon-toolbar{right:8px!important}
- .toolbar-profile-left.neon-toolbar{left:8px!important}
-}
-@media(max-width:460px){
- .toolbar-bottom.neon-toolbar .tool-label{display:none!important}
- .toolbar-bottom.neon-toolbar>.tool-group>.tool,.toolbar-bottom.neon-toolbar>.export-menu-container>.tool,.toolbar-bottom.neon-toolbar>.more-menu-container>.tool,.toolbar-bottom.neon-toolbar>.geometry-tools-container>.tool,.toolbar-bottom.neon-toolbar>.tool{height:48px!important;min-height:48px!important;max-height:48px!important}
-}
-.toolbar-container.neon-toolbar,.toolbar-container.neon-toolbar *{pointer-events:auto!important}
-
-/* Toolbar popovers: anchor to their toolbar button instead of the viewport. */
-.toolbar-bottom.neon-toolbar .horizontal-popover,
-.toolbar-profile-left.neon-toolbar .horizontal-popover,
-.toolbar-right.neon-toolbar .horizontal-popover{
-  position:absolute!important;
-  left:50%!important;
-  top:auto!important;
-  bottom:calc(100% + 14px)!important;
-  transform:translateX(-50%)!important;
-  width:max-content!important;
-  max-width:min(92vw,760px)!important;
-  min-height:0!important;
-  overflow:visible!important;
-}
-
-/* Popovers that JS places with exact top/left coordinates (size/color). */
-.toolbar-container.neon-toolbar > .popover,
-.toolbar-container.neon-toolbar .tool-group > .popover{
-  position:fixed!important;
-  right:auto!important;
-  bottom:auto!important;
-  top:auto!important;
-  width:max-content!important;
-  max-width:min(92vw,420px)!important;
-  overflow:visible!important;
-}
-
-/* JS writes top/left directly; these two properties must remain authoritative. */
-.toolbar-container.neon-toolbar .popover[style*="top"],
-.toolbar-container.neon-toolbar .popover[style*="left"]{
-  bottom:auto!important;
-}
-
-/* Keep toolbar content above the canvas but below full-screen modals. */
-.toolbar-bottom.neon-toolbar,
-.toolbar-profile-left.neon-toolbar,
-.toolbar-right.neon-toolbar{isolation:isolate!important}
