@@ -929,8 +929,32 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 
 /* 5. Text Pen — Striped Silver Cylinder */
 .textpen-art { width: 22px; height: 75px; background: linear-gradient(90deg, #94a3b8, #f8fafc 45%, #ffffff 55%, #64748b); border-radius: 5px 5px 0 0; }
-.textpen-art:before { content: ""; position: absolute; bottom: 35px; width: 22px; height: 8px; border-top: 2.5px solid #1e293b; border-bottom: 2.5px solid #1e293b; }
-.textpen-art:after { content: none; }
+/* 1. Kaali patti (stripes) ko thoda upar shift kar diya */
+.textpen-art:before { 
+    content: ""; 
+    position: absolute; 
+    bottom: 45px; /* Pehle yeh 35px tha, ab upar khisak gaya hai */
+    width: 22px; 
+    height: 8px; 
+    border-top: 2.5px solid #1e293b; 
+    border-bottom: 2.5px solid #1e293b; 
+}
+
+/* 2. TEXT ko niche ki khali jagah mein perfectly fit kiya */
+.textpen-art:after { 
+    content: "TEXT"; 
+    position: absolute; 
+    bottom: 2px; 
+    left: 50%; 
+    transform: translateX(-50%); 
+    font-family: "Arial Black", Arial, sans-serif; 
+    font-size: 10px; /* Bada aur bold text */
+    font-weight: 900; 
+    color: #0f172a; 
+    writing-mode: vertical-rl; 
+    text-orientation: upright; 
+    letter-spacing: -2px; 
+}
 
 /* 6. Magic Pen — Star Wand */
 .magic-art { width: 8px; height: 65px; background: linear-gradient(90deg, #111, #555 50%, #000); border-radius: 4px; }
@@ -3150,3 +3174,92 @@ body.openx-unlocked #openxInstant {
 .openx-ai-launcher:active{cursor:grabbing!important}
 .openx-ai-launcher img{pointer-events:none!important}
 .openx-ai-window,.openx-ai-controls,.openx-ai-controls button,.openx-ai-inputrow,.openx-ai-input,.openx-ai-send{pointer-events:auto!important}
+
+/* =========================================================
+   PREMIUM GEOMETRY TOOLS DROPDOWN (Attractive & Repositioned)
+   ========================================================= */
+#geometryToolsDropdownMenu {
+  bottom: 85px !important; /* Pehle 50px tha, ab isko thoda upar shift kar diya */
+  left: 50% !important; 
+  transform: translateX(-50%) !important; /* Button ke bilkul center mein open hoga */
+  width: 240px !important;
+  padding: 14px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, rgba(30,41,59,0.95), rgba(15,23,42,0.98)) !important;
+  border: 1px solid rgba(148,163,184,0.3) !important;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.1) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  gap: 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  z-index: 10050 !important;
+}
+
+#geometryToolsDropdownMenu.hidden {
+  display: none !important;
+}
+
+/* Dropdown Arrow Pointing Downwards */
+#geometryToolsDropdownMenu::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 14px;
+  height: 14px;
+  background: rgba(15,23,42,0.98);
+  border-right: 1px solid rgba(148,163,184,0.3);
+  border-bottom: 1px solid rgba(148,163,184,0.3);
+}
+
+/* Section Title styling */
+#geometryToolsDropdownMenu .menu-section-title {
+  color: #94a3b8 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.5px !important;
+  margin-bottom: 6px !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+}
+
+/* Attractive Buttons with Hover Effect */
+.geometry-menu-btn {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding: 10px 14px !important;
+  gap: 12px !important;
+  border-radius: 12px !important;
+  background: rgba(255,255,255,0.04) !important;
+  border: 1px solid rgba(255,255,255,0.06) !important;
+  color: #f8fafc !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+/* Hover Animation - Buttons pop out with a glowing purple/blue border */
+.geometry-menu-btn:hover {
+  transform: translateY(-2px) !important;
+  background: linear-gradient(135deg, rgba(93,53,255,0.2), rgba(79,70,229,0.1)) !important;
+  border-color: rgba(139,92,246,0.5) !important;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1) !important;
+}
+
+/* Icons styling to make them pop */
+.geometry-menu-btn svg {
+  width: 22px !important;
+  height: 22px !important;
+  stroke: #a78bfa !important; /* Premium purple tint */
+  stroke-width: 2 !important;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)) !important;
+}
+
+/* Hover over button makes the icon bright white and glow */
+.geometry-menu-btn:hover svg {
+  stroke: #ffffff !important;
+  filter: drop-shadow(0 0 6px rgba(167,139,250,0.9)) !important;
+}
