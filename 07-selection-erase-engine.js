@@ -76,6 +76,13 @@ function getClusters(pointersMap, radius) {
 
 function processEraserClusters() {
   if (activePointers.size === 0 && activeErasers.size === 0) return;
+
+  // Text Pen owns the pointer stream. Never convert simultaneous Text Pen
+  // contacts into a palm eraser cluster.
+  if (currentTool === 'textpen') {
+    activeErasers.clear();
+    return;
+  }
   const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
   const currentEraserIds = new Set();
 
