@@ -1,5 +1,5 @@
 // ===== GLOBAL ACTION BUTTON HIGHLIGHTER =====
-document.addEventListener("DOMContentLoaded", () => {
+const __openxFinalActionsReady = () => {
     // Aapke saare tools aur action buttons ki list
     const allBoardButtons = [
         'btnOpenProfile', 'btnMainMenu', 'btnAppExit', 
@@ -26,4 +26,9 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
     });
-});
+};
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', __openxFinalActionsReady, { once: true });
+} else {
+    __openxFinalActionsReady();
+}

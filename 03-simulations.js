@@ -418,7 +418,7 @@ simulationsModal?.addEventListener('click', (e) => {
 window.openSimModal = openSimModal;
 window.closeSimModal = closeSimModal;
 
-document.addEventListener("DOMContentLoaded", () => {
+const __openxSimDomReady = () => {
   // Initialize the first tab explicitly upon load
   switchMode('3d');
 
@@ -431,7 +431,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
-});
+};
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', __openxSimDomReady, { once: true });
+} else {
+  __openxSimDomReady();
+}
 
 // -----------------------------------------
 // Core Functions

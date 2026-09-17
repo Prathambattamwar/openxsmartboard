@@ -623,7 +623,7 @@ function drawBackground(targetCtx, w, h) {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const __openxCanvasDomReady = () => {
   updateTheme(currentBgColor);
   updateToolIcons();
 
@@ -899,7 +899,12 @@ document.addEventListener('click', (e) => {
   document.getElementById('pat-plain')?.addEventListener('click', () => setPat('plain'));
   document.getElementById('pat-grid')?.addEventListener('click', () => setPat('grid'));
   document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
-});
+};
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', __openxCanvasDomReady, { once: true });
+} else {
+  __openxCanvasDomReady();
+}
 
 function handleScreenAutoAdjust() {
   const dpr = window.devicePixelRatio || 1;

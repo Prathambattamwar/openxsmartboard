@@ -352,7 +352,7 @@ function unlockApp() {
 // =======================================================
 // 2-4-4-4 ORBIT ANIMATION LOGIC
 // =======================================================
-document.addEventListener("DOMContentLoaded", () => {
+const __openxAuthOrbitReady = () => {
   const boxes = Array.from(document.querySelectorAll(".key-box"));
   const orbitHub = document.getElementById("orbitHub");
   const orbitContainer = document.getElementById("orbitContainer");
@@ -859,7 +859,12 @@ function runFlyingOrbitAnimation() {
     const fullKey = boxes.map((b) => b.value).join("");
     if (fullKey.length === 14 && !isVerifying) triggerVerification(fullKey);
   });
-});
+};
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', __openxAuthOrbitReady, { once: true });
+} else {
+  __openxAuthOrbitReady();
+}
 
 // ============================================================================
 // --- PROFILE MODAL & DIGITAL CARD POPULATOR ---
