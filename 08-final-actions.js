@@ -1,5 +1,5 @@
 // ===== GLOBAL ACTION BUTTON HIGHLIGHTER =====
-const __openxFinalActionsReady = () => {
+(() => {
     // Aapke saare tools aur action buttons ki list
     const allBoardButtons = [
         'btnOpenProfile', 'btnMainMenu', 'btnAppExit', 
@@ -19,16 +19,11 @@ const __openxFinalActionsReady = () => {
                 allBoardButtons.forEach(btnId => {
                     const b = document.getElementById(btnId);
                     if (b) b.classList.remove('active');
-                });
+                })();
                 
                 // 2. Ab sirf usi button par 'active' lagao jispar aapne click kiya hai
                 btn.classList.add('active');
             });
         }
     });
-};
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', __openxFinalActionsReady, { once: true });
-} else {
-    __openxFinalActionsReady();
-}
+});

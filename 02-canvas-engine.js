@@ -623,7 +623,7 @@ function drawBackground(targetCtx, w, h) {
   }
 }
 
-const __openxCanvasDomReady = () => {
+(() => {
   updateTheme(currentBgColor);
   updateToolIcons();
 
@@ -640,7 +640,7 @@ const __openxCanvasDomReady = () => {
       profileModal.classList.remove('hidden');
       profileModal.style.display = 'flex';
     }
-  });
+  })();
 
   document.getElementById('menuItemNew')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -899,12 +899,7 @@ document.addEventListener('click', (e) => {
   document.getElementById('pat-plain')?.addEventListener('click', () => setPat('plain'));
   document.getElementById('pat-grid')?.addEventListener('click', () => setPat('grid'));
   document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
-};
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', __openxCanvasDomReady, { once: true });
-} else {
-  __openxCanvasDomReady();
-}
+});
 
 function handleScreenAutoAdjust() {
   const dpr = window.devicePixelRatio || 1;

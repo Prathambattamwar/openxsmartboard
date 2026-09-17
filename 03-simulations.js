@@ -418,7 +418,7 @@ simulationsModal?.addEventListener('click', (e) => {
 window.openSimModal = openSimModal;
 window.closeSimModal = closeSimModal;
 
-const __openxSimDomReady = () => {
+(() => {
   // Initialize the first tab explicitly upon load
   switchMode('3d');
 
@@ -429,14 +429,9 @@ const __openxSimDomReady = () => {
       if (e.key === 'Enter' && currentMode === '3d') {
         performSketchfabSearch();
       }
-    });
+    })();
   }
-};
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', __openxSimDomReady, { once: true });
-} else {
-  __openxSimDomReady();
-}
+});
 
 // -----------------------------------------
 // Core Functions
@@ -694,3 +689,30 @@ window.filterSimulations = function() {
   });
 }
 
+
+
+// Dynamic-loader-safe binding: this script may execute after DOMContentLoaded.
+(() => {
+  const bind = () => {
+    const btn = document.getElementById('searchBtn');
+    const input = document.getElementById('searchInput');
+    if (btn && btn.dataset.openxBound !== '1') {
+      btn.dataset.openxBound = '1';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.performSketchfabSearch?.();
+      }, true);
+    }
+    if (input && input.dataset.openxBound !== '1') {
+      input.dataset.openxBound = '1';
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && currentMode === '3d') {
+          e.preventDefault();
+          window.performSketchfabSearch?.();
+        }
+      }, true);
+    }
+  };
+  bind();
+})();
