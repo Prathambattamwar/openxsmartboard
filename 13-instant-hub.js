@@ -606,7 +606,7 @@
       bx = c.x;
       by = c.y;
       core.setPointerCapture?.(e.pointerId);
-      closeMenu();
+      // Keep the menu state for the click toggle: first click opens, second click closes.
     });
 
     function moveInstantHub(e) {
@@ -644,10 +644,8 @@
       const c = currentCenter();
       clampPosition(c.x, c.y);
     });
-
-    // Start in the actual center of the Smartboard workspace.
-    // Start the Instant hub at the exact visual center of the Smartboard.
-    clampPosition(window.innerWidth * 0.5, window.innerHeight * 0.5);
+    // Start on the left side; the old center startup position is removed.
+    clampPosition(66, window.innerHeight * 0.5);
   }
 
   if (document.readyState === 'loading') {
