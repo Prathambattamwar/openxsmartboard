@@ -70,7 +70,7 @@ async function processTextPen() {
       'https://www.google.com/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify(payload)
       }
     );
@@ -2717,6 +2717,52 @@ function hideNormalEraserCursor() {
   if (normalEraserCursor) normalEraserCursor.style.display = 'none';
 }
 
+// Dedicated palm/touch eraser state. Touch contact is kept out of the normal
+// drawing pointer map and directly erases the board with the configured palm size.
+const activePalmErasers = new Map();
+
+function beginPalmEraser(e, coords) {
+  const state = { pointerId: e.pointerId, lastPoint: { ...coords }, didErase: false };
+  activePalmErasers.set(e.pointerId, state);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+  eraseNormalAt(coords.x, coords.y, PALM_ERASER_RADIUS * 2);
+  state.didErase = true;
+  showNormalEraserCursor(e.clientX, e.clientY, PALM_ERASER_RADIUS * 2);
+  redrawBoard();
+}
+
+function movePalmEraser(e) {
+  const state = activePalmErasers.get(e.pointerId);
+  if (!state) return false;
+  e.preventDefault();
+  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const evt of events) {
+    const next = getCoordinates(evt.clientX, evt.clientY);
+    eraseNormalAlongPath(state.lastPoint, next, PALM_ERASER_RADIUS * 2);
+    state.lastPoint = { ...next };
+    state.didErase = true;
+    showNormalEraserCursor(evt.clientX, evt.clientY, PALM_ERASER_RADIUS * 2);
+  }
+  redrawBoard();
+  return true;
+}
+
+function endPalmEraser(e) {
+  const state = activePalmErasers.get(e.pointerId);
+  if (!state) return false;
+  e.preventDefault();
+  try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+  activePalmErasers.delete(e.pointerId);
+  hideNormalEraserCursor();
+  redrawBoard();
+  if (state.didErase) {
+    saveState();
+    syncCurrentPage();
+  }
+  return true;
+}
+
 function pointToSegmentDistanceForErase(px, py, ax, ay, bx, by) {
   const dx = bx - ax;
   const dy = by - ay;
@@ -2854,7 +2900,14 @@ canvas.addEventListener('pointerdown', (e) => {
   try { canvas.setPointerCapture(e.pointerId); } catch(err) {}
 
   const coords = getCoordinates(e.clientX, e.clientY);
-  const tool = e.pointerType === 'eraser' ? 'eraser' : currentTool;
+
+  // Touch input is the palm/hand on an interactive board.
+  if (e.pointerType === 'touch' && isMultitouchEnabled) {
+    beginPalmEraser(e, coords);
+    return;
+  }
+
+  const tool = (e.pointerType === 'eraser' || (e.pointerType === 'pen' && e.button === 5)) ? 'eraser' : currentTool;
 
   if (tool === 'selected-eraser') {
     selectedEraserLasso = { pointerId: e.pointerId, points: [coords] };
@@ -2937,6 +2990,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
+  if (movePalmEraser(e)) return;
   e.preventDefault();
   const coords = getCoordinates(e.clientX, e.clientY);
 
@@ -3074,6 +3128,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 function handlePointerEnd(e) {
+  if (endPalmEraser(e)) return;
   e.preventDefault();
   
   try { canvas.releasePointerCapture(e.pointerId); } catch(err) {}
