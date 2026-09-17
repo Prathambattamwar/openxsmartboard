@@ -1,3 +1,308 @@
+// ============================================================================
+// --- CANVAS & SMARTBOARD ENGINE ---
+// ============================================================================
+
+let PALM_ERASER_RADIUS = 75; 
+const CLUSTER_PROXIMITY_RADIUS = 75; 
+
+let isMultitouchEnabled = true;
+const multitouchToggle = document.getElementById('multitouchToggle');
+multitouchToggle?.addEventListener('change', (e) => {
+  isMultitouchEnabled = e.target.checked;
+});
+
+const palmSizePicker = document.getElementById('palmSizePicker');
+const palmSizeDisplay = document.getElementById('palmSizeDisplay');
+palmSizePicker?.addEventListener('input', (e) => {
+  PALM_ERASER_RADIUS = parseInt(e.target.value);
+  if (palmSizeDisplay) palmSizeDisplay.textContent = `${PALM_ERASER_RADIUS}px`;
+});
+
+
+const SWIPE_COLORS = ['#000000', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#ffffff'];
+
+let currentTool = 'pen';
+
+const toolColors = {
+  pen: '#000000', marker: '#ef4444', highlighter: '#eab308', eraser: '#ffffff',
+  glitter: '#a855f7', textpen: '#000000', chinese: '#000000',
+  line: '#000000', rect: '#000000', circle: '#000000', text: '#000000',
+  triangle: '#000000', pentagon: '#000000', hexagon: '#000000', heptagon: '#000000', octagon: '#000000',
+  cylinder: '#000000', cube: '#000000', cuboid: '#000000'
+};
+
+const toolMaxSizes = {
+  pen: 30, marker: 60, highlighter: 60, eraser: 100, glitter: 40, textpen: 30, chinese: 40,
+  line: 30, rect: 30, circle: 30, text: 30,
+  triangle: 30, pentagon: 30, hexagon: 30, heptagon: 30, octagon: 30, cylinder: 30, cube: 30, cuboid: 30
+};
+
+const toolSizes = {
+  pen: 3, marker: 6, highlighter: 30, eraser: 40, glitter: 6, textpen: 10, chinese: 6,
+  line: 3, rect: 3, circle: 3, text: 3,
+  triangle: 3, pentagon: 3, hexagon: 3, heptagon: 3, octagon: 3, cylinder: 3, cube: 3, cuboid: 3
+};
+
+let currentSize = toolSizes.pen;
+let currentColor = toolColors.pen;
+let markerManuallyChanged = false;
+
+let currentBgColor = localStorage.getItem('smartboard_bgColor') || '#121212'; 
+let currentBgPattern = localStorage.getItem('smartboard_bgPattern') || 'grid'; 
+
+let shapes = []; 
+let selectedShapes = [];
+let selectedEraserLasso = null; // freehand dotted boundary for Selected Eraser
+let isDragging = false;
+let isResizing = false;
+let resizeShape = null;
+let selectionResizeState = null;
+let dragStartX = 0;
+let dragStartY = 0;
+let lassoBox = null;
+
+let activeGeometryTools = [];
+let draggingGeometryTool = null;
+let unitSystem = localStorage.getItem('smartboard_unit') || 'cm'; 
+
+const activePointers = new Map(); 
+const activeErasers = new Map(); 
+
+let undoStack = [];
+let redoStack = [];
+
+let needsDraftRender = false;
+
+let pagesData = [{ shapes: [], undoStack: [], redoStack: [] }];
+let currentPageIndex = 0;
+
+// --- NEW SELECTION UI (Translate + Delete) ---
+// YAHAN SE MISSING THA: Pehle menu ka div create karna zaroori hai
+const selectionMenu = document.createElement('div');
+selectionMenu.id = 'floatingSelectionMenu';
+selectionMenu.style.position = 'absolute';
+selectionMenu.style.display = 'none';
+selectionMenu.style.zIndex = '10000';
+selectionMenu.style.padding = '8px';
+selectionMenu.style.background = 'linear-gradient(145deg, #0f172a, #1e293b)';
+selectionMenu.style.border = '1px solid #475569';
+selectionMenu.style.borderRadius = '12px';
+selectionMenu.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
+selectionMenu.style.display = 'flex';
+selectionMenu.style.alignItems = 'center';
+
+selectionMenu.innerHTML = `
+  <select id="selTranslateLang" style="background:#0f172a; color:white; border:1px solid #475569; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:600; margin-right:8px; outline:none; cursor:pointer;">
+      <option value="hi">To Hindi</option>
+      <option value="mr">To Marathi</option>
+      <option value="en">To English</option>
+      <option value="gu">To Gujarati</option>
+      <option value="bn">To Bengali</option>
+      <option value="ne">To Nepali </option>
+      <option value="ta">To Tamil</option>
+      <option value="te">To Telugu</option>
+      <option value="kn">To Kannada</option>
+      <option value="ml">To Malayalam</option>
+      <option value="pa">To Punjabi</option>
+      <option value="ur">To Urdu</option>
+      <option value="or">To Odia</option>
+      <option value="as">To Assamese</option>
+      <option value="sa">To Sanskrit</option>
+  </select>
+  <button id="selBtnTranslate" style="background:#3b82f6; color:white; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 2px 4px rgba(0,0,0,0.2); margin-right:8px;">Translate</button>
+  <button id="selBtnDelete" style="background:#ef4444; color:white; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">Delete</button>
+`;
+document.body.appendChild(selectionMenu);
+
+// --- ROBUST TRANSLATION LOGIC (WITH FALLBACK) ---
+const selBtnTrans = document.getElementById('selBtnTranslate');
+const handleTranslation = async (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  
+  const textShapes = selectedShapes.filter(s => s.tool === 'text');
+  if (textShapes.length === 0) return;
+
+  const targetLang = document.getElementById('selTranslateLang').value;
+  selBtnTrans.innerText = "⏳...";
+
+  try {
+    for (let shape of textShapes) {
+      let translatedText = "";
+      try {
+        // Primary API: Google Translate
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(shape.text)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        translatedText = data[0].map(item => item[0]).join('');
+      } catch (err1) {
+        console.warn("Google API blocked, trying fallback...");
+        // Fallback API: MyMemory (Free & No CORS block)
+        const fbUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(shape.text)}&langpair=Autodetect|${targetLang}`;
+        const fbRes = await fetch(fbUrl);
+        const fbData = await fbRes.json();
+        translatedText = fbData.responseData.translatedText;
+      }
+      
+      if(translatedText) {
+         shape.text = translatedText;
+         // Recalculate Width for exact fit
+         ctx.font = `${Math.max(14, shape.size * 5)}px sans-serif`;
+         shape.w = ctx.measureText(shape.text).width;
+      }
+    }
+    saveState();
+    redrawBoard();
+  } catch (err) {
+    console.error("Translation Failed Completely:", err);
+    alert("Translation failed. Check your internet connection.");
+  } finally {
+    selBtnTrans.innerText = "Translate";
+  }
+};
+
+selBtnTrans.addEventListener('pointerdown', handleTranslation);
+selBtnTrans.addEventListener('click', handleTranslation);
+
+// Tri-Layer Canvas Setup
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+canvas.style.backgroundColor = 'transparent'; 
+canvas.style.zIndex = '1';
+
+const bgCanvas = document.createElement('canvas');
+bgCanvas.id = 'bgBoard';
+bgCanvas.style.position = 'absolute';
+bgCanvas.style.top = '0';
+bgCanvas.style.left = '0';
+bgCanvas.style.zIndex = '0'; 
+bgCanvas.style.touchAction = 'none';
+bgCanvas.style.pointerEvents = 'none';
+canvas.parentNode.insertBefore(bgCanvas, canvas);
+const bgCtx = bgCanvas.getContext('2d');
+
+const draftCanvas = document.createElement('canvas');
+draftCanvas.id = 'draftBoard';
+draftCanvas.style.position = 'absolute';
+draftCanvas.style.top = '0';
+draftCanvas.style.left = '0';
+draftCanvas.style.zIndex = '2'; 
+draftCanvas.style.touchAction = 'none';
+draftCanvas.style.pointerEvents = 'none'; 
+canvas.parentNode.appendChild(draftCanvas);
+
+const draftCtx = draftCanvas.getContext('2d');
+
+// =======================================================
+// OPENX PULL-DOWN ROUGH PAGE
+// Separate off-white working canvas. Main board stays intact.
+// =======================================================
+const roughPanel = document.getElementById('roughPagePanel');
+const roughCanvas = document.getElementById('roughPageCanvas');
+const roughStrip = document.getElementById('roughPageStrip');
+const roughRing = document.getElementById('roughPageRing');
+const roughCtx = roughCanvas ? roughCanvas.getContext('2d') : null;
+
+let roughPanelHeight = 28;
+let roughDragging = false;
+let roughDragPointerId = null;
+let roughDrawStroke = null;
+let roughHistory = [];
+let roughRedoHistory = [];
+
+function resizeRoughPageCanvas() {
+  if (!roughCanvas || !roughCtx) return;
+  const dpr = window.devicePixelRatio || 1;
+  const snapshot = roughCanvas.width ? roughCanvas.toDataURL() : null;
+  roughCanvas.width = Math.round(window.innerWidth * dpr);
+  roughCanvas.height = Math.round(window.innerHeight * dpr);
+  roughCanvas.style.width = `${window.innerWidth}px`;
+  roughCanvas.style.height = `${window.innerHeight}px`;
+  roughCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (snapshot) {
+    const img = new Image();
+    img.onload = () => roughCtx.drawImage(img, 0, 0, window.innerWidth, window.innerHeight);
+    img.src = snapshot;
+  }
+}
+
+function setRoughPanelHeight(height, animate = false) {
+  if (!roughPanel || !roughRing) return;
+  const min = 28;
+  const max = Math.max(min, window.innerHeight - 24);
+  roughPanelHeight = Math.max(min, Math.min(max, height));
+  roughPanel.style.transition = animate ? 'height .22s cubic-bezier(.2,.8,.2,1)' : 'none';
+  roughPanel.style.height = `${Math.max(0, roughPanelHeight - min)}px`;
+  roughRing.style.transition = animate ? '' : 'none';
+  roughRing.style.top = `${roughPanelHeight}px`;
+  roughPanel.classList.toggle('is-open', roughPanelHeight > min + 8);
+  roughPanel.setAttribute('aria-hidden', roughPanelHeight <= min + 8 ? 'true' : 'false');
+  if (!animate) requestAnimationFrame(() => {
+    if (roughPanel) roughPanel.style.transition = '';
+    if (roughRing) roughRing.style.transition = '';
+  });
+}
+
+function roughSnapshot() {
+  if (!roughCanvas) return;
+  roughHistory.push(roughCanvas.toDataURL());
+  if (roughHistory.length > 40) roughHistory.shift();
+  roughRedoHistory = [];
+}
+
+function restoreRoughSnapshot(data) {
+  if (!roughCanvas || !roughCtx) return;
+  roughCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  if (!data) return;
+  const img = new Image();
+  img.onload = () => {
+    roughCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    roughCtx.drawImage(img, 0, 0, window.innerWidth, window.innerHeight);
+  };
+  img.src = data;
+}
+
+function roughUndo() {
+  if (!roughCanvas || roughHistory.length === 0) return;
+  roughRedoHistory.push(roughCanvas.toDataURL());
+  restoreRoughSnapshot(roughHistory.pop());
+}
+
+function roughRedo() {
+  if (!roughCanvas || roughRedoHistory.length === 0) return;
+  roughHistory.push(roughCanvas.toDataURL());
+  restoreRoughSnapshot(roughRedoHistory.pop());
+}
+
+function getRoughCoordinates(e) {
+  const rect = roughCanvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function drawRoughStroke(stroke, preview = false) {
+  if (!roughCtx || !stroke || !stroke.points?.length) return;
+  const pts = stroke.points;
+  roughCtx.save();
+  roughCtx.lineCap = 'round';
+  roughCtx.lineJoin = 'round';
+
+  if (stroke.tool === 'eraser') {
+    roughCtx.globalCompositeOperation = 'destination-out';
+    roughCtx.lineWidth = stroke.size;
+  } else {
+    roughCtx.globalCompositeOperation = 'source-over';
+    roughCtx.strokeStyle = stroke.color;
+    roughCtx.lineWidth = stroke.size;
+    if (stroke.tool === 'highlighter') roughCtx.globalAlpha = 0.35;
+  }
+
+  const start = pts[0];
+  const end = pts[pts.length - 1];
+
+  if (stroke.tool === 'line') {
+    roughCtx.beginPath(); roughCtx.moveTo(start.x, start.y); roughCtx.lineTo(end.x, end.y); roughCtx.stroke();
+  } else if (stroke.tool === 'rect') {
+    roughCtx.strokeRect(Math.min(start.x,end.x), Math.min(start.y,end.y), Math.abs(end.x-start.x), Math.abs(end.y-start.y));
   } else if (stroke.tool === 'circle') {
     const cx = (start.x + end.x) / 2, cy = (start.y + end.y) / 2;
     const r = Math.max(Math.abs(end.x-start.x), Math.abs(end.y-start.y)) / 2;
@@ -327,6 +632,11 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('mainMenuDropdown')?.classList.add('hidden');
     const profileModal = document.getElementById('profileModal');
     if (profileModal) {
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        const namePart = currentUser.displayName || currentUser.email.split('@')[0];
+        const cardHolderName = document.getElementById('cardHolderName');
+        if (cardHolderName) cardHolderName.textContent = namePart;
+      }
       profileModal.classList.remove('hidden');
       profileModal.style.display = 'flex';
     }
@@ -367,142 +677,3 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('btnSaveAll')?.click();
   });
 
- // --- NEW IMPORT / EXPORT FLYOUT LOGIC (FIXED) ---
-const importMenuBtn = document.getElementById('openxImportMenuBtn');
-const exportMenuBtn = document.getElementById('openxExportMenuBtn');
-const menuFlyout = document.getElementById('openxMenuFlyout');
-const flyoutTitle = document.getElementById('openxFlyoutTitle');
-const flyoutOptions = document.getElementById('openxFlyoutOptions');
-
-// Handle Import Menu
-if (importMenuBtn) {
-  importMenuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    flyoutTitle.textContent = 'Import';
-    // Restored all your missing options!
-    flyoutOptions.innerHTML = `
-      <button class="menu-btn" id="flyoutImportImage" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🖼️ Image</button>
-      <button class="menu-btn" id="flyoutImportPDF" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📄 PDF Document</button>
-      <button class="menu-btn" id="flyoutImportPPT" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📊 PPT / Slides</button>
-      <button class="menu-btn" id="flyoutImportVideo" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🎬 Video</button>
-      <button class="menu-btn" id="flyoutImportNotebook" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📓 Notebook</button>
-    `;
-    menuFlyout.classList.remove('hidden');
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-
-    // Correctly binding to IMPORT hidden inputs
-    document.getElementById('flyoutImportImage').onclick = () => { document.getElementById('imageInput')?.click(); menuFlyout.classList.add('hidden'); };
-    document.getElementById('flyoutImportPDF').onclick = () => { document.getElementById('pdfImportInput')?.click(); menuFlyout.classList.add('hidden'); };
-    document.getElementById('flyoutImportPPT').onclick = () => { document.getElementById('pptImportInput')?.click(); menuFlyout.classList.add('hidden'); };
-    document.getElementById('flyoutImportVideo').onclick = () => { document.getElementById('videoImportInput')?.click(); menuFlyout.classList.add('hidden'); };
-    document.getElementById('flyoutImportNotebook').onclick = () => { document.getElementById('projectInput')?.click(); menuFlyout.classList.add('hidden'); };
-  });
-}
-
-// Handle Export Menu
-if (exportMenuBtn) {
-  exportMenuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    flyoutTitle.textContent = 'Export';
-    flyoutOptions.innerHTML = `
-      <button class="menu-btn" id="flyoutExportImage" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🖼️ Save as Image</button>
-      <button class="menu-btn" id="flyoutExportPDF" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📄 Save as PDF</button>
-      <button class="menu-btn" id="flyoutExportPPT" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📊 Save as PPT</button>
-      <button class="menu-btn" id="flyoutExportNotebook" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📓 Save Notebook</button>
-    `;
-    menuFlyout.classList.remove('hidden');
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-
-    // Correctly binding to EXPORT actions
-    document.getElementById('flyoutExportImage').onclick = () => { 
-        menuFlyout.classList.add('hidden');
-        const link = document.createElement('a');
-        link.download = `smartboard-export-${Date.now()}.png`;
-        const mergedCanvas = document.createElement('canvas');
-        mergedCanvas.width = canvas.width;
-        mergedCanvas.height = canvas.height;
-        const mCtx = mergedCanvas.getContext('2d');
-        mCtx.drawImage(bgCanvas, 0, 0);
-        mCtx.drawImage(canvas, 0, 0);
-        link.href = mergedCanvas.toDataURL('image/png');
-        link.click();
-    };
-    
-    document.getElementById('flyoutExportPDF').onclick = () => { 
-        menuFlyout.classList.add('hidden');
-        // Triggers the proper Select Pages to Export modal
-        document.getElementById('btnExportPDF')?.click(); 
-    };
-    
-    document.getElementById('flyoutExportPPT').onclick = () => { 
-        menuFlyout.classList.add('hidden');
-        alert('PPT Export library is loading. Please try again.'); 
-    };
-    
-    document.getElementById('flyoutExportNotebook').onclick = () => { 
-        menuFlyout.classList.add('hidden');
-        // Triggers saving the full .oxsb project
-        document.getElementById('btnSaveAll')?.click(); 
-    };
-  });
-}
-
-// Close flyout when clicking outside
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('#openxMenuFlyout') && !e.target.closest('.openx-main-menu-action')) {
-    menuFlyout?.classList.add('hidden');
-  }
-});
-
-  const customBgInput = document.getElementById('bg-custom');
-  if (customBgInput && currentBgColor.startsWith('#')) {
-    customBgInput.value = currentBgColor.slice(0, 7);
-  }
-
-  const colorGrid = document.getElementById('colorGrid');
-  if (colorGrid) {
-    colorGrid.innerHTML = '';
-    SWIPE_COLORS.forEach(color => {
-      const btn = document.createElement('button');
-      btn.className = 'color-btn';
-      btn.style.backgroundColor = color;
-      if (color === '#ffffff') btn.style.border = '1px solid #cbd5e1';
-      btn.addEventListener('click', () => {
-        toolColors[currentTool] = color;
-        currentColor = color; 
-        updateToolIcons();
-        const cPicker = document.getElementById('colorPicker');
-        if (cPicker) cPicker.value = color;
-        document.getElementById('color-popover').classList.add('hidden');
-      });
-      colorGrid.appendChild(btn);
-    });
-    
-    const rainbowBtn = document.createElement('button');
-    rainbowBtn.className = 'color-btn';
-    rainbowBtn.style.background = 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)';
-    rainbowBtn.title = "Custom Color";
-    rainbowBtn.addEventListener('click', () => {
-      document.getElementById('color-popover').classList.add('hidden');
-      document.getElementById('colorPicker')?.click();
-    });
-    colorGrid.appendChild(rainbowBtn);
-  }
-
-  const loader = document.createElement('div');
-  loader.id = 'export-loader';
-  loader.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999999;display:none;justify-content:center;align-items:center;color:white;font-size:24px;font-weight:bold;backdrop-filter:blur(4px);flex-direction:column;';
-  loader.innerHTML = `
-    <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1s linear infinite; margin-bottom: 16px;"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>
-    Processing... Please wait.
-    <style>@keyframes spin { 100% { transform: rotate(360deg); } }</style>
-  `;
-  document.body.appendChild(loader);
-
-  const modalOverlay = document.createElement('div');
-  modalOverlay.id = 'page-picker-modal';
-  modalOverlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999998;display:none;justify-content:center;align-items:center;backdrop-filter:blur(4px);';
-  modalOverlay.innerHTML = `
-    <div style="background:white; border-radius:16px; width:90vw; max-width:850px; height:80vh; display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,0.3); overflow:hidden;">
-      <div style="padding:20px 24px; border-bottom:1px solid #e0e4e8; display:flex; justify-content:space-between; align-items:center; background:#ffffff;">
-        <h2 style="margin:0; font-size:22px; color:#1e293b; font-weight:700;">Select Pages to Export</h2>

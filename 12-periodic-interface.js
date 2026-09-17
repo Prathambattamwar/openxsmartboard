@@ -1,512 +1,398 @@
-        { name: "Rate of Reaction", url: "https://www.youtube.com/embed/5M4WRT8j4QE" },
-        { name: "Osmosis and Osmotic Pressure", url: "https://www.youtube.com/embed/_80RXj38_EQ" },
-        { name: "Haloalkanes and Haloarenes", url: "https://www.youtube.com/embed/-uXGT0qUArg" },
-        { name: "Acid, Base and Salts", url: "https://www.youtube.com/embed/7lOLYCMl5cQ" },
-        { name: "Structure of Atom", url: "https://www.youtube.com/embed/UJ3BMz48lEE" }
-      ]
-    }
-  }
-};
+// =========================================================
+// OPENX IMPORT / EXPORT / THEME FINAL WORKING PATCH
+// Keeps the existing OpenX buttons and menu UI unchanged.
+// =========================================================
+(() => {
+  const byId = id => document.getElementById(id);
+  const closeMainMenu = () => byId('mainMenuDropdown')?.classList.add('hidden');
+  const showBusy = (on, text = 'Processing... Please wait.') => {
+    const loader = byId('export-loader');
+    if (!loader) return;
+    loader.style.display = on ? 'flex' : 'none';
+    const node = loader.childNodes[3];
+    if (node && node.nodeType === Node.TEXT_NODE) node.textContent = `\n    ${text}\n    `;
+  };
 
-
-// -----------------------------------------
-// 3. e-Book Library Data
-// -----------------------------------------
-const eBooksData = {
-  maharashtra: {
-    title: "Maharashtra State Board",
-    chapters: {
-      "Classes 1 to 12": [
-        { name: "Class 1 to 12 Books", url: "https://books.ebalbharati.in/ebook.aspx" }
-      ]
-    }
-  },
-  ncert: {
-    title: "NCERT",
-    chapters: {
-      "All Classes": [
-        { name: "NCERT Textbooks ↗", url: "https://www.ncert.nic.in/textbook.php", external: true }
-      ]
-    }
-  }
-};
-
-
-// -----------------------------------------
-// UI logic & App State variables
-// -----------------------------------------
-let currentMode = '3d'; // Default active tab is '3d'
-let viewerAPI = null;   // Sketchfab Viewer API instance
-
-// ============================================================================
-// --- SIMULATIONS MODAL OPEN / CLOSE HANDLERS ---
-// ============================================================================
-const btnOpenSimulations = document.getElementById('btnOpenSimulations');
-const simulationsModal = document.getElementById('simulationsModal');
-const closeSimModalBtn = document.getElementById('closeSimModalBtn');
-
-function openSimModal(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-  // Close other open popovers and dropdowns
-  if (typeof closePopovers === 'function') closePopovers();
-  document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-
-  if (simulationsModal) {
-    simulationsModal.classList.remove('hidden');
-    // Ensure the active tab (3D Models by default) is loaded
-    if (typeof switchMode === 'function') {
-      switchMode(currentMode || '3d');
-    }
-  }
-}
-
-function closeSimModal(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-  if (simulationsModal) {
-    simulationsModal.classList.add('hidden');
-  }
-  // Pause 3D animation if it is running
-  if (typeof pauseAnimation === 'function') {
-    pauseAnimation();
-  }
-}
-
-// Open modal on click / touch
-btnOpenSimulations?.addEventListener('click', openSimModal);
-
-// Close modal when clicking the '×' button
-closeSimModalBtn?.addEventListener('click', closeSimModal);
-
-// Close modal when tapping the dark backdrop outside the window
-simulationsModal?.addEventListener('click', (e) => {
-  if (e.target === simulationsModal) {
-    closeSimModal(e);
-  }
-});
-
-// Expose globally as a fallback
-window.openSimModal = openSimModal;
-window.closeSimModal = closeSimModal;
-
-document.addEventListener("DOMContentLoaded", () => {
-  // Initialize the first tab explicitly upon load
-  switchMode('3d');
-
-  // Search input hit enter event listener
-  const searchInput = document.getElementById('searchInput');
-  if (searchInput) {
-    searchInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && currentMode === '3d') {
-        performSketchfabSearch();
-      }
+  function addImageShapeFromDataUrl(src, width, height, offsetIndex = 0) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = Math.max(220, Math.min(700, window.innerWidth * 0.62));
+        const maxH = Math.max(180, Math.min(520, window.innerHeight * 0.62));
+        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+        const w = Math.max(20, img.width * scale);
+        const h = Math.max(20, img.height * scale);
+        shapes.push({
+          tool: 'image', imgObj: img, imgSrc: src,
+          x: Math.max(20, window.innerWidth / 2 - w / 2 + (offsetIndex % 5) * 24),
+          y: Math.max(20, window.innerHeight / 2 - h / 2 + (offsetIndex % 5) * 24),
+          w, h
+        });
+        resolve();
+      };
+      img.onerror = () => reject(new Error('Unable to load imported image.'));
+      img.src = src;
     });
   }
-});
 
-// -----------------------------------------
-// Core Functions
-// -----------------------------------------
-
-// Switch between content modes (3D Models, 2D PhET, Videos, e-Books)
-window.switchMode = function(mode) {
-  currentMode = mode;
-
-  // Update UI Tab indicators safely
-  const tabs = ['tab-3d', 'tab-phet', 'tab-videos', 'tab-ebooks'];
-  tabs.forEach(tabId => {
-    const el = document.getElementById(tabId);
-    if(el) el.classList.toggle('active', tabId === `tab-${mode}`);
-  });
-
-  const searchInput = document.getElementById('searchInput');
-  const searchBtn = document.getElementById('searchBtn');
-  const container = document.getElementById("simTree");
-
-  if(searchInput) searchInput.value = "";
-
-  if (mode === '3d') {
-    if(searchInput) searchInput.placeholder = "Search 3D models (e.g. Heart)...";
-    if(searchBtn) searchBtn.classList.remove('hidden');
-    if(container) container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 24px; font-size: 0.9rem;">Type a query like <i>Human heart</i>, <i>Brain</i>, or <i>Skeleton</i> and press Search.</p>';
-  } else {
-    if(searchInput) searchInput.placeholder = "Search resources...";
-    if(searchBtn) searchBtn.classList.add('hidden');
-    renderTree();
+  function pageHasContent(page) {
+    return !!(page && Array.isArray(page.shapes) && page.shapes.length);
   }
-};
 
-window.onSearchInput = function(event) {
-  if (currentMode === '3d') {
-    if (event.key === 'Enter') {
-      performSketchfabSearch();
+  // Imports must never destroy existing pages. Only the untouched initial blank
+  // page is reused; otherwise imported pages are inserted immediately after
+  // the currently selected page.
+  function insertImportedPages(importedPages) {
+    if (!Array.isArray(importedPages) || !importedPages.length) return;
+    const initialBlank = pagesData.length === 1 && !pageHasContent(pagesData[0]);
+    if (initialBlank) {
+      pagesData.splice(0, 1, ...importedPages);
+      currentPageIndex = 0;
+    } else {
+      const insertAt = Math.min(currentPageIndex + 1, pagesData.length);
+      pagesData.splice(insertAt, 0, ...importedPages);
+      currentPageIndex = insertAt;
     }
-  } else {
-    filterSimulations();
+    loadPage(currentPageIndex, { saveCurrent: false });
   }
-};
 
-window.toggleSidebar = function() {
-  const sidePanel = document.getElementById("sidePanel");
-  if (sidePanel) {
-    sidePanel.classList.toggle("closed");
+  function xmlDecode(value) {
+    const el = document.createElement('textarea');
+    el.innerHTML = value || '';
+    return el.value;
   }
-};
 
-// Render static tree data for PhET, Videos, and eBooks
-function renderTree() {
-  const container = document.getElementById("simTree");
-  if (!container) return;
-
-  container.innerHTML = "";
-
-  let activeData;
-  if (currentMode === 'phet') activeData = phetData;
-  else if (currentMode === 'videos') activeData = videoData;
-  else if (currentMode === 'ebooks') activeData = eBooksData;
-  else return;
-
-  for (const [subjKey, subject] of Object.entries(activeData)) {
-    const subjHeader = document.createElement("div");
-    subjHeader.className = "subject-header";
-    subjHeader.innerHTML = `<span>${subject.title}</span> <span class="material-symbols-outlined" style="font-size: 1.2rem;">⌄</span>`;
-
-    const subjContent = document.createElement("div");
-    subjContent.id = `subj-${subjKey}`;
-    subjContent.classList.add("hidden");
-
-    for (const [chapterName, sims] of Object.entries(subject.chapters)) {
-      const chapTitle = document.createElement("div");
-      chapTitle.className = "chapter-title";
-      chapTitle.innerText = chapterName;
-      subjContent.appendChild(chapTitle);
-
-      if (sims.length === 0) {
-        const emptyEl = document.createElement("div");
-        emptyEl.className = "sim-item";
-        emptyEl.innerText = "Coming Soon...";
-        emptyEl.style.cursor = "default";
-        emptyEl.style.opacity = "0.6";
-        subjContent.appendChild(emptyEl);
+  function makeVisiblePptSlideImage(slideNumber, text) {
+    const safe = String(text || `Slide ${slideNumber}`)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+    const words = safe.split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      if ((line + ' ' + word).trim().length > 58) {
+        if (line) lines.push(line);
+        line = word;
       } else {
-        sims.forEach(sim => {
-          const simEl = document.createElement("div");
-          simEl.className = "sim-item";
-          simEl.innerText = sim.name;
-          simEl.onclick = () => loadSimulation(sim.name, sim.url, sim.external);
-          subjContent.appendChild(simEl);
+        line = (line + ' ' + word).trim();
+      }
+    }
+    if (line) lines.push(line);
+    const shown = lines.slice(0, 18);
+    const textNodes = shown.map((lineText, i) =>
+      `<text x="70" y="${155 + i * 34}" font-family="Arial, sans-serif" font-size="22" fill="#172033">${lineText}</text>`
+    ).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+      <rect width="1280" height="720" fill="#ffffff"/>
+      <rect x="0" y="0" width="1280" height="92" fill="#5b35d5"/>
+      <text x="70" y="59" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff">Slide ${slideNumber}</text>
+      ${textNodes || '<text x="70" y="155" font-family="Arial, sans-serif" font-size="22" fill="#172033">(No readable text found on this slide)</text>'}
+      <text x="70" y="680" font-family="Arial, sans-serif" font-size="15" fill="#64748b">Imported by OpenX Smartboard • PPTX text preview</text>
+    </svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  async function importPdf(file) {
+    if (!window.pdfjsLib) throw new Error('PDF import library could not be loaded.');
+    showBusy(true, 'Importing PDF pages...');
+    try {
+      const pdf = await window.pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+      const maxPages = Math.min(pdf.numPages, 50);
+      const importedPages = [];
+      for (let pageNo = 1; pageNo <= maxPages; pageNo++) {
+        const page = await pdf.getPage(pageNo);
+        const viewport = page.getViewport({scale: 1.5});
+        const c = document.createElement('canvas');
+        c.width = Math.ceil(viewport.width);
+        c.height = Math.ceil(viewport.height);
+        await page.render({canvasContext: c.getContext('2d'), viewport}).promise;
+        const src = c.toDataURL('image/png');
+        const img = await new Promise((resolve, reject) => {
+          const i = new Image();
+          i.onload = () => resolve(i);
+          i.onerror = () => reject(new Error(`Unable to decode PDF page ${pageNo}.`));
+          i.src = src;
+        });
+        const maxW = Math.max(220, Math.min(900, window.innerWidth * 0.72));
+        const maxH = Math.max(180, Math.min(650, window.innerHeight * 0.72));
+        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+        const w = Math.max(20, img.width * scale);
+        const h = Math.max(20, img.height * scale);
+        importedPages.push({
+          shapes: [{tool: 'image', imgObj: null, imgSrc: src,
+            x: Math.max(20, window.innerWidth / 2 - w / 2),
+            y: Math.max(20, window.innerHeight / 2 - h / 2), w, h}],
+          undoStack: [], redoStack: []
         });
       }
-    }
+      insertImportedPages(importedPages);
+      if (pdf.numPages > maxPages) alert(`Imported first ${maxPages} of ${pdf.numPages} pages.`);
+    } finally { showBusy(false); }
+  }
 
-    // Dropdown expanding/collapsing logic
-    subjHeader.onclick = () => {
-      subjContent.classList.toggle("hidden");
-      const icon = subjHeader.querySelector('.material-symbols-outlined');
-      if (icon) {
-        icon.innerText = subjContent.classList.contains("hidden") ? "⌄" : "^";
+  async function importPptx(file) {
+    if (!window.JSZip) throw new Error('PPTX import library could not be loaded.');
+    showBusy(true, 'Importing PowerPoint slides...');
+    try {
+      const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
+      const slideNames = Object.keys(zip.files)
+        .filter(n => /^ppt\/slides\/slide\d+\.xml$/i.test(n))
+        .sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+      const importedPages = [];
+      for (let i = 0; i < slideNames.length; i++) {
+        const name = slideNames[i];
+        const xml = await zip.files[name].async('text');
+        let text = '';
+        try {
+          const doc = new DOMParser().parseFromString(xml, 'application/xml');
+          text = Array.from(doc.getElementsByTagNameNS('*', 't'))
+            .map(n => n.textContent || '').join(' ').trim();
+        } catch (_) {}
+        if (!text) {
+          text = Array.from(xml.matchAll(/<[^:>]*:?t(?:\s[^>]*)?>([\s\S]*?)<\/[^:>]*:?t>/gi))
+            .map(m => xmlDecode(m[1]).trim()).filter(Boolean).join(' ').trim();
+        }
+        const slideNo = i + 1;
+        const src = makeVisiblePptSlideImage(slideNo, text);
+        importedPages.push({
+          shapes: [{
+            tool: 'image', imgObj: null, imgSrc: src,
+            x: Math.max(20, window.innerWidth / 2 - 480),
+            y: Math.max(20, window.innerHeight / 2 - 270),
+            w: 960, h: 540
+          }],
+          undoStack: [], redoStack: []
+        });
       }
+      if (!importedPages.length) throw new Error('No slides found in this PPTX.');
+      insertImportedPages(importedPages);
+    } finally { showBusy(false); }
+  }
+
+  async function importVideo(file) {
+    showBusy(true,'Importing video...');
+    try {
+      const url=URL.createObjectURL(file);
+      const video=document.createElement('video');
+      video.controls=true; video.playsInline=true; video.preload='metadata'; video.src=url;
+      await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('Unable to read this video.'));});
+      const w=Math.min(760,video.videoWidth||640), h=Math.min(520,Math.round(w*(video.videoHeight||360)/(video.videoWidth||640)));
+      shapes.push({tool:'video',videoObj:video,videoSrc:url,x:Math.max(20,window.innerWidth/2-w/2),y:Math.max(20,window.innerHeight/2-h/2),w,h});
+      saveState(); redrawBoard();
+      if(typeof mountOpenXVideoOverlay==='function') mountOpenXVideoOverlay();
+    } finally { showBusy(false); }
+  }
+
+  function mountOpenXVideoOverlay(){
+    let wrap=document.getElementById('openx-video-overlay');
+    if(!wrap){
+      wrap=document.createElement('div');
+      wrap.id='openx-video-overlay';
+      wrap.style.cssText='position:absolute;left:0;top:0;z-index:9999;display:none;pointer-events:none;';
+      const host=canvas?.parentElement || document.body;
+      if(getComputedStyle(host).position==='static') host.style.position='relative';
+      host.appendChild(wrap);
+    }
+    const active=shapes.find(s=>s.tool==='video');
+    if(!active || !active.videoObj){ wrap.style.display='none'; return; }
+    wrap.style.display='block';
+    wrap.innerHTML='';
+
+    const panel=document.createElement('div');
+    panel.style.cssText='position:relative;display:flex;flex-direction:column;gap:6px;pointer-events:auto;background:#090914;border:2px solid #8b5cf6;border-radius:12px;padding:6px;box-sizing:border-box;';
+    const v=active.videoObj;
+    v.controls=true; v.playsInline=true; v.preload='metadata';
+    v.style.cssText='display:block;width:100%;height:100%;object-fit:contain;background:#000;border-radius:7px;';
+    panel.appendChild(v);
+
+    const controls=document.createElement('div');
+    controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;';
+    const makeBtn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:5px 9px;border:1px solid #777;border-radius:7px;background:#29263b;color:#fff;cursor:pointer;font-size:12px;';b.addEventListener('click',fn);return b;};
+    controls.appendChild(makeBtn('↶ 5s',()=>{v.currentTime=Math.max(0,(v.currentTime||0)-5);}));
+    controls.appendChild(makeBtn('▶ / ❚❚',()=>{if(v.paused)v.play().catch(()=>{});else v.pause();}));
+    controls.appendChild(makeBtn('10s ↷',()=>{v.currentTime=Math.min(Number.isFinite(v.duration)?v.duration:(v.currentTime||0)+10,(v.currentTime||0)+10);}));
+    controls.appendChild(makeBtn('⛶ Fullscreen',()=>{if(panel.requestFullscreen)panel.requestFullscreen();else if(v.requestFullscreen)v.requestFullscreen();}));
+    controls.appendChild(makeBtn('🗑 Delete video',()=>{
+      const index=shapes.indexOf(active);
+      if(index>=0){
+        try{ if(active.videoObj) active.videoObj.pause(); }catch{}
+        try{ if(active.videoSrc && active.videoSrc.startsWith('blob:')) URL.revokeObjectURL(active.videoSrc); }catch{}
+        shapes.splice(index,1);
+        selectedShapes=[];
+        saveState();
+        redrawBoard();
+        wrap.style.display='none';
+      }
+    }));
+    panel.appendChild(controls);
+
+    const resize=document.createElement('div');
+    resize.title='Resize video';
+    resize.style.cssText='position:absolute;right:-7px;bottom:-7px;width:18px;height:18px;border:2px solid #fff;border-radius:5px;background:#8b5cf6;cursor:nwse-resize;touch-action:none;';
+    panel.appendChild(resize);
+    const dragbar=document.createElement('div');
+    dragbar.title='Drag to move video';
+    dragbar.textContent='⋮⋮  Move video';
+    dragbar.style.cssText='position:absolute;left:8px;top:8px;z-index:2;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font:12px sans-serif;cursor:move;user-select:none;touch-action:none;';
+    panel.appendChild(dragbar);
+    wrap.appendChild(panel);
+
+    let action=null;
+    const begin=(kind,e)=>{
+      e.preventDefault(); e.stopPropagation();
+      action={kind,startX:e.clientX,startY:e.clientY,x:active.x,y:active.y,w:active.w,h:active.h};
+      (kind==='move'?dragbar:resize).setPointerCapture?.(e.pointerId);
     };
+    const move=e=>{
+      if(!action)return;
+      const dx=e.clientX-action.startX, dy=e.clientY-action.startY;
+      if(action.kind==='move'){
+        active.x=Math.max(0,action.x+dx); active.y=Math.max(0,action.y+dy);
+      }else{
+        const ratio=Math.max(.2,action.h/Math.max(1,action.w));
+        active.w=Math.max(160,action.w+dx);
+        active.h=Math.max(90,action.h+dy);
+        if(e.shiftKey) active.h=Math.max(90,active.w*ratio);
+      }
+      redrawBoard();
+    };
+    const end=()=>{if(action){action=null;saveState();redrawBoard();}};
+    dragbar.addEventListener('pointerdown',e=>begin('move',e));
+    resize.addEventListener('pointerdown',e=>begin('resize',e));
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',end,{once:false});
 
-    container.appendChild(subjHeader);
-    container.appendChild(subjContent);
+    window.updateOpenXVideoOverlay=function(){
+      const current=shapes.find(s=>s.tool==='video');
+      if(!current || !current.videoObj){wrap.style.display='none';return;}
+      wrap.style.display='block';
+      wrap.style.left=Math.round(current.x)+'px';
+      wrap.style.top=Math.round(current.y)+'px';
+      panel.style.width=Math.round(Math.max(160,current.w))+'px';
+      panel.style.height=Math.round(Math.max(110,current.h+42))+'px';
+      v.style.width='100%';
+      v.style.height=Math.round(Math.max(70,current.h))+'px';
+    };
+    window.updateOpenXVideoOverlay();
   }
-}
 
-
-// -----------------------------------------
-// 4. Sketchfab 3D Models Integration (API)
-// -----------------------------------------
-window.performSketchfabSearch = async function() {
-  const searchInput = document.getElementById('searchInput');
-  const container = document.getElementById("simTree");
-
-  if (!searchInput || !container) return;
-
-  const query = searchInput.value.trim();
-
-  if (!query) {
-    container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 24px; font-size: 0.9rem;">Please enter a search term (e.g., <i>Human heart</i>, <i>Brain</i>, <i>DNA</i>).</p>';
-    return;
+  function renderPageToDataUrl(pageIndex, mime = 'image/png', quality = 0.92) {
+    const temp = document.createElement('canvas');
+    temp.width = Math.max(1, Math.round(window.innerWidth * 1.25));
+    temp.height = Math.max(1, Math.round(window.innerHeight * 1.25));
+    const scale = temp.width / Math.max(1, window.innerWidth);
+    renderShapesToCanvas(temp.getContext('2d'), pagesData[pageIndex].shapes, scale, temp.width, temp.height);
+    return temp.toDataURL(mime, quality);
   }
 
-  // Loader UI
-  container.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 20px;"><span class="material-symbols-outlined" style="animation: spin 2s linear infinite;">autorenew</span><br>Loading 3D models...</div>';
+  function exportImages() {
+    openPagePicker(indices => {
+      indices.forEach((idx, n) => {
+        const a = document.createElement('a');
+        a.download = `openx-page-${idx + 1}.png`;
+        a.href = renderPageToDataUrl(idx, 'image/png');
+        setTimeout(() => a.click(), n * 150);
+      });
+    });
+  }
 
-  try {
-    const response = await fetch(`https://api.sketchfab.com/v3/search?type=models&q=${encodeURIComponent(query)}`);
-    const data = await response.json();
+  function exportPpt() {
+    if (!window.PptxGenJS) { alert('PowerPoint export library is unavailable.'); return; }
+    openPagePicker(async indices => {
+      showBusy(true, 'Creating PowerPoint...');
+      try {
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_WIDE';
+        pptx.author = 'OpenX Smartboard';
+        for (const idx of indices) {
+          const slide = pptx.addSlide();
+          slide.background = { color: 'FFFFFF' };
+          slide.addImage({ data: renderPageToDataUrl(idx, 'image/png'), x: 0, y: 0, w: 13.333, h: 7.5 });
+        }
+        await pptx.writeFile({ fileName: `openx-smartboard-${Date.now()}.pptx` });
+      } catch (err) {
+        console.error('PPT export failed:', err);
+        alert('PowerPoint export failed. Please try again.');
+      } finally { showBusy(false); }
+    });
+  }
 
-    container.innerHTML = ''; // clear loading state
+  function exportPdfViaExisting() {
+    byId('btnExportPDF')?.click();
+  }
 
-    if (!data.results || data.results.length === 0) {
-      container.innerHTML = `<p style="text-align: center; color: var(--text-muted); padding: 20px;">No 3D models found for "${query}".</p>`;
+  // One capture handler overrides old placeholder menu handlers without changing UI.
+  document.addEventListener('click', async e => {
+    const importBtn = e.target.closest('[data-openx-import]');
+    if (importBtn) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      closeMainMenu();
+      const type = importBtn.dataset.openxImport;
+      if (type === 'image') byId('imageInput')?.click();
+      if (type === 'pdf') byId('pdfImportInput')?.click();
+      if (type === 'ppt') byId('pptImportInput')?.click();
+      if (type === 'video') byId('videoImportInput')?.click();
+      if (type === 'notebook') byId('projectInput')?.click();
       return;
     }
 
-    const grid = document.createElement('div');
-    grid.className = 'sketchfab-grid';
-
-    data.results.forEach(model => {
-      // Pick best thumbnail image available from the API 
-      const thumbUrl = model.thumbnails?.images?.find(img => img.width >= 200)?.url || model.thumbnails?.images?.[0]?.url || '';
-
-      const card = document.createElement('div');
-      card.className = 'sketchfab-card';
-      card.title = model.name;
-      card.onclick = () => loadSketchfabModel(model.name, model.uid);
-
-      card.innerHTML = `
-        <img src="${thumbUrl}" alt="${model.name}" loading="lazy">
-        <h4>${model.name}</h4>
-      `;
-      grid.appendChild(card);
-    });
-
-    container.appendChild(grid);
-  } catch (error) {
-    console.error('Error fetching 3D models:', error);
-    container.innerHTML = '<p style="text-align: center; color: #f87171; padding: 20px;">Failed to load models. Try again.</p>';
-  }
-}
-
-window.loadSketchfabModel = function(name, uid) {
-  const iframe = document.getElementById("phetIframe");
-  const placeholder = document.getElementById("whiteboardPlaceholder");
-  const titleSpan = document.getElementById("active-sim-title");
-  const modelControls = document.getElementById("sketchfabControls");
-
-  if (!iframe || !placeholder) return;
-
-  placeholder.classList.add("hidden");
-  iframe.classList.remove("hidden");
-  if(titleSpan) titleSpan.innerHTML = `<span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: text-bottom; color: var(--primary);">view_in_ar</span> ${name}`;
-  if(modelControls) modelControls.classList.remove("hidden");
-
-  // Initialize Sketchfab Viewer API via their injected JS
-  viewerAPI = null;
-  const client = new Sketchfab('1.12.1', iframe);
-  
-  client.init(uid, {
-    autostart: 1,
-    ui_theme: 'dark',
-    success: function onSuccess(api) {
-      viewerAPI = api;
-      api.start();
-    },
-    error: function onError() {
-      console.error('Sketchfab API Error');
+    const exportBtn = e.target.closest('[data-openx-export]');
+    if (exportBtn) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      closeMainMenu();
+      const type = exportBtn.dataset.openxExport;
+      if (type === 'image') exportImages();
+      else if (type === 'ppt') exportPpt();
+      else exportPdfViaExisting();
+      return;
     }
+  }, true);
+
+  byId('pdfImportInput')?.addEventListener('change', async e => {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    try { await importPdf(file); }
+    catch (err) { console.error(err); alert(`PDF import failed: ${err.message}`); }
   });
-}
 
-// 3D Play/Pause Controls
-window.playAnimation = function() {
-  if (viewerAPI) viewerAPI.play();
-}
-
-window.pauseAnimation = function() {
-  if (viewerAPI) viewerAPI.pause();
-}
-
-
-// -----------------------------------------
-// General Content loading and filtering 
-// -----------------------------------------
-window.loadSimulation = function(name, url, external = false) {
-  if (external) {
-    window.open(url, '_blank');
-    return;
-  }
-
-  // Hide 3D playback controls if switching away from 3D models to standard iframe logic
-  const modelControls = document.getElementById("sketchfabControls");
-  if (modelControls) modelControls.classList.add("hidden");
-  viewerAPI = null;
-
-  const iframe = document.getElementById("phetIframe");
-  const placeholder = document.getElementById("whiteboardPlaceholder");
-  const titleSpan = document.getElementById("active-sim-title");
-
-  if (iframe && placeholder) {
-    iframe.src = url;
-    iframe.classList.remove("hidden");
-    placeholder.classList.add("hidden");
-    
-    let icon = "science";
-    if(currentMode === "videos") icon = "smart_display";
-    if(currentMode === "ebooks") icon = "menu_book";
-    
-    if (titleSpan) {
-        titleSpan.innerHTML = `<span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: text-bottom; color: var(--primary);">${icon}</span> ${name}`;
-    }
-  }
-}
-
-window.filterSimulations = function() {
-  const searchInput = document.getElementById("searchInput");
-  if (!searchInput) return;
-
-  const query = searchInput.value.toLowerCase();
-  const items = document.querySelectorAll(".sim-item");
-
-  items.forEach(item => {
-    const text = item.innerText.toLowerCase();
-    if (text.includes(query)) {
-      item.classList.remove("hidden");
-    } else {
-      item.classList.add("hidden");
-    }
+  byId('pptImportInput')?.addEventListener('change', async e => {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    if (/\.ppt$/i.test(file.name)) { alert('Legacy .ppt files are not supported by browsers. Please save the file as .pptx and import it again.'); return; }
+    try { await importPptx(file); }
+    catch (err) { console.error(err); alert(`PPTX import failed: ${err.message}`); }
   });
-}
 
-// ============================================================================
-// --- PREMIUM GEOMETRY INSTRUMENTS ENGINE (NODE-BASED & TRACING) ---
-// ============================================================================
+  byId('videoImportInput')?.addEventListener('change', async e => {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    try { await importVideo(file); }
+    catch (err) { console.error(err); alert(`Video import failed: ${err.message}`); }
+  });
 
-const ICONS = {
-  close: `<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
-  move: `<svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M19 9l3 3-3 3M9 19l3 3-3 3M2 12h20M12 2v20"/></svg>`,
-  rotate: `<svg viewBox="0 0 24 24"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>`,
-  resize: `<svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M4 12h16"/></svg>`,
-  draw: `<svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>`
-};
+  // Reliable theme persistence for every existing Theme / Background button.
+  document.querySelectorAll('[data-layout]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const layout = btn.dataset.layout;
+      if (!['plain','grid','lines'].includes(layout)) return;
+      e.stopPropagation();
+      currentBgPattern = layout;
+      localStorage.setItem('smartboard_bgPattern', layout);
+      redrawBoard();
+    }, true);
+  });
+  document.querySelectorAll('[data-bg]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const bg = btn.dataset.bg;
+      if (!bg) return;
+      e.stopPropagation();
+      currentBgColor = bg;
+      localStorage.setItem('smartboard_bgColor', bg);
+      updateTheme(bg); redrawBoard();
+    }, true);
+  });
+})();
 
-// ============================================================================
-// --- PREMIUM GEOMETRY INSTRUMENTS ENGINE (CANVAS & SVG BASED) ---
-// ============================================================================
 
-// ----------------------------------------------------
-// 1. COMPASS ENGINE
-// ----------------------------------------------------
-const compCanvas = document.getElementById('compassCanvas');
-const cCtx = compCanvas ? compCanvas.getContext('2d') : null;
-let compW, compH, isCompassVisible = false;
 
-const compass = {
-    x: 0, y: 0, radius: 120, legLen: 220, angle: 0, color: '#22c55e',
-    action: null, rotOffset: 0, scale: 1, startScale: 1, startDist: 1, moveOffsetX: 0, moveOffsetY: 0
-};
-const hndl = { move: {}, spread: {}, draw: {}, rot: {}, resize: {}, close: {} };
 
-// USING STANDARD UNICODE INSTEAD OF FONT AWESOME FOR GUARANTEED VISIBILITY
-const Icons = { move: '✥', gap: '↔', rot: '↻', resize: '⤢', close: '✖' };
-
-function resizeCompass() {
-    if (!compCanvas) return;
-    compW = window.innerWidth; compH = window.innerHeight;
-    const dpr = window.devicePixelRatio || 1;
-    compCanvas.width = compW * dpr; compCanvas.height = compH * dpr;
-    cCtx.scale(dpr, dpr);
-    if (compass.x === 0) { compass.x = compW / 2; compass.y = compH / 2; }
-    if (isCompassVisible) renderCompass();
-}
-window.addEventListener('resize', resizeCompass);
-
-function drawIconC(ctx, x, y, icon, isMain = false, angle = 0) {
-    ctx.save();
-    if (isMain) {
-        ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(34,197,94,0.4)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 2; ctx.stroke();
-    } else {
-        ctx.shadowBlur = 8; ctx.shadowColor = 'rgba(0,0,0,0.3)';
-        const g = ctx.createLinearGradient(x - 12, y - 12, x + 12, y + 12);
-        g.addColorStop(0, icon === Icons.close ? '#ff7675' : '#5b8def');
-        g.addColorStop(1, icon === Icons.close ? '#d63031' : '#7c6dea');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.shadowBlur = 0;
-        ctx.fillStyle = 'white'; 
-        ctx.font = 'bold 18px Arial'; // NATIVE FONT FIX
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(icon, 0, 1); ctx.restore();
-    }
-    ctx.restore();
-}
-
-function renderCompass() {
-    if (!cCtx) return;
-    cCtx.clearRect(0, 0, compW, compH);
-    const s = compass.scale;
-    compass.color = (typeof currentColor !== 'undefined' ? currentColor : '#22c55e');
-    const scaledLeg = compass.legLen * s;
-    const px = compass.x + compass.radius * Math.cos(compass.angle);
-    const py = compass.y + compass.radius * Math.sin(compass.angle);
-    const dx = px - compass.x, dy = py - compass.y, dist = Math.sqrt(dx * dx + dy * dy);
-    const midX = (compass.x + px) / 2, midY = (compass.y + py) / 2;
-    const hLeg = Math.sqrt(Math.max(0, scaledLeg ** 2 - (dist / 2) ** 2));
-    const aToMid = Math.atan2(dy, dx);
-    const hx = midX + hLeg * Math.cos(aToMid - Math.PI / 2), hy = midY + hLeg * Math.sin(aToMid - Math.PI / 2);
-    const aN = Math.atan2(compass.y - hy, compass.x - hx), aP = Math.atan2(py - hy, px - hx);
-    const aH = Math.atan2(hy - midY, hx - midX);
-
-    hndl.move = { x: compass.x - 80 * s * Math.cos(aN), y: compass.y - 80 * s * Math.sin(aN) };
-    hndl.spread = { x: px - 80 * s * Math.cos(aP), y: py - 80 * s * Math.sin(aP) };
-    hndl.draw = { x: px, y: py }; hndl.rot = { x: hx, y: hy };
-    hndl.resize = { x: hx + 55 * s * Math.cos(aH), y: hy + 55 * s * Math.sin(aH) };
-    hndl.close = { x: hndl.resize.x + 38 * s, y: hndl.resize.y };
-
-    cCtx.lineCap = 'round'; cCtx.lineJoin = 'round';
-    cCtx.save(); cCtx.translate(hx, hy); cCtx.rotate(aToMid);
-    const tw = cCtx.createLinearGradient(0, 0, 0, -45 * s);
-    tw.addColorStop(0, '#7f8c8d'); tw.addColorStop(1, '#bdc3c7'); cCtx.fillStyle = tw;
-    cCtx.beginPath(); cCtx.moveTo(-6 * s, 0); cCtx.lineTo(6 * s, 0); cCtx.lineTo(2 * s, -45 * s); cCtx.lineTo(-2 * s, -45 * s); cCtx.closePath(); cCtx.fill(); cCtx.restore();
-    
-    cCtx.save();
-    const mg = cCtx.createLinearGradient(hx, hy, compass.x, compass.y);
-    mg.addColorStop(0, '#bdc3c7'); mg.addColorStop(1, '#7f8c8d');
-    cCtx.strokeStyle = mg; cCtx.lineWidth = 14 * s;
-    const nsx = compass.x - 20 * s * Math.cos(aN), nsy = compass.y - 20 * s * Math.sin(aN);
-    cCtx.beginPath(); cCtx.moveTo(hx, hy); cCtx.lineTo(nsx, nsy); cCtx.stroke();
-    cCtx.fillStyle = '#7f8c8d';
-    cCtx.beginPath(); cCtx.moveTo(compass.x, compass.y); cCtx.lineTo(nsx + 6 * s * Math.cos(aN + Math.PI / 2), nsy + 6 * s * Math.sin(aN + Math.PI / 2)); cCtx.lineTo(nsx + 6 * s * Math.cos(aN - Math.PI / 2), nsy + 6 * s * Math.sin(aN - Math.PI / 2)); cCtx.fill(); cCtx.restore();
-    
-    cCtx.save();
-    cCtx.strokeStyle = '#bdc3c7'; cCtx.lineWidth = 14 * s;
-    const psx = px - 25 * s * Math.cos(aP), psy = py - 25 * s * Math.sin(aP);
-    cCtx.beginPath(); cCtx.moveTo(hx, hy); cCtx.lineTo(psx, psy); cCtx.stroke();
-    cCtx.fillStyle = '#f59e0b';
-    cCtx.beginPath(); cCtx.moveTo(px, py); cCtx.lineTo(px - 30 * s * Math.cos(aP - 0.25), py - 30 * s * Math.sin(aP - 0.25)); cCtx.lineTo(px - 30 * s * Math.cos(aP + 0.25), py - 30 * s * Math.sin(aP + 0.25)); cCtx.fill();
-    cCtx.fillStyle = compass.color;
-    cCtx.beginPath(); cCtx.moveTo(px, py); cCtx.lineTo(px - 12 * s * Math.cos(aP - 0.15), py - 12 * s * Math.sin(aP - 0.15));
-    cCtx.lineTo(px - 12 * s * Math.cos(aP + 0.15), py - 12 * s * Math.sin(aP + 0.15)); cCtx.fill(); cCtx.restore();
-
-    cCtx.save();
-    const hg = cCtx.createRadialGradient(hx, hy, 5 * s, hx, hy, 20 * s);
-    hg.addColorStop(0, '#ecf0f1'); hg.addColorStop(1, '#95a5a6'); cCtx.fillStyle = hg;
-    cCtx.beginPath(); cCtx.arc(hx, hy, 18 * s, 0, Math.PI * 2); cCtx.fill();
-    cCtx.strokeStyle = '#7f8c8d'; cCtx.lineWidth = 2 * s; cCtx.stroke(); cCtx.restore();
-    
-    drawIconC(cCtx, hndl.draw.x, hndl.draw.y, '', true);
-    drawIconC(cCtx, hndl.move.x, hndl.move.y, Icons.move);
-    drawIconC(cCtx, hndl.spread.x, hndl.spread.y, Icons.gap);
-    drawIconC(cCtx, hndl.rot.x, hndl.rot.y, Icons.rot);
-    drawIconC(cCtx, hndl.resize.x, hndl.resize.y, Icons.resize, false, -Math.PI / 4);
-    drawIconC(cCtx, hndl.close.x, hndl.close.y, Icons.close);
-}
-
-let compassTracePoints = [];
-
-function compStart(e) {
-    if (!isCompassVisible) return;
-    const t = e.touches ? e.touches[0] : e;
-    const p = { x: t.clientX, y: t.clientY };
-    const D = (x1, y1, x2, y2) => Math.hypot(x1 - x2, y1 - y2);
-
-    if (D(p.x, p.y, hndl.close.x, hndl.close.y) < 25) { e.preventDefault(); e.stopImmediatePropagation(); window.closeCompass(); return; }
-    if (D(p.x, p.y, hndl.move.x, hndl.move.y) < 25) { e.preventDefault(); e.stopImmediatePropagation(); compass.action = 'move'; compass.moveOffsetX = compass.x - p.x; compass.moveOffsetY = compass.y - p.y; return; }
-    if (D(p.x, p.y, hndl.rot.x, hndl.rot.y) < 25) { e.preventDefault(); e.stopImmediatePropagation(); compass.action = 'rot'; compass.rotOffset = Math.atan2(p.y - compass.y, p.x - compass.x) - compass.angle; return; }
-    if (D(p.x, p.y, hndl.resize.x, hndl.resize.y) < 25) { e.preventDefault(); e.stopImmediatePropagation(); compass.action = 'resize'; compass.startScale = compass.scale; compass.startDist = Math.hypot(p.x - compass.x, p.y - compass.y); return; }
-    if (D(p.x, p.y, hndl.spread.x, hndl.spread.y) < 25) { e.preventDefault(); e.stopImmediatePropagation(); compass.action = 'spread'; return; }
-    if (D(p.x, p.y, hndl.draw.x, hndl.draw.y) < 35) {
-        e.preventDefault(); e.stopImmediatePropagation(); 
-        compass.action = 'draw'; 
-        compass.lastA = Math.atan2(p.y - compass.y, p.x - compass.x);
-        // FIX: Track mathematically exact rotation instead of mouse jitter
-        compass.drawStartA = compass.lastA;
-        compass.drawAccumulated = 0;

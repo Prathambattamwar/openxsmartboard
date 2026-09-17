@@ -1,3 +1,87 @@
+// =========================================================
+// OPENX FLOATING UTILITIES — FINAL OVERRIDE
+// Independent, draggable, resizable windows with minimize/close
+// =========================================================
+(() => {
+  let zIndex = 10000030;
+  let cascade = 0;
+
+  const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const bringToFront = el => { el.style.zIndex = ++zIndex; };
+
+  function evaluate(expr) {
+    let ex = String(expr || '0')
+      .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+      .replace(/π/g, 'Math.PI').replace(/\^/g, '**')
+      .replace(/√\(/g, 'Math.sqrt(')
+      .replace(/sin\(/g, 'Math.sin(').replace(/cos\(/g, 'Math.cos(')
+      .replace(/tan\(/g, 'Math.tan(').replace(/log\(/g, 'Math.log10(');
+    return Function('"use strict"; return (' + ex + ')')();
+  }
+
+  function calculatorBody(scientific) {
+    const scientificKeys = scientific ? ['sin','cos','tan','log','√','(',')','^','π','e'] : [];
+    const keys = [...scientificKeys, 'C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+    return `<input class="openx-float-display" readonly value="0"><div class="openx-float-keypad">${keys.map(k => `<button type="button" data-key="${esc(k)}" class="${['÷','×','−','+','^','√'].includes(k)?'op':''} ${k==='='?'eq':''} ${k==='C'?'danger':''} ${k==='⌫'?'backspace':''}">${k}</button>`).join('')}</div>`;
+  }
+
+  function timerBody() {
+    return `<div class="openx-timer-body"><label>Minutes<br><input class="openx-timer-input" type="number" min="1" max="999" value="5"></label><div class="openx-timer-display">05:00</div><div class="openx-timer-controls"><button type="button" data-timer="start">Start</button><button type="button" data-timer="reset">Reset</button></div></div>`;
+  }
+
+  function createWindow(type) {
+    const isScientific = type === 'scientific';
+    const title = type === 'calculator' ? 'Calculator' : isScientific ? 'Scientific Calculator' : 'Timer';
+    const win = document.createElement('section');
+    win.className = `openx-floating-utility ${isScientific ? 'scientific' : ''} ${type === 'timer' ? 'timer' : ''}`;
+    const offset = (cascade++ % 7) * 28;
+    win.style.left = `${Math.max(16, 90 + offset)}px`;
+    win.style.top = `${Math.max(16, 90 + offset)}px`;
+    if (isScientific) win.style.width = '430px';
+    if (type === 'timer') { win.style.width = '360px'; win.style.height = '330px'; }
+    win.innerHTML = `<div class="openx-floating-header"><span class="openx-floating-title">${title}</span><div class="openx-floating-controls"><button type="button" class="openx-float-min" title="Minimize">−</button><button type="button" class="openx-float-close" title="Close">×</button></div></div><div class="openx-floating-body">${type === 'timer' ? timerBody() : calculatorBody(isScientific)}</div>`;
+    document.body.appendChild(win);
+    bringToFront(win);
+
+    win.addEventListener('pointerdown', () => bringToFront(win), true);
+    installDrag(win);
+    win.querySelector('.openx-float-close').addEventListener('click', () => win.remove());
+    win.querySelector('.openx-float-min').addEventListener('click', e => {
+      e.stopPropagation();
+      const minimized = win.classList.toggle('is-minimized');
+      e.currentTarget.textContent = minimized ? '+' : '−';
+      e.currentTarget.title = minimized ? 'Restore' : 'Minimize';
+    });
+
+    if (type === 'timer') installTimer(win); else installCalculator(win);
+    return win;
+  }
+
+  function installDrag(win) {
+    const header = win.querySelector('.openx-floating-header');
+    let startX, startY, baseX, baseY, dragging = false;
+    header.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      dragging = true; bringToFront(win);
+      const r = win.getBoundingClientRect(); startX = e.clientX; startY = e.clientY; baseX = r.left; baseY = r.top;
+      header.setPointerCapture?.(e.pointerId); e.preventDefault();
+    });
+    header.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const maxX = Math.max(0, window.innerWidth - Math.min(win.offsetWidth, 80));
+      const maxY = Math.max(0, window.innerHeight - 46);
+      win.style.left = `${Math.min(maxX, Math.max(0, baseX + e.clientX - startX))}px`;
+      win.style.top = `${Math.min(maxY, Math.max(0, baseY + e.clientY - startY))}px`;
+    });
+    const stop = e => { dragging = false; try { header.releasePointerCapture?.(e.pointerId); } catch(_) {} };
+    header.addEventListener('pointerup', stop); header.addEventListener('pointercancel', stop);
+  }
+
+  function installCalculator(win) {
+    const display = win.querySelector('.openx-float-display');
+    win.querySelector('.openx-float-keypad').addEventListener('click', e => {
+      const btn = e.target.closest('[data-key]'); if (!btn) return;
+      const k = btn.dataset.key; let cur = display.value;
       if (k === 'C') { display.value = '0'; return; }
       if (k === '⌫') { display.value = (cur === 'Error' ? '' : cur).slice(0, -1) || '0'; return; }
       if (k === '=') { try { const result = evaluate(cur); display.value = Number.isFinite(result) ? String(result) : 'Error'; } catch (_) { display.value = 'Error'; } return; }
@@ -450,63 +534,3 @@ async function askOpenXAI(message) {
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 
-// =========================================================
-// OPENX IMPORT / EXPORT / THEME FINAL WORKING PATCH
-// Keeps the existing OpenX buttons and menu UI unchanged.
-// =========================================================
-(() => {
-  const byId = id => document.getElementById(id);
-  const closeMainMenu = () => byId('mainMenuDropdown')?.classList.add('hidden');
-  const showBusy = (on, text = 'Processing... Please wait.') => {
-    const loader = byId('export-loader');
-    if (!loader) return;
-    loader.style.display = on ? 'flex' : 'none';
-    const node = loader.childNodes[3];
-    if (node && node.nodeType === Node.TEXT_NODE) node.textContent = `\n    ${text}\n    `;
-  };
-
-  function addImageShapeFromDataUrl(src, width, height, offsetIndex = 0) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxW = Math.max(220, Math.min(700, window.innerWidth * 0.62));
-        const maxH = Math.max(180, Math.min(520, window.innerHeight * 0.62));
-        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
-        const w = Math.max(20, img.width * scale);
-        const h = Math.max(20, img.height * scale);
-        shapes.push({
-          tool: 'image', imgObj: img, imgSrc: src,
-          x: Math.max(20, window.innerWidth / 2 - w / 2 + (offsetIndex % 5) * 24),
-          y: Math.max(20, window.innerHeight / 2 - h / 2 + (offsetIndex % 5) * 24),
-          w, h
-        });
-        resolve();
-      };
-      img.onerror = () => reject(new Error('Unable to load imported image.'));
-      img.src = src;
-    });
-  }
-
-  function pageHasContent(page) {
-    return !!(page && Array.isArray(page.shapes) && page.shapes.length);
-  }
-
-  // Imports must never destroy existing pages. Only the untouched initial blank
-  // page is reused; otherwise imported pages are inserted immediately after
-  // the currently selected page.
-  function insertImportedPages(importedPages) {
-    if (!Array.isArray(importedPages) || !importedPages.length) return;
-    const initialBlank = pagesData.length === 1 && !pageHasContent(pagesData[0]);
-    if (initialBlank) {
-      pagesData.splice(0, 1, ...importedPages);
-      currentPageIndex = 0;
-    } else {
-      const insertAt = Math.min(currentPageIndex + 1, pagesData.length);
-      pagesData.splice(insertAt, 0, ...importedPages);
-      currentPageIndex = insertAt;
-    }
-    loadPage(currentPageIndex, { saveCurrent: false });
-  }
-
-  function xmlDecode(value) {
-    const el = document.createElement('textarea');

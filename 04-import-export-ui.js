@@ -1,512 +1,476 @@
-  compass.x = window.innerWidth / 2;
-  compass.y = window.innerHeight / 2;
-  if (compCanvas) {
-    compCanvas.style.display = 'block';
-    resizeCompass();
-    if (typeof renderCompass === 'function') renderCompass();
-  }
-});
+ // --- NEW IMPORT / EXPORT FLYOUT LOGIC (FIXED) ---
+const importMenuBtn = document.getElementById('openxImportMenuBtn');
+const exportMenuBtn = document.getElementById('openxExportMenuBtn');
+const menuFlyout = document.getElementById('openxMenuFlyout');
+const flyoutTitle = document.getElementById('openxFlyoutTitle');
+const flyoutOptions = document.getElementById('openxFlyoutOptions');
 
-document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
-  
-  if (protContainer) {
-    protContainer.style.display = 'block';
-    protPosX = window.innerWidth / 2;
-    protPosY = window.innerHeight / 2;
-    protRot = 0;
-    protWidth = Math.min(550, window.innerWidth * 0.8);
-    updateProt();
-    if (typeof updateArms === 'function') updateArms();
-  }
-});
-
-document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
-  
-  rulerVisible = true;
-  if (rW2) {
-    rSt.cm = 15;
-    rSt.angle = 0;
-    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
-    rSt.y = Math.round((window.innerHeight - RH) / 2);
-    rW2.style.display = 'block';
-    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
-    rTransform();
-  }
-});
-
-// =========================================================
-// GEOMETRY TOOLS MENU
-// =========================================================
-const btnGeometryTools = document.getElementById('btnGeometryTools');
-const geometryToolsDropdownMenu = document.getElementById('geometryToolsDropdownMenu');
-
-btnGeometryTools?.addEventListener('click', (event) => {
-  event.stopPropagation();
-  geometryToolsDropdownMenu?.classList.toggle('hidden');
-
-  // Keep the More menu independent from the new Geometry Tools menu.
-  document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-  document.getElementById('exportDropdownMenu')?.classList.add('hidden');
-});
-
-document.addEventListener('click', (event) => {
-  if (!event.target.closest('.geometry-tools-container')) {
-    geometryToolsDropdownMenu?.classList.add('hidden');
-  }
-});
-
-// =========================================================
-// GEOMETRY TOOLS DROPDOWN ACTIVATORS
-// =========================================================
-document.getElementById('btnGeoCompass')?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
-  
-  isCompassVisible = true;
-  compass.x = window.innerWidth / 2;
-  compass.y = window.innerHeight / 2;
-  if (compCanvas) {
-    compCanvas.style.display = 'block';
-    compCanvas.style.pointerEvents = 'auto';
-    resizeCompass();
-    renderCompass();
-  }
-});
-
-document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
-  
-  if (protContainer) {
-    protContainer.style.display = 'block';
-    protPosX = window.innerWidth / 2;
-    protPosY = window.innerHeight / 2;
-    protRot = 0;
-    protWidth = Math.min(550, window.innerWidth * 0.8);
-    updateProt();
-    updateArms();
-  }
-});
-
-document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
-  
-  rulerVisible = true;
-  if (rW2) {
-    rSt.cm = 15;
-    rSt.angle = 0;
-    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
-    rSt.y = Math.round((window.innerHeight - RH) / 2);
-    rW2.style.display = 'block';
-    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
-    rTransform();
-  }
-});
-
-/* ===== OPENX SCREENSHOT-STYLE STYLUS PANEL ===== */
-(() => {
-  const modal = document.getElementById('openxStylusModal');
-  const opener = document.getElementById('btnStylusGroup');
-  const closeBtn = document.getElementById('openxStylusClose');
-  const title = document.getElementById('openxStylusTitle');
-  const size = document.getElementById('openxStylusSize');
-  const preview = document.getElementById('openxStylusColorPreview');
-  const tray = document.getElementById('openxStylusTray');
-  const colorsBox = document.getElementById('openxStylusColors');
-  if (!modal || !opener || !size || !preview || !tray || !colorsBox) return;
-
-// --- 1 & 2: INJECT CSS TO REDUCE HEIGHT & MOVE TO BOTTOM ---
-  if (!document.getElementById('stylus-panel-override')) {
-    const style = document.createElement('style');
-    style.id = 'stylus-panel-override';
-    style.innerHTML = `
-    #openxStylusModal {
-        top: auto !important;
-        bottom: 85px !important; 
-        left: 50% !important; 
-        transform: translateX(-50%) scale(0.70) !important; 
-        transform-origin: bottom center !important;
-      }
-      #openxStylusColors {
-        display: block !important; /* Grid ko hata kar block banayega */
-      }
-      .custom-spectrum-picker {
-        width: 100%;
-        height: 100%;
-        min-height: 220px; /* <--- Pura space lene ke liye nayi height */
-        border-radius: 8px;
-        cursor: crosshair;
-        box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
-        border: 2px solid #475569;
-        touch-action: none;
-        display: block;
-      }
-    `;
-    document.head.appendChild(style);
-  }
- // Puraane 12 colours hatao
-  colorsBox.innerHTML = ''; 
-  
-  // --- 3: CREATE CIRCULAR/GRADIENT COLOR MIX PALETTE ---
-  const spectrumCanvas = document.createElement('canvas');
-  spectrumCanvas.className = 'custom-spectrum-picker';
-  spectrumCanvas.width = 140;
-  spectrumCanvas.height = 220; // <--- YAHAN 95 SE 220 KAREIN
-  const sCtx = spectrumCanvas.getContext('2d');
-  
-  // Horizontal Hue Gradient (Rainbow Spectrum)
-  const gradH = sCtx.createLinearGradient(0, 0, spectrumCanvas.width, 0);
-  gradH.addColorStop(0, '#ff0000');
-  gradH.addColorStop(0.17, '#ffff00');
-  gradH.addColorStop(0.33, '#00ff00');
-  gradH.addColorStop(0.5, '#00ffff');
-  gradH.addColorStop(0.67, '#0000ff');
-  gradH.addColorStop(0.83, '#ff00ff');
-  gradH.addColorStop(1, '#ff0000');
-  sCtx.fillStyle = gradH;
-  sCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
-
-  // Vertical White to Black Gradient (Lightness/Brightness mix)
-  const gradV = sCtx.createLinearGradient(0, 0, 0, spectrumCanvas.height);
-  gradV.addColorStop(0, 'rgba(255,255,255,1)');
-  gradV.addColorStop(0.5, 'rgba(255,255,255,0)');
-  gradV.addColorStop(0.5, 'rgba(0,0,0,0)');
-  gradV.addColorStop(1, 'rgba(0,0,0,1)');
-  sCtx.fillStyle = gradV;
-  sCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
-
-  colorsBox.appendChild(spectrumCanvas);
-
-  // Logic to Pick Color from the Spectrum Canvas
-  let isPicking = false;
-  const pickColor = (e) => {
-    const rect = spectrumCanvas.getBoundingClientRect();
-    // Scale adjustment due to CSS transform scale(0.70)
-    const scaleY = spectrumCanvas.height / rect.height;
-    const scaleX = spectrumCanvas.width / rect.width;
-    
-    let x = (e.clientX - rect.left) * scaleX;
-    let y = (e.clientY - rect.top) * scaleY;
-    
-    x = Math.max(0, Math.min(x, spectrumCanvas.width - 1));
-    y = Math.max(0, Math.min(y, spectrumCanvas.height - 1));
-
-    const pixel = sCtx.getImageData(x, y, 1, 1).data;
-    const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-    
-    currentColor = hex; 
-    toolColors[currentTool] = hex; 
-    if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = hex; 
-    if (typeof updateSizePreview === 'function') updateSizePreview(); 
-    refresh();
-  };
-
-  spectrumCanvas.addEventListener('pointerdown', (e) => {
-    isPicking = true;
-    pickColor(e);
-    try { spectrumCanvas.setPointerCapture(e.pointerId); } catch(err){}
-  });
-  spectrumCanvas.addEventListener('pointermove', (e) => {
-    if (isPicking) pickColor(e);
-  });
-  spectrumCanvas.addEventListener('pointerup', (e) => {
-    isPicking = false;
-    try { spectrumCanvas.releasePointerCapture(e.pointerId); } catch(err){}
-  });
-
-  // Native picker fallback (hidden but functional for preview click)
-  const picker = document.createElement('input');
-  picker.type = 'color'; 
-  picker.value = toolColors[currentTool] || '#000000'; 
-  picker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none';
-  colorsBox.appendChild(picker);
-
-  const refresh = () => {
-    const c = toolColors[currentTool] || '#000000';
-    preview.style.background = c; picker.value = c;
-    size.max = toolMaxSizes[currentTool] || 100; size.value = toolSizes[currentTool] || 3;
-    title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
-  };
-  
-  const open = () => { closePopovers(); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false'); refresh(); };
-  const close = () => { modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); };
-
-  // Capture phase prevents the old horizontal stylus popover from opening.
-  opener.addEventListener('pointerdown', e => { e.preventDefault(); e.stopImmediatePropagation(); open(); }, true);
-  opener.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
-  closeBtn?.addEventListener('click', close);
-  modal.addEventListener('pointerdown', e => { if (e.target === modal) close(); });
-  
-  tray.addEventListener('click', e => {
-    const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
-    currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
-    tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
-    document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
-    refresh();
-  });
-
-  // Jaise hi canvas par first touch hoga, panel band ho jayega
-  document.getElementById('board').addEventListener('pointerdown', () => {
-    if (!modal.classList.contains('hidden')) {
-      close();
-    }
-  });
-  
-  size.addEventListener('input', () => { setToolSize(currentTool, Number(size.value)); currentSize = Number(size.value); updateSizePreview(); });
-  
-  preview.addEventListener('click', () => picker.click());
-  picker.addEventListener('input', () => { currentColor = picker.value; toolColors[currentTool] = currentColor; if (mainColorPicker) mainColorPicker.value = currentColor; updateSizePreview(); refresh(); });
-})();
-
-
-// ===== OPENX MORE MENU: RESTORED FUNCTIONALITY =====
-(() => {
-  const byId = id => document.getElementById(id);
-  const hideMore = () => byId('moreDropdownMenu')?.classList.add('hidden');
-  const showUtility = (title, body) => {
-    const modal = byId('openxUtilityModal');
-    const content = byId('openxUtilityContent');
-    if (!modal || !content) return;
-    content.innerHTML = `<h2 style="margin:0 0 16px">${title}</h2>${body}`;
-    modal.classList.remove('hidden');
-  };
-
-  byId('moreSticky')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('sticky'); hideMore(); });
-  byId('moreImage')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('image'); hideMore(); });
-
-  document.querySelectorAll('.openx-submenu-btn').forEach(btn => btn.addEventListener('click', e => {
+// Handle Import Menu
+if (importMenuBtn) {
+  importMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    const target = byId(btn.dataset.target); if (!target) return;
-    document.querySelectorAll('.openx-more-subpanel').forEach(x => { if (x !== target) x.classList.add('hidden'); });
-    target.classList.toggle('hidden');
-  }));
+    flyoutTitle.textContent = 'Import';
+    // Restored all your missing options!
+    flyoutOptions.innerHTML = `
+      <button class="menu-btn" id="flyoutImportImage" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🖼️ Image</button>
+      <button class="menu-btn" id="flyoutImportPDF" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📄 PDF Document</button>
+      <button class="menu-btn" id="flyoutImportPPT" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📊 PPT / Slides</button>
+      <button class="menu-btn" id="flyoutImportVideo" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🎬 Video</button>
+      <button class="menu-btn" id="flyoutImportNotebook" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📓 Notebook</button>
+    `;
+    menuFlyout.classList.remove('hidden');
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
 
-  document.querySelectorAll('[data-layout]').forEach(btn => btn.addEventListener('click', e => {
-    e.stopPropagation();
-    currentBgPattern = btn.dataset.layout;
-    localStorage.setItem('smartboard_bgPattern', currentBgPattern);
-    redrawBoard(); hideMore();
-    byId('themeLayoutSub')?.classList.add('hidden');
-  }));
-  document.querySelectorAll('[data-bg]').forEach(btn => btn.addEventListener('click', e => {
-    e.stopPropagation();
-    currentBgColor = btn.dataset.bg; localStorage.setItem('smartboard_bgColor', currentBgColor);
-    updateTheme(currentBgColor); redrawBoard(); hideMore(); byId('themeColorSub')?.classList.add('hidden');
-  }));
-  byId('moreCustomBg')?.addEventListener('input', e => {
-    currentBgColor = e.target.value; localStorage.setItem('smartboard_bgColor', currentBgColor); updateTheme(currentBgColor); redrawBoard();
+    // Correctly binding to IMPORT hidden inputs
+    document.getElementById('flyoutImportImage').onclick = () => { document.getElementById('imageInput')?.click(); menuFlyout.classList.add('hidden'); };
+    document.getElementById('flyoutImportPDF').onclick = () => { document.getElementById('pdfImportInput')?.click(); menuFlyout.classList.add('hidden'); };
+    document.getElementById('flyoutImportPPT').onclick = () => { document.getElementById('pptImportInput')?.click(); menuFlyout.classList.add('hidden'); };
+    document.getElementById('flyoutImportVideo').onclick = () => { document.getElementById('videoImportInput')?.click(); menuFlyout.classList.add('hidden'); };
+    document.getElementById('flyoutImportNotebook').onclick = () => { document.getElementById('projectInput')?.click(); menuFlyout.classList.add('hidden'); };
   });
+}
 
-  const roughToggle = byId('roughBoardToggle');
-  roughToggle?.addEventListener('click', e => {
+// Handle Export Menu
+if (exportMenuBtn) {
+  exportMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    const enabled = roughToggle.dataset.enabled !== 'false';
-    const next = !enabled; roughToggle.dataset.enabled = String(next); roughToggle.classList.toggle('active', next);
-    ['roughPageStrip','roughPageRing','roughPagePanel'].forEach(id => { const el=byId(id); if(el) el.style.display = next ? '' : 'none'; });
-    if (!next && typeof setRoughPanelHeight === 'function') setRoughPanelHeight(28, true);
-    hideMore();
+    flyoutTitle.textContent = 'Export';
+    flyoutOptions.innerHTML = `
+      <button class="menu-btn" id="flyoutExportImage" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🖼️ Save as Image</button>
+      <button class="menu-btn" id="flyoutExportPDF" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📄 Save as PDF</button>
+      <button class="menu-btn" id="flyoutExportPPT" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📊 Save as PPT</button>
+      <button class="menu-btn" id="flyoutExportNotebook" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📓 Save Notebook</button>
+    `;
+    menuFlyout.classList.remove('hidden');
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+
+    // Correctly binding to EXPORT actions
+    document.getElementById('flyoutExportImage').onclick = () => { 
+        menuFlyout.classList.add('hidden');
+        const link = document.createElement('a');
+        link.download = `smartboard-export-${Date.now()}.png`;
+        const mergedCanvas = document.createElement('canvas');
+        mergedCanvas.width = canvas.width;
+        mergedCanvas.height = canvas.height;
+        const mCtx = mergedCanvas.getContext('2d');
+        mCtx.drawImage(bgCanvas, 0, 0);
+        mCtx.drawImage(canvas, 0, 0);
+        link.href = mergedCanvas.toDataURL('image/png');
+        link.click();
+    };
+    
+    document.getElementById('flyoutExportPDF').onclick = () => { 
+        menuFlyout.classList.add('hidden');
+        // Triggers the proper Select Pages to Export modal
+        document.getElementById('btnExportPDF')?.click(); 
+    };
+    
+    document.getElementById('flyoutExportPPT').onclick = () => { 
+        menuFlyout.classList.add('hidden');
+        alert('PPT Export library is loading. Please try again.'); 
+    };
+    
+    document.getElementById('flyoutExportNotebook').onclick = () => { 
+        menuFlyout.classList.add('hidden');
+        // Triggers saving the full .oxsb project
+        document.getElementById('btnSaveAll')?.click(); 
+    };
   });
+}
 
-  const calcBody = scientific => `
-    <div class="openx-calc">${scientific?'<div class="openx-calc-row"><button>sin</button><button>cos</button><button>tan</button><button>√</button></div>':''}
-    <input id="openxCalcDisplay" readonly value="0" style="width:100%;box-sizing:border-box;padding:14px;font-size:24px;text-align:right;margin-bottom:10px">
-    <div class="openx-calc-grid">${['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=', '+'].map(x=>`<button data-calc="${x}">${x}</button>`).join('')}</div></div>`;
-  const utilityMap = {
-    planets: ['Planets', '<p>Explore the Solar System.</p><div style="font-size:42px;letter-spacing:10px">☿ ♀ 🌍 ♂ ♃ ♄ ♅ ♆</div>'],
-    calculator: ['Calculator', calcBody(false)], scientific: ['Scientific Calculator', calcBody(true)],
-    mindmap: ['Mind Map Generator', '<div contenteditable="true" style="min-height:400px; width:100%; border:2px dashed #5d35ff; border-radius:14px; padding:20px; outline:none; font-family:sans-serif; font-size:16px; background:rgba(255,255,255,0.05); color:var(--tb-text);"><h3>Main Topic</h3><ul><li>Subtopic 1</li><li>Subtopic 2</li></ul><br><i>(Type here to map out your ideas...)</i></div>'],
-    timer: ['Timer', '<div style="text-align:center"><div id="openxTimerDisplay" style="font-size:64px;font-weight:700">05:00</div><button id="openxTimerStart">Start</button> <button id="openxTimerReset">Reset</button></div>']
-  };
-  document.querySelectorAll('[data-openx-modal]').forEach(btn => btn.addEventListener('click', e => {
-    e.stopPropagation(); const key=btn.dataset.openxModal;
-    if (key === 'periodic') { hideMore(); return; } // periodic listener in index.html opens its own modal
-    const item=utilityMap[key]; if(item){ showUtility(item[0], item[1]); hideMore(); }
-  }));
-  byId('openxUtilityModal')?.addEventListener('click', e => {
-    if (e.target.classList.contains('openx-utility-close') || e.target === e.currentTarget) e.currentTarget.classList.add('hidden');
-    const b=e.target.closest('[data-calc]'); if(b){ const d=byId('openxCalcDisplay'); if(!d)return; const v=b.dataset.calc; if(v==='='){try{d.value=Function('return ('+d.value+')')()}catch(_){d.value='Error'}}else d.value=d.value==='0'?v:d.value+v; }
-    if(e.target.id==='openxTimerStart'){ let sec=300, running=true; const d=byId('openxTimerDisplay'); const id=setInterval(()=>{if(!running){clearInterval(id);return} sec--; d.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; if(sec<=0){running=false;clearInterval(id)}},1000); }
-    if(e.target.id==='openxTimerReset'){ const d=byId('openxTimerDisplay'); if(d)d.textContent='05:00'; }
-  });
-})();
-
-// ===== OPENX FINAL MORE UTILITIES: SPORTS + WORKING CALCULATORS + TIMER =====
-(() => {
-  const byId=id=>document.getElementById(id);
-  const hideMore=()=>byId('moreDropdownMenu')?.classList.add('hidden');
-  // Rename supplied sports options
-  const labels={football:'Football Ground',cricket:'Badminton Court',kabaddi:'Kabaddi Ground',basketball:'Volleyball Court'};
-  document.querySelectorAll('[data-layout]').forEach(b=>{if(labels[b.dataset.layout]) b.textContent=labels[b.dataset.layout];});
-
-  function openUtility(title, body){
-    const modal=byId('openxUtilityModal'), content=byId('openxUtilityContent');
-    if(!modal||!content)return; content.innerHTML=`<div class="openx-final-head"><h2>${title}</h2><button class="openx-utility-close">×</button></div>${body}`; modal.classList.remove('hidden'); hideMore();
+// Close flyout when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#openxMenuFlyout') && !e.target.closest('.openx-main-menu-action')) {
+    menuFlyout?.classList.add('hidden');
   }
-  function sportSvg(kind){
-    const common='stroke="white" stroke-width="3" fill="none"';
-    let marks='';
-    if(kind==='football') marks=`<rect x="8%" y="8%" width="84%" height="84%" rx="2" ${common}/><line x1="50%" y1="8%" x2="50%" y2="92%" ${common}/><circle cx="50%" cy="50%" r="12%" ${common}/><circle cx="50%" cy="50%" r="1%" fill="white"/><rect x="8%" y="28%" width="14%" height="44%" ${common}/><rect x="78%" y="28%" width="14%" height="44%" ${common}/>`;
-    if(kind==='cricket') marks=`<circle cx="50%" cy="50%" r="38%" ${common}/><rect x="42%" y="28%" width="16%" height="44%" ${common}/><line x1="42%" y1="50%" x2="58%" y2="50%" ${common}/>`;
-    if(kind==='kabaddi') marks=`<rect x="8%" y="10%" width="84%" height="80%" ${common}/><line x1="50%" y1="10%" x2="50%" y2="90%" ${common}/><line x1="28%" y1="10%" x2="28%" y2="90%" ${common}/><line x1="72%" y1="10%" x2="72%" y2="90%" ${common}/><line x1="8%" y1="28%" x2="92%" y2="28%" ${common}/><line x1="8%" y1="72%" x2="92%" y2="72%" ${common}/>`;
-    if(kind==='basketball') marks=`<rect x="8%" y="10%" width="84%" height="80%" ${common}/><line x1="50%" y1="10%" x2="50%" y2="90%" ${common}/><circle cx="50%" cy="50%" r="12%" ${common}/><line x1="12%" y1="10%" x2="12%" y2="90%" ${common}/><line x1="88%" y1="10%" x2="88%" y2="90%" ${common}/>`;
-    return `<div class="openx-sport"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${marks}</svg><div class="openx-sport-label">${labels[kind]}</div></div>`;
-  }
-  function calcMarkup(scientific){
-    const sci=scientific?['sin','cos','tan','√','log','(',')','^']:[];
-    const keys=[...sci,'C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
-    return `<div class="openx-calc-final"><input class="openx-final-display" readonly value="0"><div class="openx-final-keypad">${keys.map(k=>`<button data-final-calc="${k}" class="${['+','−','×','÷','^','√','='].includes(k)?'op':''}">${k}</button>`).join('')}</div></div>`;
-  }
-  function timerMarkup(){return `<div class="openx-timer-final"><label>Minutes <input id="finalTimerInput" type="number" min="1" max="999" value="5"></label><div id="finalTimerDisplay">05:00</div><div><button id="finalTimerStart">Start</button><button id="finalTimerReset">Reset</button></div></div>`;}
+});
 
-  document.querySelectorAll('[data-openx-modal="calculator"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Calculator',calcMarkup(false));},true));
-  document.querySelectorAll('[data-openx-modal="scientific"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Scientific Calculator',calcMarkup(true));},true));
-  document.querySelectorAll('[data-openx-modal="timer"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Timer',timerMarkup());},true));
+  const customBgInput = document.getElementById('bg-custom');
+  if (customBgInput && currentBgColor.startsWith('#')) {
+    customBgInput.value = currentBgColor.slice(0, 7);
+  }
 
-  let timerId=null, timerSeconds=300;
-  function updateTimer(){const d=byId('finalTimerDisplay');if(d)d.textContent=`${String(Math.floor(timerSeconds/60)).padStart(2,'0')}:${String(timerSeconds%60).padStart(2,'0')}`;}
-  document.addEventListener('click',e=>{
-    const sport=e.target.closest('[data-layout]'); if(sport && ['football','cricket','kabaddi','basketball'].includes(sport.dataset.layout)){e.stopImmediatePropagation();openUtility(labels[sport.dataset.layout],sportSvg(sport.dataset.layout)); return;}
-    const k=e.target.closest('[data-final-calc]'); if(k){const d=document.querySelector('.openx-final-display'); if(!d)return; let v=k.dataset.finalCalc, cur=d.value;
-      if(v==='C'){d.value='0';return;} if(v==='±'){if(cur!=='0')d.value=String(-Number(cur));return;} if(v==='='){try{let ex=cur.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/√/g,'Math.sqrt').replace(/sin\(/g,'Math.sin(').replace(/cos\(/g,'Math.cos(').replace(/tan\(/g,'Math.tan(').replace(/log\(/g,'Math.log10(').replace(/\^/g,'**'); let r=Function('"use strict";return ('+ex+')')(); d.value=Number.isFinite(r)?String(r):'Error';}catch(_){d.value='Error';}return;}
-      if(v==='%'){d.value=String(Number(cur)/100);return;} if(['sin','cos','tan','log'].includes(v)){d.value=cur==='0'?v+'(':cur+v+'(';return;} if(v==='√'){d.value=cur==='0'?'√(':cur+'√(';return;} d.value=(cur==='0'||cur==='Error')?(v==='.'?'0.':v):cur+v; return;
+  const colorGrid = document.getElementById('colorGrid');
+  if (colorGrid) {
+    colorGrid.innerHTML = '';
+    SWIPE_COLORS.forEach(color => {
+      const btn = document.createElement('button');
+      btn.className = 'color-btn';
+      btn.style.backgroundColor = color;
+      if (color === '#ffffff') btn.style.border = '1px solid #cbd5e1';
+      btn.addEventListener('click', () => {
+        toolColors[currentTool] = color;
+        currentColor = color; 
+        updateToolIcons();
+        const cPicker = document.getElementById('colorPicker');
+        if (cPicker) cPicker.value = color;
+        document.getElementById('color-popover').classList.add('hidden');
+      });
+      colorGrid.appendChild(btn);
+    });
+    
+    const rainbowBtn = document.createElement('button');
+    rainbowBtn.className = 'color-btn';
+    rainbowBtn.style.background = 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)';
+    rainbowBtn.title = "Custom Color";
+    rainbowBtn.addEventListener('click', () => {
+      document.getElementById('color-popover').classList.add('hidden');
+      document.getElementById('colorPicker')?.click();
+    });
+    colorGrid.appendChild(rainbowBtn);
+  }
+
+  const loader = document.createElement('div');
+  loader.id = 'export-loader';
+  loader.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999999;display:none;justify-content:center;align-items:center;color:white;font-size:24px;font-weight:bold;backdrop-filter:blur(4px);flex-direction:column;';
+  loader.innerHTML = `
+    <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1s linear infinite; margin-bottom: 16px;"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>
+    Processing... Please wait.
+    <style>@keyframes spin { 100% { transform: rotate(360deg); } }</style>
+  `;
+  document.body.appendChild(loader);
+
+  const modalOverlay = document.createElement('div');
+  modalOverlay.id = 'page-picker-modal';
+  modalOverlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999998;display:none;justify-content:center;align-items:center;backdrop-filter:blur(4px);';
+  modalOverlay.innerHTML = `
+    <div style="background:white; border-radius:16px; width:90vw; max-width:850px; height:80vh; display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,0.3); overflow:hidden;">
+      <div style="padding:20px 24px; border-bottom:1px solid #e0e4e8; display:flex; justify-content:space-between; align-items:center; background:#ffffff;">
+        <h2 style="margin:0; font-size:22px; color:#1e293b; font-weight:700;">Select Pages to Export</h2>
+        <div style="display:flex; gap:12px; align-items:center;">
+          <button id="selectAllBtn" style="padding:8px 16px; background:#f0f4f8; border:1px solid #e0e4e8; border-radius:8px; cursor:pointer; font-weight:600; color:#5d35ff; font-family:inherit;">Select All / None</button>
+          <button id="closeModalBtn" style="background:none; border:none; font-size:32px; cursor:pointer; color:#94a3b8; line-height:1; padding:0; height:32px; width:32px; display:flex; align-items:center; justify-content:center;">&times;</button>
+        </div>
+      </div>
+      <div id="pageGrid" style="padding:24px; display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:20px; overflow-y:auto; flex:1; background:#f8f9fa;">
+      </div>
+      <div style="padding:20px 24px; border-top:1px solid #e0e4e8; display:flex; justify-content:flex-end; gap:12px; background:#ffffff;">
+        <button id="cancelExportBtn" style="padding:12px 24px; border:1px solid #cbd5e1; background:white; border-radius:10px; cursor:pointer; font-weight:600; color:#64748b; font-family:inherit; font-size:15px;">Cancel</button>
+        <button id="confirmExportBtn" style="padding:12px 32px; border:none; background:#5d35ff; border-radius:10px; cursor:pointer; font-weight:600; color:white; font-family:inherit; font-size:15px; box-shadow:0 4px 12px rgba(93, 53, 255, 0.3);">Export Selected</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modalOverlay);
+
+  document.getElementById('closeModalBtn').onclick = closePagePicker;
+  document.getElementById('cancelExportBtn').onclick = closePagePicker;
+  
+  document.getElementById('confirmExportBtn').onclick = () => {
+    const cards = document.querySelectorAll('.page-card.selected');
+    const selectedIndices = Array.from(cards).map(c => parseInt(c.dataset.index));
+    if (selectedIndices.length === 0) {
+      alert("Please select at least one page to export.");
+      return;
     }
-    if(e.target.id==='finalTimerStart'){const inp=byId('finalTimerInput'); const btn=e.target; if(!timerId && timerSeconds===300 && inp) timerSeconds=Math.max(1,Number(inp.value)||5)*60; if(timerId){clearInterval(timerId);timerId=null;btn.textContent='Resume';return; } btn.textContent='Pause';timerId=setInterval(()=>{timerSeconds--;updateTimer();if(timerSeconds<=0){clearInterval(timerId);timerId=null;timerSeconds=0;btn.textContent='Start';}},1000);return;}
-    if(e.target.id==='finalTimerReset'){if(timerId){clearInterval(timerId);timerId=null;} const inp=byId('finalTimerInput');timerSeconds=Math.max(1,Number(inp?.value)||5)*60;updateTimer();const b=byId('finalTimerStart');if(b)b.textContent='Start';return;}
-    if(e.target.closest('.openx-utility-close')){if(timerId){clearInterval(timerId);timerId=null;}byId('openxUtilityModal')?.classList.add('hidden');}
-  },true);
-})();
-
-
-// ===== OPENX FINAL EXACT UI INTEGRATION OVERRIDE =====
-(() => {
-  const EXACT = {
-  "calculator": "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CiAgICA8bWV0YSBjaGFyc2V0PSJVVEYtOCI+CiAgICA8bWV0YSBuYW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLCBpbml0aWFsLXNjYWxlPTEuMCI+CiAgICA8dGl0bGU+M0QgTWV0YWxsaWMgU3RhbmRhcmQgQ2FsY3VsYXRvcjwvdGl0bGU+CiAgICA8c3R5bGU+CiAgICAgICAgQGltcG9ydCB1cmwoJ2h0dHBzOi8vZm9udHMuZ29vZ2xlYXBpcy5jb20vY3NzMj9mYW1pbHk9SW50ZXI6d2dodEA0MDA7NjAwOzcwMCZkaXNwbGF5PXN3YXAnKTsKCiAgICAgICAgKiB7CiAgICAgICAgICAgIGJveC1zaXppbmc6IGJvcmRlci1ib3g7CiAgICAgICAgICAgIG1hcmdpbjogMDsKICAgICAgICAgICAgcGFkZGluZzogMDsKICAgICAgICAgICAgZm9udC1mYW1pbHk6ICdJbnRlcicsIC1hcHBsZS1zeXN0ZW0sIHNhbnMtc2VyaWY7CiAgICAgICAgfQoKICAgICAgICBib2R5IHsKICAgICAgICAgICAgZGlzcGxheTogZmxleDsKICAgICAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7CiAgICAgICAgICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICAgICAgICAgIG1pbi1oZWlnaHQ6IDEwMHZoOwogICAgICAgICAgICBiYWNrZ3JvdW5kOiAjMTIxNTE5OwogICAgICAgICAgICBjb2xvcjogI2ZmZjsKICAgICAgICB9CgogICAgICAgIC8qIFRpdGFuaXVtIEdyZXkgTWV0YWxsaWMgQm9keSAqLwogICAgICAgIC5jYWxjdWxhdG9yIHsKICAgICAgICAgICAgd2lkdGg6IDM0MHB4OwogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTY1ZGVnLCAjM2Q0MzRkIDAlLCAjMmEyZTM2IDUwJSwgIzFlMjEyNiAxMDAlKTsKICAgICAgICAgICAgcGFkZGluZzogMjRweDsKICAgICAgICAgICAgYm9yZGVyLXJhZGl1czogMjhweDsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDMwcHggNjBweCByZ2JhKDAsIDAsIDAsIDAuNyksCiAgICAgICAgICAgICAgICBpbnNldCAwIDFweCAycHggcmdiYSgyNTUsIDI1NSwgMjU1LCAwLjI1KSwKICAgICAgICAgICAgICAgIGluc2V0IDAgLTJweCA0cHggcmdiYSgwLCAwLCAwLCAwLjgpOwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjNGE1MTVkOwogICAgICAgICAgICBwb3NpdGlvbjogcmVsYXRpdmU7CiAgICAgICAgfQoKICAgICAgICAuaGVhZGVyIHsKICAgICAgICAgICAgZGlzcGxheTogZmxleDsKICAgICAgICAgICAganVzdGlmeS1jb250ZW50OiBzcGFjZS1iZXR3ZWVuOwogICAgICAgICAgICBhbGlnbi1pdGVtczogY2VudGVyOwogICAgICAgICAgICBtYXJnaW4tYm90dG9tOiAyMHB4OwogICAgICAgICAgICBwYWRkaW5nOiAwIDRweDsKICAgICAgICB9CgogICAgICAgIC5oZWFkZXIgaDIgewogICAgICAgICAgICBmb250LXNpemU6IDAuOTVyZW07CiAgICAgICAgICAgIGNvbG9yOiAjOTRhM2I4OwogICAgICAgICAgICBmb250LXdlaWdodDogNjAwOwogICAgICAgICAgICBsZXR0ZXItc3BhY2luZzogMC44cHg7CiAgICAgICAgIHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7CiAgICAgICAgfQoKICAgICAgICAuY2xvc2UtYnRuIHsKICAgICAgICAgICAgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7CiAgICAgICAgICAgIGJvcmRlcjogbm9uZTsKICAgICAgICAgICAgZm9udC1zaXplOiAxLjRyZW07CiAgICAgICAgICAgIGNvbG9yOiAjNjQ3NDhiOwogICAgICAgICAgICBjdXJzb3I6IHBvaW50ZXI7CiAgICAgICAgIHRyYW5zaXRpb246IGNvbG9yIDAuMnMgZWFzZTsKICAgICAgICB9CgogICAgICAgIC5jbG9zZS1idG46aG92ZXIgewogICAgICAgICAgICBjb2xvcjogI2VmNDQ0NDsKICAgICAgICB9CgogICAgICAgIC8qIEN5YmVycHVuayBJbnNldCBEaXNwbGF5ICovCiAgICAgICAgLmRpc3BsYXkgewogICAgICAgICAgICB3aWR0aDogMTAwJTsKICAgICAgICAgICAgaGVpZ2h0OiA4NXB4OwogICAgICAgICAgICBtYXJnaW4tYm90dG9tOiAyMnB4OwogICAgICAgICAgICBiYWNrZ3JvdW5kOiAjMGQxMTE3OwogICAgICAgICAgICBib3JkZXItcmFkaXVzOiAxNnB4OwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjMjEyNjJkOwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIGluc2V0IDAgNnB4IDEycHggcmdiYSgwLCAwLCAwLCAwLjgpLAogICAgICAgICAgICAgICAgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC4wOCk7CiAgICAgICAgICAgIGRpc3BsYXk6IGZsZXg7CiAgICAgICAgICAgIGFsaWduLWl0ZW1zOiBmbGV4LWVuZDsKICAgICAgICAgICAgcG9zaXRpb246IHJlbGF0aXZlOwogICAgICAgICAgICBvdmVyZmxvdzogaGlkZGVuOwogICAgICAgIH0KCiAgICAgICAgLmRpc3BsYXkgaW5wdXQgewogICAgICAgICAgICB3aWR0aDogMTAwJTsKICAgICAgICAgICAgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7CiAgICAgICAgICAgIGJvcmRlcjogbm9uZTsKICAgICAgICAgICAgb3V0bGluZTogbm9uZTsKICAgICAgICAgICAgdGV4dC1hbGlnbjogcmlnaHQ7CiAgICAgICAgICAgIHBhZGRpbmc6IDE2cHggMjBweDsKICAgICAgICAgICAgZm9udC1zaXplOiAyLjVyZW07CiAgICAgICAgICAgIGZvbnQtd2VpZ2h0OiA2MDA7CiAgICAgICAgICAgIGNvbG9yOiAjMzhiZGY4OwogICAgICAgICAgICB0ZXh0LXNoYWRvdzogMCAwIDEycHggcmdiYSg1NiwgMTg5LCAyNDgsIDAuNCk7CiAgICAgICAgIGxldHRlci1zcGFjaW5nOiAxcHg7CiAgICAgICAgfQoKICAgICAgICAvKiA0LUNvbHVtbiBLZXlwYWQgTGF5b3V0ICovCiAgICAgICAgLmtleXBhZCB7CiAgICAgICAgICAgIGRpc3BsYXk6IGdyaWQ7CiAgICAgICAgIGdyaWQtdGVtcGxhdGUtY29sdW1uczogcmVwZWF0KDQsIDFmcik7CiAgICAgICAgIGdhcDogMTJweDsKICAgICAgICB9CgogICAgICAgIGJ1dHRvbiB7CiAgICAgICAgICAgIGhlaWdodDogNThweDsKICAgICAgICAgICAgYm9yZGVyOiBub25lOwogICAgICAgICAgICBib3JkZXItcmFkaXVzOiAxNHB4OwogICAgICAgICAgICBmb250LXNpemU6IDEuMTVyZW07CiAgICAgICAgICAgIGZvbnQtd2VpZ2h0OiA2MDA7CiAgICAgICAgICAgIGN1cnNvcjogcG9pbnRlcjsKICAgICAgICAgICAgcG9zaXRpb246IHJlbGF0aXZlOwogICAgICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4xcyBlYXNlOwogICAgICAgICAgICB1c2VyLXNlbGVjdDogbm9uZTsKICAgICAgICB9CgogICAgICAgIC8qIFN0YW5kYXJkIE51bWJlciBLZXlzIChEYXJrIE1ldGFsbGljKSAqLwogICAgICAgIC5idG4tbnVtIHsKICAgICAgICAgICAgYmFja2dyb3VuZDogbGluZWFyLWdyYWRpZW50KDE0NWRlZywgIzMzMzg0MiwgIzIzMjcyZSk7CiAgICAgICAgICAgIGNvbG9yOiAjZjFmNWY5OwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIDAgNHB4IDAgIzE2MTgxZCwKICAgICAgICAgICAgICAgIDAgNXB4IDEwcHggcmdiYSgwLCAwLCAwLCAwLjQpLAogICAgICAgICAgICAgICAgaW5zZXQgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC4xNSk7CiAgICAgICAgICAgIGJvcmRlcjogMXB4IHNvbGlkICMzYjQyNGU7CiAgICAgICAgfQoKICAgICAgICAuYnRuLW51bTphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMTYxODFkLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC42KTsKICAgICAgICB9CgogICAgICAgIC8qIEZ1bmN0aW9uL1V0aWxpdHkgS2V5cyAoKy8tLCAlKSAqLwogICAgICAgIC5idG4tdXRpbCB7CiAgICAgICAgICAgIGJhY2tncm91bmQ6IGxpbmVhci1ncmFkaWVudCgxNDVkZWcsICMxZTI5M2IsICMwZjE3MmEpOwogICAgICAgICAgICBjb2xvcjogIzM4YmRmODsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDRweCAwICMwODBkMWEsCiAgICAgICAgICAgICAgICAwIDVweCAxMHB4IHJnYmEoMCwgMCwgMCwgMC40KSwKICAgICAgICAgICAgICAgIGluc2V0IDAgMXB4IDFweCByZ2JhKDU2LCAxODksIDI0OCwgMC4yKTsKICAgICAgICAgICAgYm9yZGVyOiAxcHggc29saWQgIzFlM2E1ZjsKICAgICAgICB9CgogICAgICAgIC5idG4tdXRpbDphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMDgwZDFhLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC44KTsKICAgICAgICB9CgogICAgICAgIC8qIE9wZXJhdG9yIEtleXMgKE1ldGFsbGljIEFtYmVyKSAqLwogICAgICAgIC5idG4tb3AgewogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTQ1ZGVnLCAjZjk3MzE2LCAjZWE1ODBjKTsKICAgICAgICAgICAgY29sb3I6ICNmZmZmZmY7CiAgICAgICAgICAgIGJveC1zaGFkb3c6IAogICAgICAgICAgICAgICAgMCA0cHggMCAjOWEzNDEyLAogICAgICAgICAgICAgICAgMCA1cHggMTJweCByZ2JhKDI0OSwgMTE1LCAyMiwgMC4zKSwKICAgICAgICAgICAgICAgIGluc2V0IDAgMXB4IDFweCByZ2JhKDI1NSwgMjU1LCAyNTUsIDAuNCk7CiAgICAgICAgICAgIGJvcmRlcjogMXB4IHNvbGlkICNmYjkyM2M7CiAgICAgICAgICAgIGZvbnQtc2l6ZTogMS4zcmVtOwogICAgICAg fQoKICAgICAgICAuYnRuLW9wOmFjdGl2ZSB7CiAgICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSg0cHgpOwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIDAgMCAwICM5YTM0MTIsCiAgICAgICAgICAgICAgICBpbnNldCAwIDJweCA0cHggcmdiYSgwLCAwLCAwLCAwLjQpOwogICAgICAgIH0KCiAgICAgICAgLyogRXF1YWxzIEtleSAoRWxlY3RyaWMgQmx1ZSApICovCiAgICAgICAgLmJ0bi1lcXVhbHMgewogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTQ1ZGVnLCAjMDI4NGM3LCAjMDM2OWExKTsKICAgICAgICAgICAgY29sb3I6ICNmZmZmZmY7CiAgICAgICAgICAgIGJveC1zaGFkb3c6IAogICAgICAgICAgICAgICAgMCA0cHggMCAjMDc1OTg1LAogICAgICAgICAgICAgICAgMCA1cHggMTJweCByZ2JhKDIsIDEzMiwgMTk5LCAwLjMpLAogICAgICAgICAgICAgICAgaW5zZXQgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC40KTsKICAgICAgICAgICAgYm9yZGVyOiAxcHggc29saWQgIzM4YmRmODsKICAgICAgICAgICAgZm9udC1zaXplOiAxLjNyZW07CiAgICAgICAgfQoKICAgICAgICAuYnRuLWVxdWFsczphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMDc1OTg1LAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC40KTsKICAgICAgICB9CgogICAgICAgIC8qIENsZWFyIEtleSAoQ3JpbXNvbiBBY2NlbnQpICovCiAgICAgICAgLmJ0bi1jbGVhciB7CiAgICAgICAgICAgIGJhY2tncm91bmQ6IGxpbmVhci1ncmFkaWVudCgxNDVkZWcsICNlZjQ0NDQsICNkYzI2MjYpOwogICAgICAgICAgICBjb2xvcjogI2ZmZmZmZjsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDRweCAwICM5OTFiMWIsCiAgICAgICAgICAgICAgICAwIDVweCAxMnB4IHJnYmEoMjM5LCA2OCwgNjgsIDAuMyksCiAgICAgICAgICAgICAgICBpbnNldCAwIDFweCAxcHggcmdiYSgyNTUsIDI1NSwgMjU1LCAwLjQpOwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjZjg3MTcxOwogICAgICAgIH0KCiAgICAgICAgLmJ0bi1jbGVhcjphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjOTkxYjFiLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC40KTsKICAgICAgICB9CgogICAgICAgIC8qIERvdWJsZS13aWR0aCBaZXJvIEtleSAqLwogICAgICAgIC5zcGFuLTIgewogICAgICAgICAgICBncmlkLWNvbHVtbjogc3BhbiAyOwogICAgICAgIH0KICAgIDwvc3R5bGU+CjwvaGVhZD4KPGJvZHk+CgogICAgPGRpdiBjbGFzcz0iY2FsY3VsYXRvciI+CiAgICAgICAgPGRpdiBjbGFzcz0iaGVhZGVyIj4KICAgICAgICAgICAgJCgyPlNjaWVudGlmaWMgQ2FsY3VsYXRvcjwvaDI+CiAgICAgICAgICAgIDxidXR0b24gY2xhc3M9ImNsb3NlLWJ0biI+JnRpbWVzOzwvYnV0dG9uPgogICAgICAgIDwvZGl2PgogICAgICAgIAogICAgICAgIDxkaXYgY2xhc3M9ImRpc3BsYXkiPgogICAgICAgICAgICA8aW5wdXQgdHlwZT0idGV4dCIgcmVhZG9ubHkgdmFsdWU9IjAiPgogICAgICAgIDwvZGl2PgoKICAgICAgICA8ZGl2IGNsYXNzPSJrZXlwYWQiPgogICAgICAgICAgICA<button class=\"btn-clear\">C</button><button class=\"btn-util\" data-action=\"backspace\" title=\"Backspace\">⌫</button><button class=\"btn-util\">%</button><button class=\"btn-op\">&divide;</button><button class=\"btn-num\">7</button><button class=\"btn-num\">8</button><button class=\"btn-num\">9</button><button class=\"btn-op\">&times;</button><button class=\"btn-num\">4</button><button class=\"btn-num\">5</button><button class=\"btn-num\">6</button><button class=\"btn-op\">&minus;</button><button class=\"btn-num\">1</button><button class=\"btn-num\">2</button><button class=\"btn-num\">3</button><button class=\"btn-op\">+</button><button class=\"btn-num span-2\">0</button><button class=\"btn-num\">.</button><button class=\"btn-equals\">=</button></div></div><script>document.addEventListener('DOMContentLoaded',()=>{const display=document.querySelector('.display input')||document.querySelector('input');document.querySelectorAll('[data-action=\"backspace\"]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!display)return;const v=display.value==='0'?'':String(display.value||'');display.value=v.slice(0,-1)||'0';},true));});</script></body></html>",
-  "scientific": "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4K...="
+    const callback = pendingExportCallback;
+    closePagePicker();
+    if(callback) callback(selectedIndices);
   };
-})();
 
-// ===== 3-LINE MAIN MENU CLICK FIX =====
-const mainMenuBtn = document.getElementById('btnMainMenu');
-const mainMenuDropdown = document.getElementById('mainMenuDropdown');
+  const exportMenu = document.getElementById('exportDropdownMenu');
+  const btnMore = document.getElementById('btnMore');
+  const moreMenu = document.getElementById('moreDropdownMenu');
 
-if (mainMenuBtn && mainMenuDropdown) {
-  mainMenuBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    mainMenuDropdown.classList.toggle('hidden');
+  if (btnMore && moreMenu) {
+    btnMore.addEventListener('click', (e) => {
+      e.stopPropagation();
+      moreMenu.classList.toggle('hidden');
+      if (exportMenu) exportMenu.classList.add('hidden');
+      closePopovers();
+    });
+  }
+
+  const btnStylusGroup = document.getElementById('btnStylusGroup');
+  const stylusPopover = document.getElementById('stylus-popover');
+  const btnShapesGroup = document.getElementById('btnShapesGroup');
+  const shapesPopover = document.getElementById('shapes-popover');
+
+  btnStylusGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); stylusPopover.classList.toggle('hidden'); shapesPopover?.classList.add('hidden'); });
+  btnShapesGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); shapesPopover.classList.toggle('hidden'); stylusPopover?.classList.add('hidden'); });
+
+  window.addEventListener('click', (e) => {
+    if (!e.target.closest('.export-menu-container')) exportMenu?.classList.add('hidden');
+    if (!e.target.closest('.more-menu-container')) moreMenu?.classList.add('hidden');
+    if (!e.target.closest('.geometry-tools-container')) document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+    
+    if (!e.target.closest('#btnStylusGroup') && !e.target.closest('#stylus-popover')) stylusPopover?.classList.add('hidden');
+    if (!e.target.closest('#btnShapesGroup') && !e.target.closest('#shapes-popover')) shapesPopover?.classList.add('hidden');
+
+    if (!e.target.closest('.tool') && !e.target.closest('.popover') && !e.target.closest('#simulationsModal') && !e.target.closest('#profileModal')) {
+       closePopovers();
+    }
   });
+
+  const setBg = (color) => { 
+    currentBgColor = color; 
+    localStorage.setItem('smartboard_bgColor', color); 
+    updateTheme(color);
+    redrawBoard(); 
+  };
+  document.getElementById('bg-white')?.addEventListener('click', () => setBg('#ffffff'));
+  document.getElementById('bg-black')?.addEventListener('click', () => setBg('#1e1e1e'));
+  document.getElementById('bg-green')?.addEventListener('click', () => setBg('#1a4a28'));
+  document.getElementById('bg-custom')?.addEventListener('input', (e) => setBg(e.target.value));
+
+  const setPat = (pat) => { 
+    currentBgPattern = pat; 
+    localStorage.setItem('smartboard_bgPattern', pat); 
+    redrawBoard(); 
+  };
+  document.getElementById('pat-plain')?.addEventListener('click', () => setPat('plain'));
+  document.getElementById('pat-grid')?.addEventListener('click', () => setPat('grid'));
+  document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
+});
+
+function handleScreenAutoAdjust() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  
+  [bgCanvas, canvas, draftCanvas].forEach(c => {
+    c.width = w * dpr;
+    c.height = h * dpr;
+    c.style.width = `${w}px`;
+    c.style.height = `${h}px`;
+  });
+  
+  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  draftCtx.setTransform(1, 0, 0, 1, 0, 0);
+  
+  bgCtx.scale(dpr, dpr);
+  ctx.scale(dpr, dpr);
+  draftCtx.scale(dpr, dpr);
+  
+  redrawBoard();
+}
+
+function initCanvas() {
+  handleScreenAutoAdjust();
+  undoStack = [];
+  redoStack = [];
+  saveState();
+}
+
+window.addEventListener('resize', handleScreenAutoAdjust);
+window.addEventListener('orientationchange', handleScreenAutoAdjust);
+initCanvas();
+
+function getCoordinates(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function syncCurrentPage() {
+  pagesData[currentPageIndex].shapes = JSON.parse(JSON.stringify(shapes));
+  pagesData[currentPageIndex].undoStack = [...undoStack];
+  pagesData[currentPageIndex].redoStack = [...redoStack];
+}
+
+function loadPage(index, options = {}) {
+  // Normal navigation saves the page we are leaving. Import replacement must
+  // skip that save because the imported page has already been inserted into
+  // pagesData and would otherwise be overwritten by the old canvas contents.
+  if (options.saveCurrent !== false && pagesData[currentPageIndex]) {
+    syncCurrentPage();
+  }
+
+  currentPageIndex = Math.max(0, Math.min(index, pagesData.length - 1));
+  const page = pagesData[currentPageIndex] || { shapes: [], undoStack: [], redoStack: [] };
+  shapes = JSON.parse(JSON.stringify(page.shapes || []));
+
+  shapes.forEach(s => {
+    if (s.tool === 'image' && s.imgSrc) {
+      const img = new Image();
+      img.onload = () => redrawBoard();
+      img.onerror = () => console.warn('Unable to restore imported image.');
+      img.src = s.imgSrc;
+      s.imgObj = img;
+    }
+    if (s.tool === 'video' && s.videoSrc) {
+      const v = document.createElement('video');
+      v.src = s.videoSrc;
+      v.controls = true;
+      v.playsInline = true;
+      v.preload = 'metadata';
+      s.videoObj = v;
+      v.addEventListener('loadedmetadata', () => {
+        if (typeof window.updateOpenXVideoOverlay === 'function') window.updateOpenXVideoOverlay();
+      }, { once: true });
+    }
+  });
+
+  undoStack = [...(page.undoStack || [])];
+  redoStack = [...(page.redoStack || [])];
+  redrawBoard();
+  updatePaginationUI();
+  if (typeof window.updateOpenXVideoOverlay === 'function') window.updateOpenXVideoOverlay();
+}
+
+function updatePaginationUI() {
+  const pageDisplay = document.getElementById('pageDisplay');
+  if (pageDisplay) pageDisplay.textContent = `${currentPageIndex + 1}/${pagesData.length}`;
+  
+  const prevBtn = document.getElementById('btnPrevPage');
+  const nextBtn = document.getElementById('btnNextPage');
+  
+  if (prevBtn) {
+    if (currentPageIndex === 0) prevBtn.classList.add('disabled');
+    else prevBtn.classList.remove('disabled');
+  }
+  if (nextBtn) {
+    if (currentPageIndex === pagesData.length - 1) nextBtn.classList.add('disabled');
+    else nextBtn.classList.remove('disabled');
+  }
+}
+
+document.getElementById('btnAddPage')?.addEventListener('click', () => {
+  syncCurrentPage();
+  pagesData.push({ shapes: [], undoStack: [], redoStack: [] });
+  currentPageIndex = pagesData.length - 1;
+  
+  shapes = [];
+  undoStack = [];
+  redoStack = [];
+  saveState();
+  redrawBoard();
+  updatePaginationUI();
+});
+
+document.getElementById('btnPrevPage')?.addEventListener('click', () => {
+  if (currentPageIndex > 0) loadPage(currentPageIndex - 1);
+});
+
+document.getElementById('btnNextPage')?.addEventListener('click', () => {
+  if (currentPageIndex < pagesData.length - 1) loadPage(currentPageIndex + 1);
+});
+
+const sizePopover = document.getElementById('size-popover');
+const colorPopover = document.getElementById('color-popover');
+const sizePicker = document.getElementById('sizePicker');
+const sizeValueDisplay = document.getElementById('sizeValue');
+const sizePreviewCircle = document.getElementById('sizePreviewCircle');
+
+let tapCounts = {};
+let tapTimers = {};
+
+function closePopovers() {
+  if(sizePopover) sizePopover.classList.add('hidden');
+  if(colorPopover) colorPopover.classList.add('hidden');
+  document.getElementById('stylus-popover')?.classList.add('hidden');
+  document.getElementById('shapes-popover')?.classList.add('hidden');
+  document.getElementById('eraser-popover')?.classList.add('hidden');
+}
+
+function positionPopover(popover, targetBtn) {
+  popover.style.visibility = 'hidden'; 
+  popover.classList.remove('hidden');
+  
+  requestAnimationFrame(() => {
+    const rect = targetBtn.getBoundingClientRect();
+    popover.style.left = `${rect.left + (rect.width / 2)}px`;
+    popover.style.top = `${rect.top - popover.offsetHeight - 15}px`; 
+    popover.style.transform = 'translateX(-50%)';
+    popover.style.visibility = 'visible';
+  });
+}
+
+function updateSizePreview() {
+  if (sizePreviewCircle) {
+    sizePreviewCircle.style.width = `${toolSizes[currentTool]}px`;
+    sizePreviewCircle.style.height = `${toolSizes[currentTool]}px`;
+    sizePreviewCircle.style.backgroundColor = toolColors[currentTool];
+  }
+}
+
+const sizePreviewContainer = document.querySelector('.size-preview');
+if (sizePreviewContainer) {
+  sizePreviewContainer.addEventListener('click', () => {
+    if (currentTool === 'eraser' || currentTool === 'select') return;
+    if (sizePopover) sizePopover.classList.add('hidden');
+    if (colorPopover) {
+      const activeBtn = document.querySelector('.tool.active');
+      if (activeBtn) positionPopover(colorPopover, activeBtn);
+    }
+  });
+}
+
+sizePicker?.addEventListener('input', (e) => {
+  let val = parseInt(e.target.value);
+  let threshold = 1;
+  let steps = [1];
+
+  if (['pen', 'line', 'rect', 'circle', 'text'].includes(currentTool)) {
+      for(let i=3; i<=30; i+=3) steps.push(i);
+      threshold = 1;
+  } else if (['marker', 'highlighter'].includes(currentTool)) {
+      for(let i=6; i<=60; i+=6) steps.push(i);
+      threshold = 2;
+  } else {
+      for(let i=5; i<=100; i+=5) steps.push(i);
+      threshold = 2;
+  }
+
+  for (let step of steps) {
+      if (Math.abs(val - step) <= threshold) {
+          val = step;
+          e.target.value = val; 
+          break;
+      }
+  }
+
+  setToolSize(currentTool, val);
+  if (sizeValueDisplay) sizeValueDisplay.textContent = `${val}px`;
+  updateSizePreview();
+});
+
+const mainColorPicker = document.getElementById('colorPicker');
+if (mainColorPicker) {
+  mainColorPicker.addEventListener('input', (e) => {
+    currentColor = e.target.value;
+    if (currentTool && currentTool !== 'eraser' && currentTool !== 'select') {
+      toolColors[currentTool] = currentColor;
+      updateToolIcons();
+    }
+    updateSizePreview();
+  });
+}
+
+function handleToolAction(selectedTool) {
+  if (selectedTool === 'sticky') {
+    createStickyNote();
+    return;
+  }
+  if (selectedTool === 'image') {
+    document.getElementById('imageInput')?.click();
+    return;
+  }
+  if (selectedTool === 'text') {
+    currentTool = 'text';
+    const textVal = prompt("Enter Text:");
+    if (textVal) {
+      shapes.push({
+        tool: 'text',
+        text: textVal,
+        x: window.innerWidth / 2 - 50,
+        y: window.innerHeight / 2,
+        color: toolColors.text,
+        size: toolSizes.text,
+        w: textVal.length * toolSizes.text * 3,
+        h: toolSizes.text * 5
+      });
+      saveState();
+      redrawBoard();
+    }
+    document.getElementById('moreDropdownMenu')?.classList.add('hidden');
+    return;
+  }
 }
 
 document.addEventListener('click', (e) => {
-  if (mainMenuDropdown && !mainMenuDropdown.contains(e.target) && mainMenuBtn && !mainMenuBtn.contains(e.target)) {
-    mainMenuDropdown.classList.add('hidden');
+  const trigger = e.target.closest('.tool-trigger');
+  if (trigger) {
+    handleToolAction(trigger.dataset.tool);
   }
 });
 
-const directExitBtn = document.getElementById('btnDirectExit');
-if (directExitBtn) {
-  directExitBtn.onclick = () => {
-    if (confirm("Are you sure you want to exit the Smartboard?")) {
-      window.close();
-      if (navigator.app && navigator.app.exitApp) {
-        navigator.app.exitApp();
-      } else {
-        alert("Please close this tab or window to exit.");
-      }
-    }
-  };
-}
-// =========================================================
-// OPENX FLOATING UTILITIES — FINAL OVERRIDE
-// Independent, draggable, resizable windows with minimize/close
-// =========================================================
-(() => {
-  let zIndex = 10000030;
-  let cascade = 0;
-
-  const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const bringToFront = el => { el.style.zIndex = ++zIndex; };
-
-  function evaluate(expr) {
-    let ex = String(expr || '0')
-      .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
-      .replace(/π/g, 'Math.PI').replace(/\^/g, '**')
-      .replace(/√\(/g, 'Math.sqrt(')
-      .replace(/sin\(/g, 'Math.sin(').replace(/cos\(/g, 'Math.cos(')
-      .replace(/tan\(/g, 'Math.tan(').replace(/log\(/g, 'Math.log10(');
-    return Function('"use strict"; return (' + ex + ')')();
-  }
-
-  function calculatorBody(scientific) {
-    const scientificKeys = scientific ? ['sin','cos','tan','log','√','(',')','^','π','e'] : [];
-    const keys = [...scientificKeys, 'C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
-    return `<input class="openx-float-display" readonly value="0"><div class="openx-float-keypad">${keys.map(k => `<button type="button" data-key="${esc(k)}" class="${['÷','×','−','+','^','√'].includes(k)?'op':''} ${k==='='?'eq':''} ${k==='C'?'danger':''} ${k==='⌫'?'backspace':''}">${k}</button>`).join('')}</div>`;
-  }
-
-  function timerBody() {
-    return `<div class="openx-timer-body"><label>Minutes<br><input class="openx-timer-input" type="number" min="1" max="999" value="5"></label><div class="openx-timer-display">05:00</div><div class="openx-timer-controls"><button type="button" data-timer="start">Start</button><button type="button" data-timer="reset">Reset</button></div></div>`;
-  }
-
-  function createWindow(type) {
-    const isScientific = type === 'scientific';
-    const title = type === 'calculator' ? 'Calculator' : isScientific ? 'Scientific Calculator' : 'Timer';
-    const win = document.createElement('section');
-    win.className = `openx-floating-utility ${isScientific ? 'scientific' : ''} ${type === 'timer' ? 'timer' : ''}`;
-    const offset = (cascade++ % 7) * 28;
-    win.style.left = `${Math.max(16, 90 + offset)}px`;
-    win.style.top = `${Math.max(16, 90 + offset)}px`;
-    if (isScientific) win.style.width = '430px';
-    if (type === 'timer') { win.style.width = '360px'; win.style.height = '330px'; }
-    win.innerHTML = `<div class="openx-floating-header"><span class="openx-floating-title">${title}</span><div class="openx-floating-controls"><button type="button" class="openx-float-min" title="Minimize">−</button><button type="button" class="openx-float-close" title="Close">×</button></div></div><div class="openx-floating-body">${type === 'timer' ? timerBody() : calculatorBody(isScientific)}</div>`;
-    document.body.appendChild(win);
-    bringToFront(win);
-
-    win.addEventListener('pointerdown', () => bringToFront(win), true);
-    installDrag(win);
-    win.querySelector('.openx-float-close').addEventListener('click', () => win.remove());
-    win.querySelector('.openx-float-min').addEventListener('click', e => {
-      e.stopPropagation();
-      const minimized = win.classList.toggle('is-minimized');
-      e.currentTarget.textContent = minimized ? '+' : '−';
-      e.currentTarget.title = minimized ? 'Restore' : 'Minimize';
-    });
-
-    if (type === 'timer') installTimer(win); else installCalculator(win);
-    return win;
-  }
-
-  function installDrag(win) {
-    const header = win.querySelector('.openx-floating-header');
-    let startX, startY, baseX, baseY, dragging = false;
-    header.addEventListener('pointerdown', e => {
-      if (e.target.closest('button')) return;
-      dragging = true; bringToFront(win);
-      const r = win.getBoundingClientRect(); startX = e.clientX; startY = e.clientY; baseX = r.left; baseY = r.top;
-      header.setPointerCapture?.(e.pointerId); e.preventDefault();
-    });
-    header.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      const maxX = Math.max(0, window.innerWidth - Math.min(win.offsetWidth, 80));
-      const maxY = Math.max(0, window.innerHeight - 46);
-      win.style.left = `${Math.min(maxX, Math.max(0, baseX + e.clientX - startX))}px`;
-      win.style.top = `${Math.min(maxY, Math.max(0, baseY + e.clientY - startY))}px`;
-    });
-    const stop = e => { dragging = false; try { header.releasePointerCapture?.(e.pointerId); } catch(_) {} };
-    header.addEventListener('pointerup', stop); header.addEventListener('pointercancel', stop);
-  }
-
-  function installCalculator(win) {
-    const display = win.querySelector('.openx-float-display');
-    win.querySelector('.openx-float-keypad').addEventListener('click', e => {
-      const btn = e.target.closest('[data-key]'); if (!btn) return;
-      const k = btn.dataset.key; let cur = display.value;
