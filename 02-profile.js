@@ -1,513 +1,513 @@
-  } else if (stroke.tool === 'circle') {
-    const cx = (start.x + end.x) / 2, cy = (start.y + end.y) / 2;
-    const r = Math.max(Math.abs(end.x-start.x), Math.abs(end.y-start.y)) / 2;
-    roughCtx.beginPath(); roughCtx.arc(cx, cy, r, 0, Math.PI*2); roughCtx.stroke();
-  } else if (['triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(stroke.tool)) {
-    const geometry = {
-      tool: stroke.tool,
-      x: Math.min(start.x, end.x), y: Math.min(start.y, end.y),
-      w: Math.abs(end.x - start.x), h: Math.abs(end.y - start.y),
-      color: stroke.color, size: stroke.size
-    };
-    drawShapePath(roughCtx, geometry);
-  } else {
-    roughCtx.beginPath();
-    roughCtx.moveTo(pts[0].x, pts[0].y);
-    for (let i=1; i<pts.length-1; i++) {
-      const midX=(pts[i].x+pts[i+1].x)/2, midY=(pts[i].y+pts[i+1].y)/2;
-      roughCtx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
-    }
-    roughCtx.lineTo(end.x, end.y);
-    roughCtx.stroke();
-  }
-  roughCtx.restore();
-}
-
-function redrawRoughPreview() {
-  if (!roughDrawStroke || !['line','rect','circle'].includes(roughDrawStroke.tool)) return;
-  const current = roughCanvas.toDataURL();
-  const base = roughDrawStroke.baseSnapshot;
-  restoreRoughSnapshot(base);
-  setTimeout(() => {
-    if (roughDrawStroke) drawRoughStroke(roughDrawStroke, true);
-  }, 0);
-}
-
-roughRing?.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); e.stopPropagation();
-  roughDragging = true;
-  roughDragPointerId = e.pointerId;
-  roughRing.classList.add('dragging');
-  try { roughRing.setPointerCapture(e.pointerId); } catch(_) {}
-});
-
-roughRing?.addEventListener('pointermove', (e) => {
-  if (!roughDragging || e.pointerId !== roughDragPointerId) return;
-  e.preventDefault();
-  setRoughPanelHeight(e.clientY, false);
-});
-
-function endRoughDrag(e) {
-  if (!roughDragging) return;
-  if (e && e.pointerId !== roughDragPointerId) return;
-  roughDragging = false;
-  roughRing?.classList.remove('dragging');
-  const openThreshold = Math.min(window.innerHeight * 0.28, 220);
-  setRoughPanelHeight(roughPanelHeight > openThreshold ? Math.max(openThreshold, roughPanelHeight) : 28, true);
-  try { roughRing?.releasePointerCapture(roughDragPointerId); } catch(_) {}
-  roughDragPointerId = null;
-}
-roughRing?.addEventListener('pointerup', endRoughDrag);
-roughRing?.addEventListener('pointercancel', endRoughDrag);
-
-roughCanvas?.addEventListener('pointerdown', (e) => {
-  if (roughPanelHeight <= 36 || !roughCtx) return;
-  e.preventDefault();
-  e.stopPropagation();
-
-  const tool = e.pointerType === 'eraser' ? 'eraser' : currentTool;
-  // The rough board is a dedicated scratch canvas. Select belongs to the main
-  // board, so fall back to a normal pen here instead of entering main-board
-  // selection state with invalid coordinates.
-  const roughTool = tool === 'select' ? 'pen' : tool;
-  const p = getRoughCoordinates(e);
-
-  // Save the pre-stroke bitmap so Undo restores the exact previous rough page.
-  roughSnapshot();
-
-  const previewCanvas = document.createElement('canvas');
-  previewCanvas.width = roughCanvas.width;
-  previewCanvas.height = roughCanvas.height;
-  const previewCtx = previewCanvas.getContext('2d');
-  previewCtx.drawImage(roughCanvas, 0, 0);
-
-  roughDrawStroke = {
-    pointerId: e.pointerId,
-    tool: roughTool,
-    color: toolColors[roughTool] || currentColor || '#000000',
-    size: toolSizes[roughTool] || currentSize || 4,
-    points: [p],
-    lastRenderedIndex: 1,
-    baseCanvas: previewCanvas
-  };
-
-  // Draw an initial dot for freehand tools so taps also leave a mark.
-  if (!['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(roughTool)) {
-    if (roughTool === 'chinese') {
-      drawCalligraphicStroke(roughCtx, roughDrawStroke.points, roughDrawStroke.size, roughDrawStroke.color);
-    } else {
-      roughCtx.save();
-      roughCtx.globalCompositeOperation = roughTool === 'eraser' ? 'destination-out' : 'source-over';
-      roughCtx.fillStyle = roughDrawStroke.color;
-      if (roughTool === 'highlighter') roughCtx.globalAlpha = 0.35;
-      roughCtx.beginPath();
-      roughCtx.arc(p.x, p.y, Math.max(1, roughDrawStroke.size / 2), 0, Math.PI * 2);
-      roughCtx.fill();
-      roughCtx.restore();
-    }
-  }
-
-  try { roughCanvas.setPointerCapture(e.pointerId); } catch(_) {}
-});
-
-function restoreRoughPreviewBase(stroke) {
-  if (!roughCtx || !roughCanvas || !stroke?.baseCanvas) return;
-  roughCtx.save();
-  roughCtx.setTransform(1, 0, 0, 1, 0, 0);
-  roughCtx.clearRect(0, 0, roughCanvas.width, roughCanvas.height);
-  roughCtx.drawImage(stroke.baseCanvas, 0, 0);
-  roughCtx.restore();
-}
-
-roughCanvas?.addEventListener('pointermove', (e) => {
-  if (!roughDrawStroke) return;
-  e.preventDefault();
-  
-  // Fast drawing ke liye Coalesced Events capture karna
-  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-  for (let i = 0; i < events.length; i++) {
-    roughDrawStroke.points.push(getRoughCoordinates(events[i]));
-  }
-
-  if (['line','rect','circle','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(roughDrawStroke.tool)) {
-    restoreRoughPreviewBase(roughDrawStroke);
-    drawRoughStroke(roughDrawStroke, true);
-  } else if (roughDrawStroke.tool === 'chinese') {
-    // Sync Chinese Pen logic with Main Board
-    if (roughDrawStroke.points.length >= 2) {
-      roughCtx.save();
-      drawCalligraphicStroke(roughCtx, roughDrawStroke.points, roughDrawStroke.size, roughDrawStroke.color);
-      roughCtx.restore();
-    }
-  } else {
-    // Smooth Bezier Curve logic for Pen, Marker, Glitter, Eraser
-    if (roughDrawStroke.points.length >= 3) {
-      roughCtx.save();
-      roughCtx.globalCompositeOperation = roughDrawStroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-      roughCtx.lineCap = 'round';
-      roughCtx.lineJoin = 'round';
-      roughCtx.strokeStyle = roughDrawStroke.color;
-      roughCtx.lineWidth = roughDrawStroke.size;
-      
-      if (roughDrawStroke.tool === 'highlighter') roughCtx.globalAlpha = 0.35;
-
-      roughCtx.beginPath();
-      let idx = roughDrawStroke.lastRenderedIndex;
-      
-      if (idx === 1) {
-        roughCtx.moveTo(roughDrawStroke.points[0].x, roughDrawStroke.points[0].y);
-        const midX = (roughDrawStroke.points[1].x + roughDrawStroke.points[2].x) / 2;
-        const midY = (roughDrawStroke.points[1].y + roughDrawStroke.points[2].y) / 2;
-        roughCtx.quadraticCurveTo(roughDrawStroke.points[1].x, roughDrawStroke.points[1].y, midX, midY);
-        roughDrawStroke.lastRenderedIndex = 2;
-      }
-      
-      while (roughDrawStroke.lastRenderedIndex < roughDrawStroke.points.length - 1) {
-        idx = roughDrawStroke.lastRenderedIndex;
-        const p0 = roughDrawStroke.points[idx];
-        const p1 = roughDrawStroke.points[idx+1];
-        
-        const prevMidX = (roughDrawStroke.points[idx-1].x + p0.x) / 2;
-        const prevMidY = (roughDrawStroke.points[idx-1].y + p0.y) / 2;
-        const nextMidX = (p0.x + p1.x) / 2;
-        const nextMidY = (p0.y + p1.y) / 2;
-        
-        roughCtx.moveTo(prevMidX, prevMidY);
-        roughCtx.quadraticCurveTo(p0.x, p0.y, nextMidX, nextMidY);
-        
-        roughDrawStroke.lastRenderedIndex++;
-      }
-      
-      if (roughDrawStroke.tool === 'glitter') {
-          roughCtx.lineWidth = roughDrawStroke.size; roughCtx.stroke();
-          roughCtx.save(); roughCtx.strokeStyle = 'white'; roughCtx.lineWidth = roughDrawStroke.size * 0.4;
-          roughCtx.setLineDash([1, roughDrawStroke.size * 1.5]); roughCtx.stroke(); roughCtx.restore();
-      } else {
-          roughCtx.stroke();
-      }
-      roughCtx.restore();
-    }
-  }
-});
-
-function endRoughDrawing(e) {
-  if (!roughDrawStroke) return;
-  e?.preventDefault();
-  if (['line','rect','circle','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(roughDrawStroke.tool)) {
-    const finishedStroke = roughDrawStroke;
-    restoreRoughPreviewBase(finishedStroke);
-    drawRoughStroke(finishedStroke);
-  }
-  roughDrawStroke = null;
-  try { roughCanvas?.releasePointerCapture(e.pointerId); } catch(_) {}
-}
-roughCanvas?.addEventListener('pointerup', endRoughDrawing);
-roughCanvas?.addEventListener('pointercancel', endRoughDrawing);
-roughCanvas?.addEventListener('pointerout', (e) => {
-  if (e.buttons === 0) endRoughDrawing(e);
-});
-
-window.addEventListener('resize', resizeRoughPageCanvas);
-resizeRoughPageCanvas();
-setRoughPanelHeight(28, false);
-
-document.getElementById('btnUndo')?.addEventListener('click', (e) => {
-  if (roughPanelHeight > 36) { e.stopImmediatePropagation(); roughUndo(); }
-}, true);
-document.getElementById('btnRedo')?.addEventListener('click', (e) => {
-  if (roughPanelHeight > 36) { e.stopImmediatePropagation(); roughRedo(); }
-}, true);
-document.getElementById('btnClear')?.addEventListener('pointerdown', (e) => {
-  if (roughPanelHeight > 36) {
-    e.stopImmediatePropagation();
-    roughSnapshot();
-    roughCtx?.clearRect(0, 0, window.innerWidth, window.innerHeight);
-    return;
-  }
-
-  // The trash button acts as Delete whenever a selection exists.
-  if (selectedShapes.length > 0) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    deleteSelectedShapes();
-    return;
-  }
-
-  // With no selection it keeps its original Clear Canvas meaning.
-  if (shapes.length > 0) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    shapes = [];
-    selectedShapes = [];
-    saveState();
+    shapes.forEach((s, idx) => {
+      if (s.tool === 'image') s.imgObj = nextState[idx].imgObj;
+    if (s.tool === 'video' && s.videoSrc) { const v=document.createElement('video'); v.src=s.videoSrc; v.controls=true; v.playsInline=true; v.preload='metadata'; s.videoObj=v; }
+    });
     redrawBoard();
   }
-}, true);
-
-
-function setToolSize(tool, size) {
-  let max = toolMaxSizes[tool] || 50;
-  toolSizes[tool] = Math.max(1, Math.min(max, size));
-
-  if (tool === 'pen' && !markerManuallyChanged) {
-      toolSizes.marker = Math.min(60, toolSizes.pen * 2);
-  }
-  if (tool === 'marker') {
-      markerManuallyChanged = true;
-  }
-
-  if (currentTool === tool) {
-      currentSize = toolSizes[tool];
-  }
-}
-
-function updateToolIcons() {
-  document.querySelectorAll('.tool[data-tool]').forEach(btn => {
-    const tool = btn.dataset.tool;
-    if (toolColors[tool] && tool !== 'eraser' && tool !== 'select') {
-      btn.style.color = toolColors[tool];
-      const svg = btn.querySelector('svg');
-      if (svg) svg.style.stroke = toolColors[tool];
-    }
-  });
-}
-
-function updateTheme(hex) {
-  let r = parseInt(hex.substring(1,3), 16) || 255;
-  let g = parseInt(hex.substring(3,5), 16) || 255;
-  let b = parseInt(hex.substring(5,7), 16) || 255;
-  let brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  let isDark = brightness < 130;
-  
-  let bgR = isDark ? Math.min(255, r + 25) : Math.max(0, r - 15);
-  let bgG = isDark ? Math.min(255, g + 25) : Math.max(0, g - 15);
-  let bgB = isDark ? Math.min(255, b + 25) : Math.max(0, b - 15);
-  
-  document.documentElement.style.setProperty('--tb-bg', `rgba(${bgR}, ${bgG}, ${bgB}, 0.85)`);
-  document.documentElement.style.setProperty('--tb-border', isDark ? `rgba(255,255,255,0.15)` : `rgba(0,0,0,0.1)`);
-  document.documentElement.style.setProperty('--tb-text', isDark ? '#f8fafc' : '#1e293b');
-  document.documentElement.style.setProperty('--tb-icon', isDark ? '#cbd5e1' : '#475569');
-  document.documentElement.style.setProperty('--tb-hover', isDark ? `rgba(255,255,255,0.15)` : `rgba(0,0,0,0.06)`);
-}
-
-function drawBackground(targetCtx, w, h) {
-  targetCtx.fillStyle = currentBgColor;
-  targetCtx.fillRect(0, 0, w, h);
-  
-  let hex = currentBgColor.replace('#', '');
-  if (hex.length === 3) hex = hex.split('').map(x => x + x).join('');
-  const r = parseInt(hex.substring(0,2), 16) || 255;
-  const g = parseInt(hex.substring(2,4), 16) || 255;
-  const b = parseInt(hex.substring(4,6), 16) || 255;
-  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  
-  targetCtx.strokeStyle = brightness > 130 ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.15)';
-  targetCtx.lineWidth = 1;
-
-  if (currentBgPattern === 'grid') {
-    const spacing = 40;
-    targetCtx.beginPath();
-    for (let x = 0; x <= w; x += spacing) { targetCtx.moveTo(x, 0); targetCtx.lineTo(x, h); }
-    for (let y = 0; y <= h; y += spacing) { targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); }
-    targetCtx.stroke();
-  } else if (currentBgPattern === 'lines') {
-    const spacing = 40;
-    targetCtx.beginPath();
-    for (let y = spacing; y <= h; y += spacing) { targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); }
-    targetCtx.stroke();
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  updateTheme(currentBgColor);
-  updateToolIcons();
-
-  document.getElementById('menuItemProfile')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-    const profileModal = document.getElementById('profileModal');
-    if (profileModal) {
-      if (typeof currentUser !== 'undefined' && currentUser) {
-        const namePart = currentUser.displayName || currentUser.email.split('@')[0];
-        const cardHolderName = document.getElementById('cardHolderName');
-        if (cardHolderName) cardHolderName.textContent = namePart;
-      }
-      profileModal.classList.remove('hidden');
-      profileModal.style.display = 'flex';
-    }
-  });
-
-  document.getElementById('menuItemNew')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-    if (confirm("Create a new board? Unsaved changes will be lost.")) {
-      shapes = [];
-      selectedShapes = [];
-      lassoBox = null;
-      isDragging = false;
-      isResizing = false;
-      pagesData = [{ shapes: [], undoStack: [], redoStack: [] }];
-      currentPageIndex = 0;
-      saveState();
-      redrawBoard();
-      updatePaginationUI();
-    }
-  });
-
-  document.getElementById('btnOpenDocMenu')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-    document.getElementById('projectInput')?.click();
-  });
-
-  document.getElementById('btnSaveCurrentMenu')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-    document.getElementById('btnSaveCurrent')?.click();
-  });
-
-  document.getElementById('btnSaveAllMenu')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-    document.getElementById('btnSaveAll')?.click();
-  });
-
- // --- NEW IMPORT / EXPORT FLYOUT LOGIC (FIXED) ---
-const importMenuBtn = document.getElementById('openxImportMenuBtn');
-const exportMenuBtn = document.getElementById('openxExportMenuBtn');
-const menuFlyout = document.getElementById('openxMenuFlyout');
-const flyoutTitle = document.getElementById('openxFlyoutTitle');
-const flyoutOptions = document.getElementById('openxFlyoutOptions');
-
-// Handle Import Menu
-if (importMenuBtn) {
-  importMenuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    flyoutTitle.textContent = 'Import';
-    // Restored all your missing options!
-    flyoutOptions.innerHTML = `
-      <button class="menu-btn" id="flyoutImportImage" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🖼️ Image</button>
-      <button class="menu-btn" id="flyoutImportPDF" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📄 PDF Document</button>
-      <button class="menu-btn" id="flyoutImportPPT" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📊 PPT / Slides</button>
-      <button class="menu-btn" id="flyoutImportVideo" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🎬 Video</button>
-      <button class="menu-btn" id="flyoutImportNotebook" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📓 Notebook</button>
-    `;
-    menuFlyout.classList.remove('hidden');
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-
-    // Correctly binding to IMPORT hidden inputs
-    document.getElementById('flyoutImportImage').onclick = () => { document.getElementById('imageInput')?.click(); menuFlyout.classList.add('hidden'); };
-    document.getElementById('flyoutImportPDF').onclick = () => { document.getElementById('pdfImportInput')?.click(); menuFlyout.classList.add('hidden'); };
-    document.getElementById('flyoutImportPPT').onclick = () => { document.getElementById('pptImportInput')?.click(); menuFlyout.classList.add('hidden'); };
-    document.getElementById('flyoutImportVideo').onclick = () => { document.getElementById('videoImportInput')?.click(); menuFlyout.classList.add('hidden'); };
-    document.getElementById('flyoutImportNotebook').onclick = () => { document.getElementById('projectInput')?.click(); menuFlyout.classList.add('hidden'); };
-  });
-}
-
-// Handle Export Menu
-if (exportMenuBtn) {
-  exportMenuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    flyoutTitle.textContent = 'Export';
-    flyoutOptions.innerHTML = `
-      <button class="menu-btn" id="flyoutExportImage" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🖼️ Save as Image</button>
-      <button class="menu-btn" id="flyoutExportPDF" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📄 Save as PDF</button>
-      <button class="menu-btn" id="flyoutExportPPT" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📊 Save as PPT</button>
-      <button class="menu-btn" id="flyoutExportNotebook" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📓 Save Notebook</button>
-    `;
-    menuFlyout.classList.remove('hidden');
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-
-    // Correctly binding to EXPORT actions
-    document.getElementById('flyoutExportImage').onclick = () => { 
-        menuFlyout.classList.add('hidden');
-        const link = document.createElement('a');
-        link.download = `smartboard-export-${Date.now()}.png`;
-        const mergedCanvas = document.createElement('canvas');
-        mergedCanvas.width = canvas.width;
-        mergedCanvas.height = canvas.height;
-        const mCtx = mergedCanvas.getContext('2d');
-        mCtx.drawImage(bgCanvas, 0, 0);
-        mCtx.drawImage(canvas, 0, 0);
-        link.href = mergedCanvas.toDataURL('image/png');
-        link.click();
-    };
-    
-    document.getElementById('flyoutExportPDF').onclick = () => { 
-        menuFlyout.classList.add('hidden');
-        // Triggers the proper Select Pages to Export modal
-        document.getElementById('btnExportPDF')?.click(); 
-    };
-    
-    document.getElementById('flyoutExportPPT').onclick = () => { 
-        menuFlyout.classList.add('hidden');
-        alert('PPT Export library is loading. Please try again.'); 
-    };
-    
-    document.getElementById('flyoutExportNotebook').onclick = () => { 
-        menuFlyout.classList.add('hidden');
-        // Triggers saving the full .oxsb project
-        document.getElementById('btnSaveAll')?.click(); 
-    };
-  });
-}
-
-// Close flyout when clicking outside
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('#openxMenuFlyout') && !e.target.closest('.openx-main-menu-action')) {
-    menuFlyout?.classList.add('hidden');
-  }
 });
 
-  const customBgInput = document.getElementById('bg-custom');
-  if (customBgInput && currentBgColor.startsWith('#')) {
-    customBgInput.value = currentBgColor.slice(0, 7);
-  }
+function getClusters(pointersMap, radius) {
+  const pointers = Array.from(pointersMap.entries()).map(([id, data]) => {
+    const lastPt = data.points[data.points.length - 1];
+    return { id, x: lastPt.x, y: lastPt.y, data };
+  });
 
-  const colorGrid = document.getElementById('colorGrid');
-  if (colorGrid) {
-    colorGrid.innerHTML = '';
-    SWIPE_COLORS.forEach(color => {
-      const btn = document.createElement('button');
-      btn.className = 'color-btn';
-      btn.style.backgroundColor = color;
-      if (color === '#ffffff') btn.style.border = '1px solid #cbd5e1';
-      btn.addEventListener('click', () => {
-        toolColors[currentTool] = color;
-        currentColor = color; 
-        updateToolIcons();
-        const cPicker = document.getElementById('colorPicker');
-        if (cPicker) cPicker.value = color;
-        document.getElementById('color-popover').classList.add('hidden');
-      });
-      colorGrid.appendChild(btn);
-    });
+  const clusters = [];
+  const visited = new Set();
+
+  for (let i = 0; i < pointers.length; i++) {
+    if (visited.has(pointers[i].id)) continue;
+    const cluster = [pointers[i]];
+    visited.add(pointers[i].id);
+    let queue = [pointers[i]];
     
-    const rainbowBtn = document.createElement('button');
-    rainbowBtn.className = 'color-btn';
-    rainbowBtn.style.background = 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)';
-    rainbowBtn.title = "Custom Color";
-    rainbowBtn.addEventListener('click', () => {
-      document.getElementById('color-popover').classList.add('hidden');
-      document.getElementById('colorPicker')?.click();
-    });
-    colorGrid.appendChild(rainbowBtn);
+    while (queue.length > 0) {
+      const current = queue.shift();
+      for (let j = 0; j < pointers.length; j++) {
+        if (!visited.has(pointers[j].id)) {
+          const dist = Math.hypot(current.x - pointers[j].x, current.y - pointers[j].y);
+          if (dist <= radius) {
+            visited.add(pointers[j].id);
+            cluster.push(pointers[j]);
+            queue.push(pointers[j]);
+          }
+        }
+      }
+    }
+    clusters.push(cluster);
+  }
+  return clusters;
+}
+
+function processEraserClusters() {
+  if (activePointers.size === 0 && activeErasers.size === 0) return;
+  const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
+  const currentEraserIds = new Set();
+
+  clusters.forEach(cluster => {
+    if (cluster.length >= 2) {
+      const cx = cluster.reduce((sum, p) => sum + p.x, 0) / cluster.length;
+      const cy = cluster.reduce((sum, p) => sum + p.y, 0) / cluster.length;
+      const clusterId = cluster.map(p => p.id).sort().join('_');
+      currentEraserIds.add(clusterId);
+
+      cluster.forEach(p => p.data.isInvalidated = true);
+
+      let eStroke = activeErasers.get(clusterId);
+      if (!eStroke) {
+        eStroke = { tool: 'eraser', isPalm: true, color: '#000000', size: 4, points: [] };
+        activeErasers.set(clusterId, eStroke);
+      }
+      eStroke.points.push({ x: cx, y: cy });
+      
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(cx, cy, PALM_ERASER_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      needsDraftRender = true;
+    }
+  });
+
+  for (const [eId, eStroke] of activeErasers.entries()) {
+    if (!currentEraserIds.has(eId)) {
+      if (eStroke.points.length > 0) {
+        shapes.push({
+          tool: 'eraser',
+          isPalm: true,
+          points: [...eStroke.points],
+          color: '#000000',
+          size: 4
+        });
+      }
+      activeErasers.delete(eId);
+    }
+  }
+}
+
+function drawShapePath(targetCtx, stroke) {
+  targetCtx.beginPath();
+  
+  let x1, y1, x2, y2;
+  if (stroke.x !== undefined && stroke.w !== undefined) {
+     x1 = stroke.x; y1 = stroke.y; x2 = stroke.x + stroke.w; y2 = stroke.y + stroke.h;
+  } else if (stroke.x !== undefined && stroke.radius !== undefined) {
+     x1 = stroke.x - stroke.radius; y1 = stroke.y - stroke.radius; x2 = stroke.x + stroke.radius; y2 = stroke.y + stroke.radius;
+  } else {
+     x1 = stroke.x1; y1 = stroke.y1; x2 = stroke.x2; y2 = stroke.y2;
+  }
+  
+  const w = x2 - x1, h = y2 - y1;
+  const cx = x1 + w/2, cy = y1 + h/2;
+
+  if (stroke.tool === 'line') {
+      targetCtx.moveTo(x1, y1); targetCtx.lineTo(x2, y2);
+  } else if (stroke.tool === 'rect') {
+      targetCtx.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(w), Math.abs(h));
+  } else if (stroke.tool === 'circle') {
+      if (stroke.radius) targetCtx.arc(stroke.x, stroke.y, stroke.radius, 0, Math.PI * 2);
+      else targetCtx.ellipse(cx, cy, Math.abs(w/2), Math.abs(h/2), 0, 0, Math.PI * 2);
+  } else if (stroke.tool === 'triangle') {
+      targetCtx.moveTo(cx, Math.min(y1, y2)); 
+      targetCtx.lineTo(Math.max(x1, x2), Math.max(y1, y2)); 
+      targetCtx.lineTo(Math.min(x1, x2), Math.max(y1, y2)); 
+      targetCtx.closePath();
+  } else if (['pentagon', 'hexagon', 'heptagon', 'octagon'].includes(stroke.tool)) {
+      const sides = { pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8 }[stroke.tool];
+      const rx = Math.abs(w/2), ry = Math.abs(h/2);
+      for (let i = 0; i <= sides; i++) {
+          const angle = i * (2 * Math.PI / sides) - Math.PI / 2;
+          const px = cx + rx * Math.cos(angle);
+          const py = cy + ry * Math.sin(angle);
+          if (i === 0) targetCtx.moveTo(px, py); else targetCtx.lineTo(px, py);
+      }
+  } else if (stroke.tool === 'cylinder') {
+      const rx = Math.abs(w/2), ry = Math.abs(h * 0.15);
+      targetCtx.ellipse(cx, Math.min(y1, y2) + ry, rx, ry, 0, 0, Math.PI * 2);
+      targetCtx.moveTo(cx + rx, Math.min(y1, y2) + ry); targetCtx.lineTo(cx + rx, Math.max(y1, y2) - ry);
+      targetCtx.ellipse(cx, Math.max(y1, y2) - ry, rx, ry, 0, 0, Math.PI * 2);
+      targetCtx.moveTo(cx - rx, Math.max(y1, y2) - ry); targetCtx.lineTo(cx - rx, Math.min(y1, y2) + ry);
+  } else if (['cube', 'cuboid'].includes(stroke.tool)) {
+      const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+      const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+      const absW = maxX - minX, absH = maxY - minY;
+      const frontX = minX, frontY = minY + absH * 0.3;
+      const frontW = absW * 0.7, frontH = absH * 0.7;
+      const backX = minX + absW * 0.3, backY = minY;
+      const backW = absW * 0.7, backH = absH * 0.7;
+      targetCtx.rect(frontX, frontY, frontW, frontH); targetCtx.rect(backX, backY, backW, backH);
+      targetCtx.moveTo(frontX, frontY); targetCtx.lineTo(backX, backY);
+      targetCtx.moveTo(frontX + frontW, frontY); targetCtx.lineTo(backX + backW, backY);
+      targetCtx.moveTo(frontX, frontY + frontH); targetCtx.lineTo(backX, backY + backH);
+      targetCtx.moveTo(frontX + frontW, frontY + frontH); targetCtx.lineTo(backX + backW, backY + backH);
+  }
+  targetCtx.stroke();
+}
+
+function getShapeBounds(shape) {
+  if (!shape) return null;
+  if (shape.tool === 'line') {
+    return { minX: Math.min(shape.x1, shape.x2), minY: Math.min(shape.y1, shape.y2), maxX: Math.max(shape.x1, shape.x2), maxY: Math.max(shape.y1, shape.y2) };
+  }
+  if (shape.tool === 'circle') {
+    return { minX: shape.x - shape.radius, minY: shape.y - shape.radius, maxX: shape.x + shape.radius, maxY: shape.y + shape.radius };
+  }
+  if (['rect','image','video','text','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(shape.tool)) {
+    const w = shape.w || (shape.tool === 'text' ? Math.max(20, (shape.text?.length || 1) * (shape.size || 4) * 3) : 0);
+    const h = shape.h || (shape.tool === 'text' ? Math.max(20, (shape.size || 4) * 5) : 0);
+    return { minX: Math.min(shape.x, shape.x + w), minY: Math.min(shape.y, shape.y + h), maxX: Math.max(shape.x, shape.x + w), maxY: Math.max(shape.y, shape.y + h) };
+  }
+  if (shape.points?.length) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    shape.points.forEach(pt => { minX = Math.min(minX, pt.x); minY = Math.min(minY, pt.y); maxX = Math.max(maxX, pt.x); maxY = Math.max(maxY, pt.y); });
+    return { minX, minY, maxX, maxY };
+  }
+  return null;
+}
+
+function getSelectionBounds(list = selectedShapes) {
+  if (!list?.length) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  list.forEach(shape => {
+    const b = getShapeBounds(shape);
+    if (!b) return;
+    minX = Math.min(minX, b.minX); minY = Math.min(minY, b.minY);
+    maxX = Math.max(maxX, b.maxX); maxY = Math.max(maxY, b.maxY);
+  });
+  if (!Number.isFinite(minX)) return null;
+  return { minX, minY, maxX, maxY, width: Math.max(1, maxX-minX), height: Math.max(1, maxY-minY) };
+}
+
+function pointInsideSelection(x, y, padding = 10) {
+  const b = getSelectionBounds();
+  return !!b && x >= b.minX-padding && x <= b.maxX+padding && y >= b.minY-padding && y <= b.maxY+padding;
+}
+
+function getResizeHandleAtPosition(x, y) {
+  const b = getSelectionBounds();
+  if (!b) return null;
+  const handles = {
+    nw: { x:b.minX, y:b.minY }, ne:{ x:b.maxX, y:b.minY },
+    sw: { x:b.minX, y:b.maxY }, se:{ x:b.maxX, y:b.maxY }
+  };
+  for (const [corner, pt] of Object.entries(handles)) {
+    if (Math.hypot(x-pt.x, y-pt.y) <= 18) return { corner, bounds:b };
+  }
+  return null;
+}
+
+function cloneSelectionGeometry(shape) {
+  return {
+    shape,
+    x:shape.x, y:shape.y, w:shape.w, h:shape.h, radius:shape.radius,
+    x1:shape.x1, y1:shape.y1, x2:shape.x2, y2:shape.y2,
+    size:shape.size,
+    points:shape.points ? shape.points.map(p => ({...p})) : null
+  };
+}
+
+function beginSelectionResize(handleInfo, pointerX, pointerY) {
+  const b = handleInfo.bounds;
+  const opposite = {
+    nw:{x:b.maxX,y:b.maxY}, ne:{x:b.minX,y:b.maxY},
+    sw:{x:b.maxX,y:b.minY}, se:{x:b.minX,y:b.minY}
+  }[handleInfo.corner];
+  selectionResizeState = {
+    corner:handleInfo.corner, bounds:{...b}, anchor:opposite,
+    startPointer:{x:pointerX,y:pointerY}, items:selectedShapes.map(cloneSelectionGeometry)
+  };
+}
+
+function resizeSelectedGroup(pointerX, pointerY) {
+  const state = selectionResizeState;
+  if (!state) return;
+  const { bounds:b, anchor, corner } = state;
+  const startCorner = {
+    nw:{x:b.minX,y:b.minY}, ne:{x:b.maxX,y:b.minY},
+    sw:{x:b.minX,y:b.maxY}, se:{x:b.maxX,y:b.maxY}
+  }[corner];
+  const baseDx = startCorner.x-anchor.x, baseDy = startCorner.y-anchor.y;
+  const currDx = pointerX-anchor.x, currDy = pointerY-anchor.y;
+  const sx = Math.abs(baseDx) > .001 ? currDx/baseDx : 1;
+  const sy = Math.abs(baseDy) > .001 ? currDy/baseDy : 1;
+  let scale = Math.abs(sx) < Math.abs(sy) ? Math.abs(sx) : Math.abs(sy);
+  scale = Math.max(0.08, Math.min(20, scale));
+  state.items.forEach(orig => {
+    const s = orig.shape;
+    const tx = v => anchor.x + (v-anchor.x) * scale;
+    const ty = v => anchor.y + (v-anchor.y) * scale;
+    if (s.tool === 'line') {
+      s.x1=tx(orig.x1); s.y1=ty(orig.y1); s.x2=tx(orig.x2); s.y2=ty(orig.y2);
+      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
+    } else if (s.tool === 'circle') {
+      s.x=tx(orig.x); s.y=ty(orig.y); s.radius=Math.max(1, Math.abs(orig.radius||1)*scale);
+      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
+    } else if (orig.points) {
+      s.points = orig.points.map(pt => ({...pt, x:tx(pt.x), y:ty(pt.y)}));
+      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
+    } else {
+      if (orig.x != null) s.x=tx(orig.x);
+      if (orig.y != null) s.y=ty(orig.y);
+      if (orig.w != null) s.w=Math.max(1, Math.abs(orig.w)*scale);
+      if (orig.h != null) s.h=Math.max(1, Math.abs(orig.h)*scale);
+      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
+    }
+  });
+}
+
+function pointInPolygon(point, polygon) {
+  if (!polygon || polygon.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i].x, yi = polygon[i].y;
+    const xj = polygon[j].x, yj = polygon[j].y;
+    const intersect = ((yi > point.y) !== (yj > point.y)) &&
+      (point.x < (xj - xi) * (point.y - yi) / ((yj - yi) || 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function segmentsIntersect(a, b, c, d) {
+  const cross = (p,q,r) => (q.x-p.x)*(r.y-p.y) - (q.y-p.y)*(r.x-p.x);
+  const c1 = cross(a,b,c), c2 = cross(a,b,d), c3 = cross(c,d,a), c4 = cross(c,d,b);
+  if (((c1 > 0 && c2 < 0) || (c1 < 0 && c2 > 0)) && ((c3 > 0 && c4 < 0) || (c3 < 0 && c4 > 0))) return true;
+  return false;
+}
+
+function segmentTouchesPolygon(a, b, polygon) {
+  for (let i=0;i<polygon.length;i++) {
+    const c=polygon[i], d=polygon[(i+1)%polygon.length];
+    if (segmentsIntersect(a,b,c,d)) return true;
+  }
+  return false;
+}
+
+function shapeRepresentativePoints(shape) {
+  const b = getShapeBounds(shape);
+  if (!b) return [];
+  return [
+    {x:(b.minX+b.maxX)/2,y:(b.minY+b.maxY)/2},
+    {x:b.minX,y:b.minY},{x:b.maxX,y:b.minY},
+    {x:b.maxX,y:b.maxY},{x:b.minX,y:b.maxY}
+  ];
+}
+
+function eraseInsideSelectedBoundary(polygon) {
+  if (!polygon || polygon.length < 3) return;
+  const nextShapes = [];
+  const strokeTools = new Set(['pen','marker','highlighter','glitter','textpen','chinese']);
+
+  for (const shape of shapes) {
+    if (strokeTools.has(shape.tool) && Array.isArray(shape.points) && shape.points.length) {
+      const chunks = [];
+      let chunk = [];
+      for (let i=0;i<shape.points.length;i++) {
+        const pt = shape.points[i];
+        const inside = pointInPolygon(pt, polygon);
+        const crossed = i>0 && segmentTouchesPolygon(shape.points[i-1], pt, polygon);
+        if (inside || crossed) {
+          if (chunk.length >= 2) chunks.push(chunk);
+          chunk = [];
+          continue;
+        }
+        chunk.push({...pt});
+      }
+      if (chunk.length >= 2) chunks.push(chunk);
+      for (const points of chunks) nextShapes.push({...shape, points});
+      continue;
+    }
+
+    const reps = shapeRepresentativePoints(shape);
+    const remove = reps.some(pt => pointInPolygon(pt, polygon));
+    if (!remove) nextShapes.push(shape);
   }
 
-  const loader = document.createElement('div');
-  loader.id = 'export-loader';
-  loader.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999999;display:none;justify-content:center;align-items:center;color:white;font-size:24px;font-weight:bold;backdrop-filter:blur(4px);flex-direction:column;';
-  loader.innerHTML = `
-    <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1s linear infinite; margin-bottom: 16px;"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>
-    Processing... Please wait.
-    <style>@keyframes spin { 100% { transform: rotate(360deg); } }</style>
-  `;
-  document.body.appendChild(loader);
+  shapes = nextShapes;
+  selectedShapes = selectedShapes.filter(shape => shapes.includes(shape));
+}
 
-  const modalOverlay = document.createElement('div');
-  modalOverlay.id = 'page-picker-modal';
-  modalOverlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999998;display:none;justify-content:center;align-items:center;backdrop-filter:blur(4px);';
-  modalOverlay.innerHTML = `
-    <div style="background:white; border-radius:16px; width:90vw; max-width:850px; height:80vh; display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,0.3); overflow:hidden;">
-      <div style="padding:20px 24px; border-bottom:1px solid #e0e4e8; display:flex; justify-content:space-between; align-items:center; background:#ffffff;">
-        <h2 style="margin:0; font-size:22px; color:#1e293b; font-weight:700;">Select Pages to Export</h2>
+function getShapeAtPosition(x, y) {
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    const s = shapes[i];
+    const b = getShapeBounds(s);
+    if (!b) continue;
+    const padding = ['pen','marker','highlighter','glitter','textpen','chinese','line'].includes(s.tool) ? 15 : 0;
+    if (x >= b.minX-padding && x <= b.maxX+padding && y >= b.minY-padding && y <= b.maxY+padding) return [s];
+  }
+  return [];
+}
+
+function deleteSelectedShapes() {
+  if (!selectedShapes.length) return false;
+  const selected = new Set(selectedShapes);
+  shapes = shapes.filter(s => !selected.has(s));
+  selectedShapes = [];
+  lassoBox = null;
+  isDragging = false;
+  isResizing = false;
+  resizeShape = null;
+  selectionResizeState = null;
+  selectionMenu.style.display = 'none';
+  saveState();
+  redrawBoard();
+  return true;
+}
+
+function redrawBoard() {
+  bgCtx.save();
+  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+  drawBackground(bgCtx, bgCanvas.width, bgCanvas.height);
+  bgCtx.restore();
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+
+  shapes.forEach(stroke => {
+    if (['image', 'text', 'line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+      bgCtx.save();
+      if (stroke.tool === 'image' && stroke.imgObj) {
+        bgCtx.drawImage(stroke.imgObj, stroke.x, stroke.y, stroke.w, stroke.h);
+      } else if (stroke.tool === 'text') {
+        bgCtx.font = `${Math.max(14, stroke.size * 5)}px sans-serif`;
+        bgCtx.fillStyle = stroke.color || '#172033';
+        bgCtx.fillText(stroke.text, stroke.x, stroke.y + stroke.size * 4);
+      } else {
+        bgCtx.globalCompositeOperation = 'source-over';
+        bgCtx.lineCap = 'round';
+        bgCtx.lineJoin = 'round';
+        bgCtx.strokeStyle = stroke.color;
+        bgCtx.lineWidth = stroke.size;
+        drawShapePath(bgCtx, stroke);
+      }
+      bgCtx.restore();
+    } 
+    else if (['pen', 'marker', 'highlighter', 'eraser', 'glitter', 'textpen', 'chinese'].includes(stroke.tool)) {
+      ctx.save();
+      if (stroke.tool === 'chinese') {
+        drawCalligraphicStroke(ctx, stroke.points, stroke.size, stroke.color);
+      } else {
+        if (stroke.tool === 'highlighter') {
+          ctx.globalAlpha = 0.35;
+          ctx.globalCompositeOperation = 'source-over'; 
+          ctx.lineWidth = stroke.size;
+        } else {
+          ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+          const eraserSize = stroke.isPalm ? (PALM_ERASER_RADIUS * 2) : stroke.size;
+          ctx.lineWidth = stroke.tool === 'eraser' ? eraserSize : stroke.size;
+        }
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = stroke.color;
+        
+        ctx.beginPath();
+        const pts = stroke.points;
+        if (pts && pts.length > 0) {
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const mid = { x: (pts[i].x + pts[i+1].x) / 2, y: (pts[i].y + pts[i+1].y) / 2 };
+            ctx.quadraticCurveTo(pts[i].x, pts[i].y, mid.x, mid.y);
+          }
+          ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        }
+        if (stroke.tool === 'glitter') {
+            ctx.lineWidth = stroke.size; ctx.stroke();
+            ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
+            ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
+        } else if (stroke.tool === 'marker') {
+            drawRainbowStroke(ctx, stroke.points, stroke.size);
+        } else {
+            ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  });
+
+  // --- FINAL SINGLE UNIFIED BOUNDING BOX FOR MULTIPLE SELECTED SHAPES ---
+  if (selectedShapes.length > 0) {
+    ctx.save();
+    ctx.strokeStyle = '#5d35ff'; 
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+    selectedShapes.forEach(stroke => {
+      let sx1, sy1, sx2, sy2;
+      if (stroke.tool === 'line') {
+        sx1 = Math.min(stroke.x1, stroke.x2); sx2 = Math.max(stroke.x1, stroke.x2);
+        sy1 = Math.min(stroke.y1, stroke.y2); sy2 = Math.max(stroke.y1, stroke.y2);
+      } else if (stroke.tool === 'circle') {
+        sx1 = stroke.x - stroke.radius; sx2 = stroke.x + stroke.radius;
+        sy1 = stroke.y - stroke.radius; sy2 = stroke.y + stroke.radius;
+      } else if (['rect', 'image', 'text', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+        sx1 = stroke.x; sx2 = stroke.x + (stroke.w || 100);
+        sy1 = stroke.y; sy2 = stroke.y + (stroke.h || 40);
+      } else if (stroke.points && stroke.points.length > 0) {
+        sx1 = Infinity; sy1 = Infinity; sx2 = -Infinity; sy2 = -Infinity;
+        stroke.points.forEach(p => {
+          sx1 = Math.min(sx1, p.x); sy1 = Math.min(sy1, p.y);
+          sx2 = Math.max(sx2, p.x); sy2 = Math.max(sy2, p.y);
+        });
+      }
+      if (sx1 !== undefined) {
+        minX = Math.min(minX, sx1);
+        minY = Math.min(minY, sy1);
+        maxX = Math.max(maxX, sx2);
+        maxY = Math.max(maxY, sy2);
+      }
+    });
+
+    if (minX !== Infinity) {
+      // One box encompasses all selected items, with four proportional resize handles.
+      ctx.strokeRect(minX - 8, minY - 8, (maxX - minX) + 16, (maxY - minY) + 16);
+      ctx.setLineDash([]);
+      const handleSize = 12;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#5d35ff';
+      [[minX,minY],[maxX,minY],[minX,maxY],[maxX,maxY]].forEach(([hx,hy]) => {
+        ctx.fillRect(hx-handleSize/2, hy-handleSize/2, handleSize, handleSize);
+        ctx.strokeRect(hx-handleSize/2, hy-handleSize/2, handleSize, handleSize);
+      });
+    }
+    ctx.restore();
+  }
+
+  if (selectedEraserLasso?.points?.length) {
+    // Selected Eraser preview: smooth freehand dotted path. Do NOT draw a
+    // diagonal line back to the starting point while the user is still drawing.
+    const pts = selectedEraserLasso.points;
+    ctx.save();
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 7]);
+    ctx.lineDashOffset = -2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(239,68,68,.18)';
+    ctx.shadowBlur = 3;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    if (pts.length === 2) {
+      ctx.lineTo(pts[1].x, pts[1].y);
+    } else {
+      for (let i = 1; i < pts.length - 1; i++) {
+        const midX = (pts[i].x + pts[i + 1].x) / 2;
+        const midY = (pts[i].y + pts[i + 1].y) / 2;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+      }
+      if (pts.length > 2) {
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x, last.y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+

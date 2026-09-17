@@ -1,513 +1,512 @@
-
-    if (tapCounts[toolName] === 1) {
-        closePopovers();
-        document.querySelectorAll('.tool[data-tool]:not(.horizontal-popover .tool)').forEach(btn => btn.classList.remove('active'));
-        targetBtn.classList.add('active');
-        currentTool = toolName;
-        currentColor = toolColors[currentTool] || '#000000';
-        currentSize = toolSizes[currentTool] || 4;
-        if (mainColorPicker) mainColorPicker.value = currentColor;
-        updateSizePreview();
-    } else if (tapCounts[toolName] === 2) {
-        closePopovers();
-        if (sizePicker && sizePopover) {
-            sizePicker.max = toolMaxSizes[currentTool] || 50;
-            sizePicker.value = toolSizes[currentTool];
-            if (sizeValueDisplay) sizeValueDisplay.textContent = `${toolSizes[currentTool]}px`;
-            updateSizePreview();
-            positionPopover(sizePopover, targetBtn);
-        }
-    } else if (tapCounts[toolName] >= 3) {
-        closePopovers();
-        if (toolName !== 'eraser' && toolName !== 'select' && colorPopover) {
-            positionPopover(colorPopover, targetBtn);
-        }
-        tapCounts[toolName] = 0;
-    }
-    tapTimers[toolName] = setTimeout(() => { tapCounts[toolName] = 0; }, 400);
-  });
+  compass.x = window.innerWidth / 2;
+  compass.y = window.innerHeight / 2;
+  if (compCanvas) {
+    compCanvas.style.display = 'block';
+    resizeCompass();
+    if (typeof renderCompass === 'function') renderCompass();
+  }
 });
 
-document.getElementById('selBtnDelete').addEventListener('click', () => {
-  deleteSelectedShapes();
+document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  if (protContainer) {
+    protContainer.style.display = 'block';
+    protPosX = window.innerWidth / 2;
+    protPosY = window.innerHeight / 2;
+    protRot = 0;
+    protWidth = Math.min(550, window.innerWidth * 0.8);
+    updateProt();
+    if (typeof updateArms === 'function') updateArms();
+  }
 });
 
-const btnMainExport = document.getElementById('btnMainExport');
-const exportDropdownMenu = document.getElementById('exportDropdownMenu');
+document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  rulerVisible = true;
+  if (rW2) {
+    rSt.cm = 15;
+    rSt.angle = 0;
+    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
+    rSt.y = Math.round((window.innerHeight - RH) / 2);
+    rW2.style.display = 'block';
+    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
+    rTransform();
+  }
+});
 
-if (btnMainExport && exportDropdownMenu) {
-  btnMainExport.addEventListener('click', (e) => {
+// =========================================================
+// GEOMETRY TOOLS MENU
+// =========================================================
+const btnGeometryTools = document.getElementById('btnGeometryTools');
+const geometryToolsDropdownMenu = document.getElementById('geometryToolsDropdownMenu');
+
+btnGeometryTools?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  geometryToolsDropdownMenu?.classList.toggle('hidden');
+
+  // Keep the More menu independent from the new Geometry Tools menu.
+  document.getElementById('moreDropdownMenu')?.classList.add('hidden');
+  document.getElementById('exportDropdownMenu')?.classList.add('hidden');
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.geometry-tools-container')) {
+    geometryToolsDropdownMenu?.classList.add('hidden');
+  }
+});
+
+// =========================================================
+// GEOMETRY TOOLS DROPDOWN ACTIVATORS
+// =========================================================
+document.getElementById('btnGeoCompass')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  isCompassVisible = true;
+  compass.x = window.innerWidth / 2;
+  compass.y = window.innerHeight / 2;
+  if (compCanvas) {
+    compCanvas.style.display = 'block';
+    compCanvas.style.pointerEvents = 'auto';
+    resizeCompass();
+    renderCompass();
+  }
+});
+
+document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  if (protContainer) {
+    protContainer.style.display = 'block';
+    protPosX = window.innerWidth / 2;
+    protPosY = window.innerHeight / 2;
+    protRot = 0;
+    protWidth = Math.min(550, window.innerWidth * 0.8);
+    updateProt();
+    updateArms();
+  }
+});
+
+document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  rulerVisible = true;
+  if (rW2) {
+    rSt.cm = 15;
+    rSt.angle = 0;
+    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
+    rSt.y = Math.round((window.innerHeight - RH) / 2);
+    rW2.style.display = 'block';
+    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
+    rTransform();
+  }
+});
+
+/* ===== OPENX SCREENSHOT-STYLE STYLUS PANEL ===== */
+(() => {
+  const modal = document.getElementById('openxStylusModal');
+  const opener = document.getElementById('btnStylusGroup');
+  const closeBtn = document.getElementById('openxStylusClose');
+  const title = document.getElementById('openxStylusTitle');
+  const size = document.getElementById('openxStylusSize');
+  const preview = document.getElementById('openxStylusColorPreview');
+  const tray = document.getElementById('openxStylusTray');
+  const colorsBox = document.getElementById('openxStylusColors');
+  if (!modal || !opener || !size || !preview || !tray || !colorsBox) return;
+
+// --- 1 & 2: INJECT CSS TO REDUCE HEIGHT & MOVE TO BOTTOM ---
+  if (!document.getElementById('stylus-panel-override')) {
+    const style = document.createElement('style');
+    style.id = 'stylus-panel-override';
+    style.innerHTML = `
+    #openxStylusModal {
+        top: auto !important;
+        bottom: 85px !important; 
+        left: 50% !important; 
+        transform: translateX(-50%) scale(0.70) !important; 
+        transform-origin: bottom center !important;
+      }
+      #openxStylusColors {
+        display: block !important; /* Grid ko hata kar block banayega */
+      }
+      .custom-spectrum-picker {
+        width: 100%;
+        height: 100%;
+        min-height: 220px; /* <--- Pura space lene ke liye nayi height */
+        border-radius: 8px;
+        cursor: crosshair;
+        box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        border: 2px solid #475569;
+        touch-action: none;
+        display: block;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+ // Puraane 12 colours hatao
+  colorsBox.innerHTML = ''; 
+  
+  // --- 3: CREATE CIRCULAR/GRADIENT COLOR MIX PALETTE ---
+  const spectrumCanvas = document.createElement('canvas');
+  spectrumCanvas.className = 'custom-spectrum-picker';
+  spectrumCanvas.width = 140;
+  spectrumCanvas.height = 220; // <--- YAHAN 95 SE 220 KAREIN
+  const sCtx = spectrumCanvas.getContext('2d');
+  
+  // Horizontal Hue Gradient (Rainbow Spectrum)
+  const gradH = sCtx.createLinearGradient(0, 0, spectrumCanvas.width, 0);
+  gradH.addColorStop(0, '#ff0000');
+  gradH.addColorStop(0.17, '#ffff00');
+  gradH.addColorStop(0.33, '#00ff00');
+  gradH.addColorStop(0.5, '#00ffff');
+  gradH.addColorStop(0.67, '#0000ff');
+  gradH.addColorStop(0.83, '#ff00ff');
+  gradH.addColorStop(1, '#ff0000');
+  sCtx.fillStyle = gradH;
+  sCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
+
+  // Vertical White to Black Gradient (Lightness/Brightness mix)
+  const gradV = sCtx.createLinearGradient(0, 0, 0, spectrumCanvas.height);
+  gradV.addColorStop(0, 'rgba(255,255,255,1)');
+  gradV.addColorStop(0.5, 'rgba(255,255,255,0)');
+  gradV.addColorStop(0.5, 'rgba(0,0,0,0)');
+  gradV.addColorStop(1, 'rgba(0,0,0,1)');
+  sCtx.fillStyle = gradV;
+  sCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
+
+  colorsBox.appendChild(spectrumCanvas);
+
+  // Logic to Pick Color from the Spectrum Canvas
+  let isPicking = false;
+  const pickColor = (e) => {
+    const rect = spectrumCanvas.getBoundingClientRect();
+    // Scale adjustment due to CSS transform scale(0.70)
+    const scaleY = spectrumCanvas.height / rect.height;
+    const scaleX = spectrumCanvas.width / rect.width;
+    
+    let x = (e.clientX - rect.left) * scaleX;
+    let y = (e.clientY - rect.top) * scaleY;
+    
+    x = Math.max(0, Math.min(x, spectrumCanvas.width - 1));
+    y = Math.max(0, Math.min(y, spectrumCanvas.height - 1));
+
+    const pixel = sCtx.getImageData(x, y, 1, 1).data;
+    const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+    
+    currentColor = hex; 
+    toolColors[currentTool] = hex; 
+    if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = hex; 
+    if (typeof updateSizePreview === 'function') updateSizePreview(); 
+    refresh();
+  };
+
+  spectrumCanvas.addEventListener('pointerdown', (e) => {
+    isPicking = true;
+    pickColor(e);
+    try { spectrumCanvas.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  spectrumCanvas.addEventListener('pointermove', (e) => {
+    if (isPicking) pickColor(e);
+  });
+  spectrumCanvas.addEventListener('pointerup', (e) => {
+    isPicking = false;
+    try { spectrumCanvas.releasePointerCapture(e.pointerId); } catch(err){}
+  });
+
+  // Native picker fallback (hidden but functional for preview click)
+  const picker = document.createElement('input');
+  picker.type = 'color'; 
+  picker.value = toolColors[currentTool] || '#000000'; 
+  picker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none';
+  colorsBox.appendChild(picker);
+
+  const refresh = () => {
+    const c = toolColors[currentTool] || '#000000';
+    preview.style.background = c; picker.value = c;
+    size.max = toolMaxSizes[currentTool] || 100; size.value = toolSizes[currentTool] || 3;
+    title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
+  };
+  
+  const open = () => { closePopovers(); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false'); refresh(); };
+  const close = () => { modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); };
+
+  // Capture phase prevents the old horizontal stylus popover from opening.
+  opener.addEventListener('pointerdown', e => { e.preventDefault(); e.stopImmediatePropagation(); open(); }, true);
+  opener.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  closeBtn?.addEventListener('click', close);
+  modal.addEventListener('pointerdown', e => { if (e.target === modal) close(); });
+  
+  tray.addEventListener('click', e => {
+    const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
+    currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
+    tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
+    refresh();
+  });
+
+  // Jaise hi canvas par first touch hoga, panel band ho jayega
+  document.getElementById('board').addEventListener('pointerdown', () => {
+    if (!modal.classList.contains('hidden')) {
+      close();
+    }
+  });
+  
+  size.addEventListener('input', () => { setToolSize(currentTool, Number(size.value)); currentSize = Number(size.value); updateSizePreview(); });
+  
+  preview.addEventListener('click', () => picker.click());
+  picker.addEventListener('input', () => { currentColor = picker.value; toolColors[currentTool] = currentColor; if (mainColorPicker) mainColorPicker.value = currentColor; updateSizePreview(); refresh(); });
+})();
+
+
+// ===== OPENX MORE MENU: RESTORED FUNCTIONALITY =====
+(() => {
+  const byId = id => document.getElementById(id);
+  const hideMore = () => byId('moreDropdownMenu')?.classList.add('hidden');
+  const showUtility = (title, body) => {
+    const modal = byId('openxUtilityModal');
+    const content = byId('openxUtilityContent');
+    if (!modal || !content) return;
+    content.innerHTML = `<h2 style="margin:0 0 16px">${title}</h2>${body}`;
+    modal.classList.remove('hidden');
+  };
+
+  byId('moreSticky')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('sticky'); hideMore(); });
+  byId('moreImage')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('image'); hideMore(); });
+
+  document.querySelectorAll('.openx-submenu-btn').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
-    exportDropdownMenu.classList.toggle('hidden');
-    document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-    closePopovers();
-  });
-}
+    const target = byId(btn.dataset.target); if (!target) return;
+    document.querySelectorAll('.openx-more-subpanel').forEach(x => { if (x !== target) x.classList.add('hidden'); });
+    target.classList.toggle('hidden');
+  }));
 
-const imageInput = document.getElementById('imageInput');
-if (imageInput) {
-  imageInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxWidth = 300;
-        const scale = maxWidth / img.width;
-        shapes.push({
-          tool: 'image',
-          imgObj: img,
-          imgSrc: event.target.result,
-          x: window.innerWidth / 2 - maxWidth / 2,
-          y: window.innerHeight / 2 - (img.height * scale) / 2,
-          w: maxWidth,
-          h: img.height * scale
-        });
-        saveState();
-        redrawBoard();
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-    document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-  });
-}
-
-// --- DYNAMIC CALLIGRAPHIC CHINESE PEN RENDERER ---
-function drawCalligraphicStroke(targetCtx, points, baseSize, color) {
-  if (!points || points.length === 0) return;
-  targetCtx.save();
-  targetCtx.strokeStyle = color;
-  targetCtx.lineCap = 'round';
-  targetCtx.lineJoin = 'round';
-
-  if (points.length === 1) {
-    targetCtx.beginPath();
-    targetCtx.arc(points[0].x, points[0].y, baseSize / 2, 0, Math.PI * 2);
-    targetCtx.fillStyle = color;
-    targetCtx.fill();
-    targetCtx.restore();
-    return;
-  }
-
-  let lastWidth = baseSize;
-
-  for (let i = 0; i < points.length - 1; i++) {
-    const p1 = points[i];
-    const p2 = points[i + 1];
-
-    // Teri math: Calculate distance
-    const distance = Math.sqrt((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2);
-    
-    // Saved points mein time nahi hota, isliye standard 16ms (60fps) assume kiya hai taaki speed sahi nikle
-    const time = 16; 
-    const speed = distance / time;
-
-    // Tera exact logic aur formula (baseSize ke according scale kiya hua taaki size slider chale)
-    let targetWidth = 30 / (speed + 1.5) + 2;
-    let currentWidth = lastWidth * 0.6 + targetWidth * 0.4;
-
-    if (currentWidth > 40) currentWidth = 40;
-    if (currentWidth < 2) currentWidth = 2;
-
-    // Size slider ke hisab se width adjust ki hai
-    let finalWidth = currentWidth * (baseSize / 10);
-
-    targetCtx.lineWidth = finalWidth;
-    targetCtx.beginPath();
-    targetCtx.moveTo(p1.x, p1.y);
-    targetCtx.lineTo(p2.x, p2.y);
-    targetCtx.stroke();
-
-    lastWidth = currentWidth;
-  }
-  targetCtx.restore();
-}
-
-function drawRainbowStroke(targetCtx, pts, size) {
-  if (!pts || !pts.length) return;
-  targetCtx.save();
-  targetCtx.globalCompositeOperation = 'source-over';
-  targetCtx.lineCap = 'round';
-  targetCtx.lineJoin = 'round';
-  targetCtx.lineWidth = size;
-
-  if (pts.length === 1) {
-    targetCtx.fillStyle = '#ff3b30';
-    targetCtx.beginPath();
-    targetCtx.arc(pts[0].x, pts[0].y, size / 2, 0, Math.PI * 2);
-    targetCtx.fill();
-    targetCtx.restore();
-    return;
-  }
-
-  // A single anti-aliased, smoothed path prevents the segmented/brush-like look.
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const p of pts) {
-    minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-    maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
-  }
-  const dx = maxX - minX, dy = maxY - minY;
-  const grad = targetCtx.createLinearGradient(minX, minY, maxX || minX + 1, (Math.abs(dx) + Math.abs(dy) < 1) ? minY + 1 : maxY);
-  const stops = [
-    [0.00, '#ff3b30'], [0.16, '#ff9500'], [0.32, '#ffcc00'],
-    [0.48, '#34c759'], [0.64, '#00c7be'], [0.80, '#007aff'], [1.00, '#af52de']
-  ];
-  stops.forEach(([stop, color]) => grad.addColorStop(stop, color));
-  targetCtx.strokeStyle = grad;
-
-  targetCtx.beginPath();
-  targetCtx.moveTo(pts[0].x, pts[0].y);
-  if (pts.length === 2) {
-    targetCtx.lineTo(pts[1].x, pts[1].y);
-  } else {
-    for (let i = 1; i < pts.length - 1; i++) {
-      const p = pts[i], n = pts[i + 1];
-      targetCtx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
-    }
-    const last = pts[pts.length - 1];
-    targetCtx.lineTo(last.x, last.y);
-  }
-  targetCtx.stroke();
-  targetCtx.restore();
-}
-function renderShapesToCanvas(targetCtx, pageShapes, scaleMultiplier, width, height) {
-  targetCtx.save();
-  drawBackground(targetCtx, width, height);
-  targetCtx.scale(scaleMultiplier, scaleMultiplier);
-  
-  pageShapes.forEach(stroke => {
-    if (['image', 'text', 'line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
-      targetCtx.save();
-      if (stroke.tool === 'image' && stroke.imgObj) {
-        targetCtx.drawImage(stroke.imgObj, stroke.x, stroke.y, stroke.w, stroke.h);
-      } else if (stroke.tool === 'text') {
-        targetCtx.font = `${Math.max(14, stroke.size * 5)}px sans-serif`;
-        targetCtx.fillStyle = stroke.color || '#172033';
-        targetCtx.fillText(stroke.text, stroke.x, stroke.y + stroke.size * 4);
-      } else {
-        targetCtx.globalCompositeOperation = 'source-over';
-        targetCtx.lineCap = 'round';
-        targetCtx.lineJoin = 'round';
-        targetCtx.strokeStyle = stroke.color;
-        targetCtx.lineWidth = stroke.size;
-        drawShapePath(targetCtx, stroke);
-      }
-      targetCtx.restore();
-    }
-  });
-  targetCtx.restore();
-
-  const inkCanvas = document.createElement('canvas');
-  inkCanvas.width = width;
-  inkCanvas.height = height;
-  const inkCtx = inkCanvas.getContext('2d');
-  inkCtx.scale(scaleMultiplier, scaleMultiplier);
-
-  pageShapes.forEach(stroke => {
-    if (['pen', 'marker', 'highlighter', 'eraser', 'glitter', 'textpen', 'chinese'].includes(stroke.tool)) {
-      inkCtx.save();
-      if (stroke.tool === 'chinese') {
-        drawCalligraphicStroke(inkCtx, stroke.points, stroke.size, stroke.color);
-      } else {
-        if (stroke.tool === 'highlighter') {
-          inkCtx.globalAlpha = 0.35;
-          inkCtx.globalCompositeOperation = 'source-over'; 
-          inkCtx.lineWidth = stroke.size;
-        } else {
-          inkCtx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-          const eraserSize = stroke.isPalm ? (PALM_ERASER_RADIUS * 2) : stroke.size;
-          inkCtx.lineWidth = stroke.tool === 'eraser' ? eraserSize : stroke.size;
-        }
-        inkCtx.lineCap = 'round';
-        inkCtx.lineJoin = 'round';
-        inkCtx.strokeStyle = stroke.color;
-        
-        inkCtx.beginPath();
-        const pts = stroke.points;
-        if (pts && pts.length > 0) {
-          inkCtx.moveTo(pts[0].x, pts[0].y);
-          for (let i = 1; i < pts.length - 1; i++) {
-            const mid = { x: (pts[i].x + pts[i+1].x) / 2, y: (pts[i].y + pts[i+1].y) / 2 };
-            inkCtx.quadraticCurveTo(pts[i].x, pts[i].y, mid.x, mid.y);
-          }
-          inkCtx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
-        }
-        if (stroke.tool === 'glitter') {
-            ctx.lineWidth = stroke.size; ctx.stroke();
-            ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
-            ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
-        } else if (stroke.tool === 'marker') {
-            drawRainbowStroke(inkCtx, stroke.points, stroke.size);
-        } else {
-            ctx.stroke();
-        }
-      }
-      inkCtx.restore();
-    }
+  document.querySelectorAll('[data-layout]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    currentBgPattern = btn.dataset.layout;
+    localStorage.setItem('smartboard_bgPattern', currentBgPattern);
+    redrawBoard(); hideMore();
+    byId('themeLayoutSub')?.classList.add('hidden');
+  }));
+  document.querySelectorAll('[data-bg]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    currentBgColor = btn.dataset.bg; localStorage.setItem('smartboard_bgColor', currentBgColor);
+    updateTheme(currentBgColor); redrawBoard(); hideMore(); byId('themeColorSub')?.classList.add('hidden');
+  }));
+  byId('moreCustomBg')?.addEventListener('input', e => {
+    currentBgColor = e.target.value; localStorage.setItem('smartboard_bgColor', currentBgColor); updateTheme(currentBgColor); redrawBoard();
   });
 
-  targetCtx.save();
-  targetCtx.setTransform(1, 0, 0, 1, 0, 0);
-  targetCtx.drawImage(inkCanvas, 0, 0);
-  targetCtx.restore();
-}
-
-function generatePageImage(pageShapes, scaleForThumb = 0.15, quality = 0.75) {
-  const cssW = window.innerWidth;
-  const cssH = window.innerHeight;
-  const physicalW = cssW * scaleForThumb;
-  const physicalH = cssH * scaleForThumb;
-  
-  const tempCanvas = document.createElement('canvas');
-  tempCanvas.width = physicalW;
-  tempCanvas.height = physicalH;
-  const tCtx = tempCanvas.getContext('2d');
-  
-  renderShapesToCanvas(tCtx, pageShapes, scaleForThumb, physicalW, physicalH);
-  return tempCanvas.toDataURL('image/jpeg', quality);
-}
-
-let pendingExportCallback = null;
-
-function openPagePicker(callback) {
-  syncCurrentPage();
-  pendingExportCallback = callback;
-  
-  const modal = document.getElementById('page-picker-modal');
-  const grid = document.getElementById('pageGrid');
-  grid.innerHTML = '';
-  
-  pagesData.forEach((page, index) => {
-    const thumbUrl = generatePageImage(page.shapes, 0.15, 0.5); 
-    
-    const card = document.createElement('div');
-    card.className = 'page-card selected'; 
-    card.dataset.index = index;
-    card.style.cssText = 'border:3px solid #5d35ff; border-radius:12px; background:white; cursor:pointer; overflow:hidden; position:relative; box-shadow:0 4px 12px rgba(0,0,0,0.08); transition:transform 0.1s;';
-    
-    card.innerHTML = `
-      <div style="padding:10px 14px; background:#f0f4f8; border-bottom:1px solid #e0e4e8; font-size:14px; font-weight:700; color:#334155; display:flex; justify-content:space-between; align-items:center;">
-        <span>Page ${index + 1}</span>
-        <div class="check-icon" style="height:20px; width:20px; background:#5d35ff; color:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px;">✓</div>
-      </div>
-      <div style="height:140px; width:100%; display:flex; justify-content:center; align-items:center; background:#e2e8f0; position:relative;">
-        <img src="${thumbUrl}" style="max-width:100%; max-height:100%; object-fit:contain; pointer-events:none;" />
-      </div>
-    `;
-    
-    card.addEventListener('click', () => {
-      card.classList.toggle('selected');
-      if (card.classList.contains('selected')) {
-        card.style.borderColor = '#5d35ff';
-        card.querySelector('.check-icon').style.background = '#5d35ff';
-        card.querySelector('.check-icon').style.color = 'white';
-      } else {
-        card.style.borderColor = 'transparent';
-        card.querySelector('.check-icon').style.background = '#cbd5e1';
-        card.querySelector('.check-icon').style.color = 'transparent';
-      }
-    });
-    grid.appendChild(card);
+  const roughToggle = byId('roughBoardToggle');
+  roughToggle?.addEventListener('click', e => {
+    e.stopPropagation();
+    const enabled = roughToggle.dataset.enabled !== 'false';
+    const next = !enabled; roughToggle.dataset.enabled = String(next); roughToggle.classList.toggle('active', next);
+    ['roughPageStrip','roughPageRing','roughPagePanel'].forEach(id => { const el=byId(id); if(el) el.style.display = next ? '' : 'none'; });
+    if (!next && typeof setRoughPanelHeight === 'function') setRoughPanelHeight(28, true);
+    hideMore();
   });
-  
-  document.getElementById('selectAllBtn').onclick = () => {
-    const cards = grid.querySelectorAll('.page-card');
-    const allSelected = Array.from(cards).every(c => c.classList.contains('selected'));
-    
-    cards.forEach(card => {
-       if (allSelected) {
-         card.classList.remove('selected');
-         card.style.borderColor = 'transparent';
-         card.querySelector('.check-icon').style.background = '#cbd5e1';
-         card.querySelector('.check-icon').style.color = 'transparent';
-       } else {
-         card.classList.add('selected');
-         card.style.borderColor = '#5d35ff';
-         card.querySelector('.check-icon').style.background = '#5d35ff';
-         card.querySelector('.check-icon').style.color = 'white';
-       }
-    });
+
+  const calcBody = scientific => `
+    <div class="openx-calc">${scientific?'<div class="openx-calc-row"><button>sin</button><button>cos</button><button>tan</button><button>√</button></div>':''}
+    <input id="openxCalcDisplay" readonly value="0" style="width:100%;box-sizing:border-box;padding:14px;font-size:24px;text-align:right;margin-bottom:10px">
+    <div class="openx-calc-grid">${['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=', '+'].map(x=>`<button data-calc="${x}">${x}</button>`).join('')}</div></div>`;
+  const utilityMap = {
+    planets: ['Planets', '<p>Explore the Solar System.</p><div style="font-size:42px;letter-spacing:10px">☿ ♀ 🌍 ♂ ♃ ♄ ♅ ♆</div>'],
+    calculator: ['Calculator', calcBody(false)], scientific: ['Scientific Calculator', calcBody(true)],
+    mindmap: ['Mind Map Generator', '<div contenteditable="true" style="min-height:400px; width:100%; border:2px dashed #5d35ff; border-radius:14px; padding:20px; outline:none; font-family:sans-serif; font-size:16px; background:rgba(255,255,255,0.05); color:var(--tb-text);"><h3>Main Topic</h3><ul><li>Subtopic 1</li><li>Subtopic 2</li></ul><br><i>(Type here to map out your ideas...)</i></div>'],
+    timer: ['Timer', '<div style="text-align:center"><div id="openxTimerDisplay" style="font-size:64px;font-weight:700">05:00</div><button id="openxTimerStart">Start</button> <button id="openxTimerReset">Reset</button></div>']
   };
-
-  modal.style.display = 'flex';
-}
-
-function closePagePicker() {
-  document.getElementById('page-picker-modal').style.display = 'none';
-  pendingExportCallback = null;
-}
-
-function downloadFile(filename, content) {
-  const blob = new Blob([content], { type: 'application/octet-stream' });
-  const link = document.createElement('a');
-  link.download = filename;
-  link.href = URL.createObjectURL(blob);
-  link.click();
-}
-
-document.getElementById('btnSaveCurrent')?.addEventListener('click', () => {
-  let fileName = prompt("Enter a file name for this page:", `smartboard-page-${currentPageIndex + 1}`);
-  if (!fileName) return; 
-  if (!fileName.endsWith('.oxsb')) fileName += '.oxsb';
-
-  syncCurrentPage();
-  const singlePageData = {
-    version: "1.1",
-    pages: [{
-      shapes: pagesData[currentPageIndex].shapes.map(s => {
-        if (s.tool === 'image') return { ...s, imgObj: null };
-    if (s.tool === 'video') return { ...s, videoObj: null };
-        return s;
-      })
-    }]
-  };
-  downloadFile(fileName, JSON.stringify(singlePageData));
-});
-
-document.getElementById('btnSaveAll')?.addEventListener('click', () => {
-  openPagePicker((exportIndices) => {
-    let fileName = prompt("Enter a file name for this project:", "smartboard-document");
-    if (!fileName) return; 
-    if (!fileName.endsWith('.oxsb')) fileName += '.oxsb';
-
-    const exportPages = exportIndices.map(idx => ({
-      shapes: pagesData[idx].shapes.map(s => {
-        if (s.tool === 'image') return { ...s, imgObj: null };
-    if (s.tool === 'video') return { ...s, videoObj: null };
-        return s;
-      })
-    }));
-
-    downloadFile(fileName, JSON.stringify({ version: "1.1", pages: exportPages }));
+  document.querySelectorAll('[data-openx-modal]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation(); const key=btn.dataset.openxModal;
+    if (key === 'periodic') { hideMore(); return; } // periodic listener in index.html opens its own modal
+    const item=utilityMap[key]; if(item){ showUtility(item[0], item[1]); hideMore(); }
+  }));
+  byId('openxUtilityModal')?.addEventListener('click', e => {
+    if (e.target.classList.contains('openx-utility-close') || e.target === e.currentTarget) e.currentTarget.classList.add('hidden');
+    const b=e.target.closest('[data-calc]'); if(b){ const d=byId('openxCalcDisplay'); if(!d)return; const v=b.dataset.calc; if(v==='='){try{d.value=Function('return ('+d.value+')')()}catch(_){d.value='Error'}}else d.value=d.value==='0'?v:d.value+v; }
+    if(e.target.id==='openxTimerStart'){ let sec=300, running=true; const d=byId('openxTimerDisplay'); const id=setInterval(()=>{if(!running){clearInterval(id);return} sec--; d.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; if(sec<=0){running=false;clearInterval(id)}},1000); }
+    if(e.target.id==='openxTimerReset'){ const d=byId('openxTimerDisplay'); if(d)d.textContent='05:00'; }
   });
-});
+})();
 
-const btnOpenDoc = document.getElementById('btnOpenDoc');
-const projectInput = document.getElementById('projectInput');
-if (btnOpenDoc && projectInput) {
-  btnOpenDoc.addEventListener('click', () => projectInput.click());
-  projectInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+// ===== OPENX FINAL MORE UTILITIES: SPORTS + WORKING CALCULATORS + TIMER =====
+(() => {
+  const byId=id=>document.getElementById(id);
+  const hideMore=()=>byId('moreDropdownMenu')?.classList.add('hidden');
+  // Rename supplied sports options
+  const labels={football:'Football Ground',cricket:'Badminton Court',kabaddi:'Kabaddi Ground',basketball:'Volleyball Court'};
+  document.querySelectorAll('[data-layout]').forEach(b=>{if(labels[b.dataset.layout]) b.textContent=labels[b.dataset.layout];});
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const data = JSON.parse(event.target.result);
-        if (data.pages && Array.isArray(data.pages)) {
-          pagesData = data.pages.map(p => ({
-            // app.js mein projectInput.addEventListener ke andar ye change karein:
-shapes: p.shapes.map(s => {
-  if (s.tool === 'image' && s.imgSrc) {
-    const img = new Image();
-    // YEH LINE MISSING THI: Image load hone ke baad board ko wapas draw karna zaroori hai
-    img.onload = () => redrawBoard(); 
-    img.src = s.imgSrc;
-    return { ...s, imgObj: img };
+  function openUtility(title, body){
+    const modal=byId('openxUtilityModal'), content=byId('openxUtilityContent');
+    if(!modal||!content)return; content.innerHTML=`<div class="openx-final-head"><h2>${title}</h2><button class="openx-utility-close">×</button></div>${body}`; modal.classList.remove('hidden'); hideMore();
   }
-  return s;
-}),
-            undoStack: [], redoStack: []
-          }));
-          loadPage(0);
-        }
-      } catch (err) { alert("Invalid board document file."); }
-    };
-    reader.readAsText(file);
-  });
-}
+  function sportSvg(kind){
+    const common='stroke="white" stroke-width="3" fill="none"';
+    let marks='';
+    if(kind==='football') marks=`<rect x="8%" y="8%" width="84%" height="84%" rx="2" ${common}/><line x1="50%" y1="8%" x2="50%" y2="92%" ${common}/><circle cx="50%" cy="50%" r="12%" ${common}/><circle cx="50%" cy="50%" r="1%" fill="white"/><rect x="8%" y="28%" width="14%" height="44%" ${common}/><rect x="78%" y="28%" width="14%" height="44%" ${common}/>`;
+    if(kind==='cricket') marks=`<circle cx="50%" cy="50%" r="38%" ${common}/><rect x="42%" y="28%" width="16%" height="44%" ${common}/><line x1="42%" y1="50%" x2="58%" y2="50%" ${common}/>`;
+    if(kind==='kabaddi') marks=`<rect x="8%" y="10%" width="84%" height="80%" ${common}/><line x1="50%" y1="10%" x2="50%" y2="90%" ${common}/><line x1="28%" y1="10%" x2="28%" y2="90%" ${common}/><line x1="72%" y1="10%" x2="72%" y2="90%" ${common}/><line x1="8%" y1="28%" x2="92%" y2="28%" ${common}/><line x1="8%" y1="72%" x2="92%" y2="72%" ${common}/>`;
+    if(kind==='basketball') marks=`<rect x="8%" y="10%" width="84%" height="80%" ${common}/><line x1="50%" y1="10%" x2="50%" y2="90%" ${common}/><circle cx="50%" cy="50%" r="12%" ${common}/><line x1="12%" y1="10%" x2="12%" y2="90%" ${common}/><line x1="88%" y1="10%" x2="88%" y2="90%" ${common}/>`;
+    return `<div class="openx-sport"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${marks}</svg><div class="openx-sport-label">${labels[kind]}</div></div>`;
+  }
+  function calcMarkup(scientific){
+    const sci=scientific?['sin','cos','tan','√','log','(',')','^']:[];
+    const keys=[...sci,'C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+    return `<div class="openx-calc-final"><input class="openx-final-display" readonly value="0"><div class="openx-final-keypad">${keys.map(k=>`<button data-final-calc="${k}" class="${['+','−','×','÷','^','√','='].includes(k)?'op':''}">${k}</button>`).join('')}</div></div>`;
+  }
+  function timerMarkup(){return `<div class="openx-timer-final"><label>Minutes <input id="finalTimerInput" type="number" min="1" max="999" value="5"></label><div id="finalTimerDisplay">05:00</div><div><button id="finalTimerStart">Start</button><button id="finalTimerReset">Reset</button></div></div>`;}
 
-document.getElementById('btnExportPDF')?.addEventListener('click', async () => {
-  openPagePicker((exportIndices) => {
-    let fileName = prompt("Enter a file name for your PDF:", "smartboard-document");
-    if (!fileName) return;
-    if (!fileName.endsWith('.pdf')) fileName += '.pdf';
+  document.querySelectorAll('[data-openx-modal="calculator"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Calculator',calcMarkup(false));},true));
+  document.querySelectorAll('[data-openx-modal="scientific"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Scientific Calculator',calcMarkup(true));},true));
+  document.querySelectorAll('[data-openx-modal="timer"]').forEach(b=>b.addEventListener('click',e=>{e.stopImmediatePropagation();openUtility('Timer',timerMarkup());},true));
 
-    if (!window.jspdf) {
-      alert("PDF library is missing. Check your internet connection.");
-      return;
+  let timerId=null, timerSeconds=300;
+  function updateTimer(){const d=byId('finalTimerDisplay');if(d)d.textContent=`${String(Math.floor(timerSeconds/60)).padStart(2,'0')}:${String(timerSeconds%60).padStart(2,'0')}`;}
+  document.addEventListener('click',e=>{
+    const sport=e.target.closest('[data-layout]'); if(sport && ['football','cricket','kabaddi','basketball'].includes(sport.dataset.layout)){e.stopImmediatePropagation();openUtility(labels[sport.dataset.layout],sportSvg(sport.dataset.layout)); return;}
+    const k=e.target.closest('[data-final-calc]'); if(k){const d=document.querySelector('.openx-final-display'); if(!d)return; let v=k.dataset.finalCalc, cur=d.value;
+      if(v==='C'){d.value='0';return;} if(v==='±'){if(cur!=='0')d.value=String(-Number(cur));return;} if(v==='='){try{let ex=cur.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/√/g,'Math.sqrt').replace(/sin\(/g,'Math.sin(').replace(/cos\(/g,'Math.cos(').replace(/tan\(/g,'Math.tan(').replace(/log\(/g,'Math.log10(').replace(/\^/g,'**'); let r=Function('"use strict";return ('+ex+')')(); d.value=Number.isFinite(r)?String(r):'Error';}catch(_){d.value='Error';}return;}
+      if(v==='%'){d.value=String(Number(cur)/100);return;} if(['sin','cos','tan','log'].includes(v)){d.value=cur==='0'?v+'(':cur+v+'(';return;} if(v==='√'){d.value=cur==='0'?'√(':cur+'√(';return;} d.value=(cur==='0'||cur==='Error')?(v==='.'?'0.':v):cur+v; return;
     }
-    
-    const loader = document.getElementById('export-loader');
-    if(loader) loader.style.display = 'flex';
+    if(e.target.id==='finalTimerStart'){const inp=byId('finalTimerInput'); const btn=e.target; if(!timerId && timerSeconds===300 && inp) timerSeconds=Math.max(1,Number(inp.value)||5)*60; if(timerId){clearInterval(timerId);timerId=null;btn.textContent='Resume';return; } btn.textContent='Pause';timerId=setInterval(()=>{timerSeconds--;updateTimer();if(timerSeconds<=0){clearInterval(timerId);timerId=null;timerSeconds=0;btn.textContent='Start';}},1000);return;}
+    if(e.target.id==='finalTimerReset'){if(timerId){clearInterval(timerId);timerId=null;} const inp=byId('finalTimerInput');timerSeconds=Math.max(1,Number(inp?.value)||5)*60;updateTimer();const b=byId('finalTimerStart');if(b)b.textContent='Start';return;}
+    if(e.target.closest('.openx-utility-close')){if(timerId){clearInterval(timerId);timerId=null;}byId('openxUtilityModal')?.classList.add('hidden');}
+  },true);
+})();
 
-    setTimeout(() => {
-      try {
-        const { jsPDF } = window.jspdf;
-        
-        const MAX_EXPORT_WIDTH = 2560; 
-        const cssW = window.innerWidth;
-        const cssH = window.innerHeight;
-        const dpr = window.devicePixelRatio || 1;
-        
-        let exportScale = dpr;
-        if ((cssW * dpr) > MAX_EXPORT_WIDTH) {
-          exportScale = MAX_EXPORT_WIDTH / cssW;
-        }
-        const exportWidth = cssW * exportScale;
-        const exportHeight = cssH * exportScale;
 
-        const pdf = new jsPDF('landscape', 'px', [exportWidth, exportHeight]);
-        
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = exportWidth;
-        tempCanvas.height = exportHeight;
-        const tCtx = tempCanvas.getContext('2d');
+// ===== OPENX FINAL EXACT UI INTEGRATION OVERRIDE =====
+(() => {
+  const EXACT = {
+  "calculator": "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CiAgICA8bWV0YSBjaGFyc2V0PSJVVEYtOCI+CiAgICA8bWV0YSBuYW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLCBpbml0aWFsLXNjYWxlPTEuMCI+CiAgICA8dGl0bGU+M0QgTWV0YWxsaWMgU3RhbmRhcmQgQ2FsY3VsYXRvcjwvdGl0bGU+CiAgICA8c3R5bGU+CiAgICAgICAgQGltcG9ydCB1cmwoJ2h0dHBzOi8vZm9udHMuZ29vZ2xlYXBpcy5jb20vY3NzMj9mYW1pbHk9SW50ZXI6d2dodEA0MDA7NjAwOzcwMCZkaXNwbGF5PXN3YXAnKTsKCiAgICAgICAgKiB7CiAgICAgICAgICAgIGJveC1zaXppbmc6IGJvcmRlci1ib3g7CiAgICAgICAgICAgIG1hcmdpbjogMDsKICAgICAgICAgICAgcGFkZGluZzogMDsKICAgICAgICAgICAgZm9udC1mYW1pbHk6ICdJbnRlcicsIC1hcHBsZS1zeXN0ZW0sIHNhbnMtc2VyaWY7CiAgICAgICAgfQoKICAgICAgICBib2R5IHsKICAgICAgICAgICAgZGlzcGxheTogZmxleDsKICAgICAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7CiAgICAgICAgICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICAgICAgICAgIG1pbi1oZWlnaHQ6IDEwMHZoOwogICAgICAgICAgICBiYWNrZ3JvdW5kOiAjMTIxNTE5OwogICAgICAgICAgICBjb2xvcjogI2ZmZjsKICAgICAgICB9CgogICAgICAgIC8qIFRpdGFuaXVtIEdyZXkgTWV0YWxsaWMgQm9keSAqLwogICAgICAgIC5jYWxjdWxhdG9yIHsKICAgICAgICAgICAgd2lkdGg6IDM0MHB4OwogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTY1ZGVnLCAjM2Q0MzRkIDAlLCAjMmEyZTM2IDUwJSwgIzFlMjEyNiAxMDAlKTsKICAgICAgICAgICAgcGFkZGluZzogMjRweDsKICAgICAgICAgICAgYm9yZGVyLXJhZGl1czogMjhweDsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDMwcHggNjBweCByZ2JhKDAsIDAsIDAsIDAuNyksCiAgICAgICAgICAgICAgICBpbnNldCAwIDFweCAycHggcmdiYSgyNTUsIDI1NSwgMjU1LCAwLjI1KSwKICAgICAgICAgICAgICAgIGluc2V0IDAgLTJweCA0cHggcmdiYSgwLCAwLCAwLCAwLjgpOwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjNGE1MTVkOwogICAgICAgICAgICBwb3NpdGlvbjogcmVsYXRpdmU7CiAgICAgICAgfQoKICAgICAgICAuaGVhZGVyIHsKICAgICAgICAgICAgZGlzcGxheTogZmxleDsKICAgICAgICAgICAganVzdGlmeS1jb250ZW50OiBzcGFjZS1iZXR3ZWVuOwogICAgICAgICAgICBhbGlnbi1pdGVtczogY2VudGVyOwogICAgICAgICAgICBtYXJnaW4tYm90dG9tOiAyMHB4OwogICAgICAgICAgICBwYWRkaW5nOiAwIDRweDsKICAgICAgICB9CgogICAgICAgIC5oZWFkZXIgaDIgewogICAgICAgICAgICBmb250LXNpemU6IDAuOTVyZW07CiAgICAgICAgICAgIGNvbG9yOiAjOTRhM2I4OwogICAgICAgICAgICBmb250LXdlaWdodDogNjAwOwogICAgICAgICAgICBsZXR0ZXItc3BhY2luZzogMC44cHg7CiAgICAgICAgIHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7CiAgICAgICAgfQoKICAgICAgICAuY2xvc2UtYnRuIHsKICAgICAgICAgICAgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7CiAgICAgICAgICAgIGJvcmRlcjogbm9uZTsKICAgICAgICAgICAgZm9udC1zaXplOiAxLjRyZW07CiAgICAgICAgICAgIGNvbG9yOiAjNjQ3NDhiOwogICAgICAgICAgICBjdXJzb3I6IHBvaW50ZXI7CiAgICAgICAgIHRyYW5zaXRpb246IGNvbG9yIDAuMnMgZWFzZTsKICAgICAgICB9CgogICAgICAgIC5jbG9zZS1idG46aG92ZXIgewogICAgICAgICAgICBjb2xvcjogI2VmNDQ0NDsKICAgICAgICB9CgogICAgICAgIC8qIEN5YmVycHVuayBJbnNldCBEaXNwbGF5ICovCiAgICAgICAgLmRpc3BsYXkgewogICAgICAgICAgICB3aWR0aDogMTAwJTsKICAgICAgICAgICAgaGVpZ2h0OiA4NXB4OwogICAgICAgICAgICBtYXJnaW4tYm90dG9tOiAyMnB4OwogICAgICAgICAgICBiYWNrZ3JvdW5kOiAjMGQxMTE3OwogICAgICAgICAgICBib3JkZXItcmFkaXVzOiAxNnB4OwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjMjEyNjJkOwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIGluc2V0IDAgNnB4IDEycHggcmdiYSgwLCAwLCAwLCAwLjgpLAogICAgICAgICAgICAgICAgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC4wOCk7CiAgICAgICAgICAgIGRpc3BsYXk6IGZsZXg7CiAgICAgICAgICAgIGFsaWduLWl0ZW1zOiBmbGV4LWVuZDsKICAgICAgICAgICAgcG9zaXRpb246IHJlbGF0aXZlOwogICAgICAgICAgICBvdmVyZmxvdzogaGlkZGVuOwogICAgICAgIH0KCiAgICAgICAgLmRpc3BsYXkgaW5wdXQgewogICAgICAgICAgICB3aWR0aDogMTAwJTsKICAgICAgICAgICAgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7CiAgICAgICAgICAgIGJvcmRlcjogbm9uZTsKICAgICAgICAgICAgb3V0bGluZTogbm9uZTsKICAgICAgICAgICAgdGV4dC1hbGlnbjogcmlnaHQ7CiAgICAgICAgICAgIHBhZGRpbmc6IDE2cHggMjBweDsKICAgICAgICAgICAgZm9udC1zaXplOiAyLjVyZW07CiAgICAgICAgICAgIGZvbnQtd2VpZ2h0OiA2MDA7CiAgICAgICAgICAgIGNvbG9yOiAjMzhiZGY4OwogICAgICAgICAgICB0ZXh0LXNoYWRvdzogMCAwIDEycHggcmdiYSg1NiwgMTg5LCAyNDgsIDAuNCk7CiAgICAgICAgIGxldHRlci1zcGFjaW5nOiAxcHg7CiAgICAgICAgfQoKICAgICAgICAvKiA0LUNvbHVtbiBLZXlwYWQgTGF5b3V0ICovCiAgICAgICAgLmtleXBhZCB7CiAgICAgICAgICAgIGRpc3BsYXk6IGdyaWQ7CiAgICAgICAgIGdyaWQtdGVtcGxhdGUtY29sdW1uczogcmVwZWF0KDQsIDFmcik7CiAgICAgICAgIGdhcDogMTJweDsKICAgICAgICB9CgogICAgICAgIGJ1dHRvbiB7CiAgICAgICAgICAgIGhlaWdodDogNThweDsKICAgICAgICAgICAgYm9yZGVyOiBub25lOwogICAgICAgICAgICBib3JkZXItcmFkaXVzOiAxNHB4OwogICAgICAgICAgICBmb250LXNpemU6IDEuMTVyZW07CiAgICAgICAgICAgIGZvbnQtd2VpZ2h0OiA2MDA7CiAgICAgICAgICAgIGN1cnNvcjogcG9pbnRlcjsKICAgICAgICAgICAgcG9zaXRpb246IHJlbGF0aXZlOwogICAgICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4xcyBlYXNlOwogICAgICAgICAgICB1c2VyLXNlbGVjdDogbm9uZTsKICAgICAgICB9CgogICAgICAgIC8qIFN0YW5kYXJkIE51bWJlciBLZXlzIChEYXJrIE1ldGFsbGljKSAqLwogICAgICAgIC5idG4tbnVtIHsKICAgICAgICAgICAgYmFja2dyb3VuZDogbGluZWFyLWdyYWRpZW50KDE0NWRlZywgIzMzMzg0MiwgIzIzMjcyZSk7CiAgICAgICAgICAgIGNvbG9yOiAjZjFmNWY5OwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIDAgNHB4IDAgIzE2MTgxZCwKICAgICAgICAgICAgICAgIDAgNXB4IDEwcHggcmdiYSgwLCAwLCAwLCAwLjQpLAogICAgICAgICAgICAgICAgaW5zZXQgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC4xNSk7CiAgICAgICAgICAgIGJvcmRlcjogMXB4IHNvbGlkICMzYjQyNGU7CiAgICAgICAgfQoKICAgICAgICAuYnRuLW51bTphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMTYxODFkLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC42KTsKICAgICAgICB9CgogICAgICAgIC8qIEZ1bmN0aW9uL1V0aWxpdHkgS2V5cyAoKy8tLCAlKSAqLwogICAgICAgIC5idG4tdXRpbCB7CiAgICAgICAgICAgIGJhY2tncm91bmQ6IGxpbmVhci1ncmFkaWVudCgxNDVkZWcsICMxZTI5M2IsICMwZjE3MmEpOwogICAgICAgICAgICBjb2xvcjogIzM4YmRmODsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDRweCAwICMwODBkMWEsCiAgICAgICAgICAgICAgICAwIDVweCAxMHB4IHJnYmEoMCwgMCwgMCwgMC40KSwKICAgICAgICAgICAgICAgIGluc2V0IDAgMXB4IDFweCByZ2JhKDU2LCAxODksIDI0OCwgMC4yKTsKICAgICAgICAgICAgYm9yZGVyOiAxcHggc29saWQgIzFlM2E1ZjsKICAgICAgICB9CgogICAgICAgIC5idG4tdXRpbDphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMDgwZDFhLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC44KTsKICAgICAgICB9CgogICAgICAgIC8qIE9wZXJhdG9yIEtleXMgKE1ldGFsbGljIEFtYmVyKSAqLwogICAgICAgIC5idG4tb3AgewogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTQ1ZGVnLCAjZjk3MzE2LCAjZWE1ODBjKTsKICAgICAgICAgICAgY29sb3I6ICNmZmZmZmY7CiAgICAgICAgICAgIGJveC1zaGFkb3c6IAogICAgICAgICAgICAgICAgMCA0cHggMCAjOWEzNDEyLAogICAgICAgICAgICAgICAgMCA1cHggMTJweCByZ2JhKDI0OSwgMTE1LCAyMiwgMC4zKSwKICAgICAgICAgICAgICAgIGluc2V0IDAgMXB4IDFweCByZ2JhKDI1NSwgMjU1LCAyNTUsIDAuNCk7CiAgICAgICAgICAgIGJvcmRlcjogMXB4IHNvbGlkICNmYjkyM2M7CiAgICAgICAgICAgIGZvbnQtc2l6ZTogMS4zcmVtOwogICAgICAg fQoKICAgICAgICAuYnRuLW9wOmFjdGl2ZSB7CiAgICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSg0cHgpOwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIDAgMCAwICM5YTM0MTIsCiAgICAgICAgICAgICAgICBpbnNldCAwIDJweCA0cHggcmdiYSgwLCAwLCAwLCAwLjQpOwogICAgICAgIH0KCiAgICAgICAgLyogRXF1YWxzIEtleSAoRWxlY3RyaWMgQmx1ZSApICovCiAgICAgICAgLmJ0bi1lcXVhbHMgewogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTQ1ZGVnLCAjMDI4NGM3LCAjMDM2OWExKTsKICAgICAgICAgICAgY29sb3I6ICNmZmZmZmY7CiAgICAgICAgICAgIGJveC1zaGFkb3c6IAogICAgICAgICAgICAgICAgMCA0cHggMCAjMDc1OTg1LAogICAgICAgICAgICAgICAgMCA1cHggMTJweCByZ2JhKDIsIDEzMiwgMTk5LCAwLjMpLAogICAgICAgICAgICAgICAgaW5zZXQgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC40KTsKICAgICAgICAgICAgYm9yZGVyOiAxcHggc29saWQgIzM4YmRmODsKICAgICAgICAgICAgZm9udC1zaXplOiAxLjNyZW07CiAgICAgICAgfQoKICAgICAgICAuYnRuLWVxdWFsczphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMDc1OTg1LAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC40KTsKICAgICAgICB9CgogICAgICAgIC8qIENsZWFyIEtleSAoQ3JpbXNvbiBBY2NlbnQpICovCiAgICAgICAgLmJ0bi1jbGVhciB7CiAgICAgICAgICAgIGJhY2tncm91bmQ6IGxpbmVhci1ncmFkaWVudCgxNDVkZWcsICNlZjQ0NDQsICNkYzI2MjYpOwogICAgICAgICAgICBjb2xvcjogI2ZmZmZmZjsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDRweCAwICM5OTFiMWIsCiAgICAgICAgICAgICAgICAwIDVweCAxMnB4IHJnYmEoMjM5LCA2OCwgNjgsIDAuMyksCiAgICAgICAgICAgICAgICBpbnNldCAwIDFweCAxcHggcmdiYSgyNTUsIDI1NSwgMjU1LCAwLjQpOwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjZjg3MTcxOwogICAgICAgIH0KCiAgICAgICAgLmJ0bi1jbGVhcjphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjOTkxYjFiLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC40KTsKICAgICAgICB9CgogICAgICAgIC8qIERvdWJsZS13aWR0aCBaZXJvIEtleSAqLwogICAgICAgIC5zcGFuLTIgewogICAgICAgICAgICBncmlkLWNvbHVtbjogc3BhbiAyOwogICAgICAgIH0KICAgIDwvc3R5bGU+CjwvaGVhZD4KPGJvZHk+CgogICAgPGRpdiBjbGFzcz0iY2FsY3VsYXRvciI+CiAgICAgICAgPGRpdiBjbGFzcz0iaGVhZGVyIj4KICAgICAgICAgICAgJCgyPlNjaWVudGlmaWMgQ2FsY3VsYXRvcjwvaDI+CiAgICAgICAgICAgIDxidXR0b24gY2xhc3M9ImNsb3NlLWJ0biI+JnRpbWVzOzwvYnV0dG9uPgogICAgICAgIDwvZGl2PgogICAgICAgIAogICAgICAgIDxkaXYgY2xhc3M9ImRpc3BsYXkiPgogICAgICAgICAgICA8aW5wdXQgdHlwZT0idGV4dCIgcmVhZG9ubHkgdmFsdWU9IjAiPgogICAgICAgIDwvZGl2PgoKICAgICAgICA8ZGl2IGNsYXNzPSJrZXlwYWQiPgogICAgICAgICAgICA<button class=\"btn-clear\">C</button><button class=\"btn-util\" data-action=\"backspace\" title=\"Backspace\">⌫</button><button class=\"btn-util\">%</button><button class=\"btn-op\">&divide;</button><button class=\"btn-num\">7</button><button class=\"btn-num\">8</button><button class=\"btn-num\">9</button><button class=\"btn-op\">&times;</button><button class=\"btn-num\">4</button><button class=\"btn-num\">5</button><button class=\"btn-num\">6</button><button class=\"btn-op\">&minus;</button><button class=\"btn-num\">1</button><button class=\"btn-num\">2</button><button class=\"btn-num\">3</button><button class=\"btn-op\">+</button><button class=\"btn-num span-2\">0</button><button class=\"btn-num\">.</button><button class=\"btn-equals\">=</button></div></div><script>document.addEventListener('DOMContentLoaded',()=>{const display=document.querySelector('.display input')||document.querySelector('input');document.querySelectorAll('[data-action=\"backspace\"]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!display)return;const v=display.value==='0'?'':String(display.value||'');display.value=v.slice(0,-1)||'0';},true));});</script></body></html>",
+  "scientific": "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4K...="
+  };
+})();
 
-        exportIndices.forEach((pageIdx, step) => {
-          renderShapesToCanvas(tCtx, pagesData[pageIdx].shapes, exportScale, exportWidth, exportHeight);
-          const imgData = tempCanvas.toDataURL('image/jpeg', 0.7);
-          if (step > 0) pdf.addPage([exportWidth, exportHeight], 'landscape');
-          pdf.addImage(imgData, 'JPEG', 0, 0, exportWidth, exportHeight);
-        });
+// ===== 3-LINE MAIN MENU CLICK FIX =====
+const mainMenuBtn = document.getElementById('btnMainMenu');
+const mainMenuDropdown = document.getElementById('mainMenuDropdown');
 
-        pdf.save(fileName);
-
-      } catch (error) {
-        console.error("PDF Export failed:", error);
-        alert("An error occurred. The board might be too large for the device memory.");
-      } finally {
-        if(loader) loader.style.display = 'none';
-      }
-    }, 50);
+if (mainMenuBtn && mainMenuDropdown) {
+  mainMenuBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    mainMenuDropdown.classList.toggle('hidden');
   });
-});
-
-function saveState() {
-  undoStack.push(JSON.parse(JSON.stringify(shapes.map(s => {
-    if (s.tool === 'image') return { ...s, imgObj: null };
-    if (s.tool === 'video') return { ...s, videoObj: null }; 
-    return s;
-  }))));
-  
-  undoStack[undoStack.length - 1].forEach((s, idx) => {
-    if (s.tool === 'image') s.imgObj = shapes[idx].imgObj;
-    if (s.tool === 'video' && s.videoSrc) { const v=document.createElement('video'); v.src=s.videoSrc; v.controls=true; v.playsInline=true; v.preload='metadata'; s.videoObj=v; }
-  });
-
-  redoStack = []; 
 }
 
-document.getElementById('btnUndo')?.addEventListener('click', () => {
-  if (undoStack.length > 1) {
-    redoStack.push(undoStack.pop());
-    const restoredState = undoStack[undoStack.length - 1];
-    shapes = JSON.parse(JSON.stringify(restoredState));
-    
-    shapes.forEach((s, idx) => {
-      if (s.tool === 'image') s.imgObj = restoredState[idx].imgObj;
-      if (s.tool === 'video' && s.videoSrc) { const v=document.createElement('video'); v.src=s.videoSrc; v.controls=true; v.playsInline=true; v.preload='metadata'; s.videoObj=v; }
-    });
-    redrawBoard();
+document.addEventListener('click', (e) => {
+  if (mainMenuDropdown && !mainMenuDropdown.contains(e.target) && mainMenuBtn && !mainMenuBtn.contains(e.target)) {
+    mainMenuDropdown.classList.add('hidden');
   }
 });
 
-document.getElementById('btnRedo')?.addEventListener('click', () => {
-  if (redoStack.length > 0) {
-    const nextState = redoStack.pop();
-    undoStack.push(nextState);
-    shapes = JSON.parse(JSON.stringify(nextState));
-    
+const directExitBtn = document.getElementById('btnDirectExit');
+if (directExitBtn) {
+  directExitBtn.onclick = () => {
+    if (confirm("Are you sure you want to exit the Smartboard?")) {
+      window.close();
+      if (navigator.app && navigator.app.exitApp) {
+        navigator.app.exitApp();
+      } else {
+        alert("Please close this tab or window to exit.");
+      }
+    }
+  };
+}
+// =========================================================
+// OPENX FLOATING UTILITIES — FINAL OVERRIDE
+// Independent, draggable, resizable windows with minimize/close
+// =========================================================
+(() => {
+  let zIndex = 10000030;
+  let cascade = 0;
+
+  const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const bringToFront = el => { el.style.zIndex = ++zIndex; };
+
+  function evaluate(expr) {
+    let ex = String(expr || '0')
+      .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+      .replace(/π/g, 'Math.PI').replace(/\^/g, '**')
+      .replace(/√\(/g, 'Math.sqrt(')
+      .replace(/sin\(/g, 'Math.sin(').replace(/cos\(/g, 'Math.cos(')
+      .replace(/tan\(/g, 'Math.tan(').replace(/log\(/g, 'Math.log10(');
+    return Function('"use strict"; return (' + ex + ')')();
+  }
+
+  function calculatorBody(scientific) {
+    const scientificKeys = scientific ? ['sin','cos','tan','log','√','(',')','^','π','e'] : [];
+    const keys = [...scientificKeys, 'C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+    return `<input class="openx-float-display" readonly value="0"><div class="openx-float-keypad">${keys.map(k => `<button type="button" data-key="${esc(k)}" class="${['÷','×','−','+','^','√'].includes(k)?'op':''} ${k==='='?'eq':''} ${k==='C'?'danger':''} ${k==='⌫'?'backspace':''}">${k}</button>`).join('')}</div>`;
+  }
+
+  function timerBody() {
+    return `<div class="openx-timer-body"><label>Minutes<br><input class="openx-timer-input" type="number" min="1" max="999" value="5"></label><div class="openx-timer-display">05:00</div><div class="openx-timer-controls"><button type="button" data-timer="start">Start</button><button type="button" data-timer="reset">Reset</button></div></div>`;
+  }
+
+  function createWindow(type) {
+    const isScientific = type === 'scientific';
+    const title = type === 'calculator' ? 'Calculator' : isScientific ? 'Scientific Calculator' : 'Timer';
+    const win = document.createElement('section');
+    win.className = `openx-floating-utility ${isScientific ? 'scientific' : ''} ${type === 'timer' ? 'timer' : ''}`;
+    const offset = (cascade++ % 7) * 28;
+    win.style.left = `${Math.max(16, 90 + offset)}px`;
+    win.style.top = `${Math.max(16, 90 + offset)}px`;
+    if (isScientific) win.style.width = '430px';
+    if (type === 'timer') { win.style.width = '360px'; win.style.height = '330px'; }
+    win.innerHTML = `<div class="openx-floating-header"><span class="openx-floating-title">${title}</span><div class="openx-floating-controls"><button type="button" class="openx-float-min" title="Minimize">−</button><button type="button" class="openx-float-close" title="Close">×</button></div></div><div class="openx-floating-body">${type === 'timer' ? timerBody() : calculatorBody(isScientific)}</div>`;
+    document.body.appendChild(win);
+    bringToFront(win);
+
+    win.addEventListener('pointerdown', () => bringToFront(win), true);
+    installDrag(win);
+    win.querySelector('.openx-float-close').addEventListener('click', () => win.remove());
+    win.querySelector('.openx-float-min').addEventListener('click', e => {
+      e.stopPropagation();
+      const minimized = win.classList.toggle('is-minimized');
+      e.currentTarget.textContent = minimized ? '+' : '−';
+      e.currentTarget.title = minimized ? 'Restore' : 'Minimize';
+    });
+
+    if (type === 'timer') installTimer(win); else installCalculator(win);
+    return win;
+  }
+
+  function installDrag(win) {
+    const header = win.querySelector('.openx-floating-header');
+    let startX, startY, baseX, baseY, dragging = false;
+    header.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      dragging = true; bringToFront(win);
+      const r = win.getBoundingClientRect(); startX = e.clientX; startY = e.clientY; baseX = r.left; baseY = r.top;
+      header.setPointerCapture?.(e.pointerId); e.preventDefault();
+    });
+    header.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const maxX = Math.max(0, window.innerWidth - Math.min(win.offsetWidth, 80));
+      const maxY = Math.max(0, window.innerHeight - 46);
+      win.style.left = `${Math.min(maxX, Math.max(0, baseX + e.clientX - startX))}px`;
+      win.style.top = `${Math.min(maxY, Math.max(0, baseY + e.clientY - startY))}px`;
+    });
+    const stop = e => { dragging = false; try { header.releasePointerCapture?.(e.pointerId); } catch(_) {} };
+    header.addEventListener('pointerup', stop); header.addEventListener('pointercancel', stop);
+  }
+
+  function installCalculator(win) {
+    const display = win.querySelector('.openx-float-display');
+    win.querySelector('.openx-float-keypad').addEventListener('click', e => {
+      const btn = e.target.closest('[data-key]'); if (!btn) return;
+      const k = btn.dataset.key; let cur = display.value;

@@ -1,513 +1,513 @@
-    if (boundary.length >= 3) {
-      eraseInsideSelectedBoundary(boundary);
+  if (lassoBox) {
+    ctx.save();
+    ctx.strokeStyle = '#5d35ff';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(lassoBox.x, lassoBox.y, lassoBox.w, lassoBox.h);
+    ctx.restore();
+  }
+
+  if (typeof window.updateOpenXVideoOverlay === 'function') window.updateOpenXVideoOverlay();
+
+  // --- POSITION AND DISPLAY SELECTION FLOATING MENU ---
+  const menu = document.getElementById('floatingSelectionMenu');
+  if (menu) {
+    if (selectedShapes.length > 0 && currentTool === 'select' && !isDragging && !isResizing && !lassoBox) {
+      let minX = Infinity, maxY = -Infinity;
+      
+      selectedShapes.forEach(s => {
+        let sx1, sy2;
+        if (s.tool === 'line') { sx1 = Math.min(s.x1, s.x2); sy2 = Math.max(s.y1, s.y2); }
+        else if (s.tool === 'circle') { sx1 = s.x - s.radius; sy2 = s.y + s.radius; }
+        else if (['rect', 'image', 'text', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(s.tool)) {
+            sx1 = s.x; sy2 = s.y + (s.h || 40);
+        } else if (s.points && s.points.length > 0) {
+            sx1 = s.points[0].x; sy2 = s.points[0].y;
+            s.points.forEach(p => { sx1 = Math.min(sx1, p.x); sy2 = Math.max(sy2, p.y); });
+        }
+        if (sx1 !== undefined) minX = Math.min(minX, sx1);
+        if (sy2 !== undefined) maxY = Math.max(maxY, sy2);
+      });
+      
+      if (minX !== Infinity) {
+        menu.style.display = 'flex';
+        menu.style.left = `${minX}px`;
+        menu.style.top = `${maxY + 20}px`;
+      } else {
+        menu.style.display = 'none';
+      }
+    } else {
+      menu.style.display = 'none';
+    }
+  }
+}
+
+function renderDraftLayer() {
+  if (needsDraftRender) {
+    draftCtx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    activePointers.forEach(stroke => {
+      if (!stroke.isInvalidated) {
+        if (stroke.tool === 'highlighter') {
+          draftCtx.save();
+          draftCtx.globalAlpha = 0.35;
+          draftCtx.lineCap = 'round';
+          draftCtx.lineJoin = 'round';
+          draftCtx.strokeStyle = stroke.color;
+          draftCtx.lineWidth = stroke.size;
+          draftCtx.beginPath();
+          draftCtx.moveTo(stroke.points[0].x, stroke.points[0].y);
+          for (let i = 1; i < stroke.points.length - 1; i++) {
+            const mid = { x: (stroke.points[i].x + stroke.points[i+1].x) / 2, y: (stroke.points[i].y + stroke.points[i+1].y) / 2 };
+            draftCtx.quadraticCurveTo(stroke.points[i].x, stroke.points[i].y, mid.x, mid.y);
+          }
+          if (stroke.tool === 'glitter') {
+            ctx.lineWidth = stroke.size; ctx.stroke();
+            ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
+            ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
+        } else if (stroke.tool === 'marker') {
+            drawRainbowStroke(draftCtx, stroke.points, stroke.size);
+        } else {
+              draftCtx.stroke();
+          }
+          draftCtx.restore();
+        } else if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+          draftCtx.save();
+          draftCtx.lineCap = 'round';
+          draftCtx.lineJoin = 'round';
+          draftCtx.strokeStyle = stroke.color;
+          draftCtx.lineWidth = stroke.size;
+          
+          const pts = stroke.points;
+          if (pts.length >= 2) {
+             const start = pts[0];
+             const curr = pts[pts.length - 1];
+             
+             draftCtx.beginPath();
+             drawShapePath(draftCtx, { tool: stroke.tool, x1: start.x, y1: start.y, x2: curr.x, y2: curr.y });
+          }
+          draftCtx.restore();
+        }
+      }
+    });
+
+    activeErasers.forEach(eStroke => {
+      if (eStroke.points.length > 0) {
+        const pt = eStroke.points[eStroke.points.length - 1];
+        draftCtx.globalCompositeOperation = 'source-over';
+        draftCtx.beginPath();
+        draftCtx.arc(pt.x, pt.y, PALM_ERASER_RADIUS, 0, Math.PI * 2);
+        draftCtx.fillStyle = 'rgba(150, 150, 150, 0.5)';
+        draftCtx.fill();
+        draftCtx.lineWidth = 2;
+        draftCtx.strokeStyle = '#999';
+        draftCtx.stroke();
+      }
+    });
+    
+    needsDraftRender = false;
+  }
+  requestAnimationFrame(renderDraftLayer);
+}
+requestAnimationFrame(renderDraftLayer);
+
+let normalEraserCursor = null;
+
+function ensureNormalEraserCursor() {
+  if (normalEraserCursor) return normalEraserCursor;
+
+  normalEraserCursor = document.createElement('div');
+  normalEraserCursor.id = 'normalEraserCursor';
+  Object.assign(normalEraserCursor.style, {
+    position: 'fixed',
+    width: '30px',
+    height: '30px',
+    border: '2px solid #64748b',
+    borderRadius: '50%',
+    pointerEvents: 'none',
+    zIndex: '2147483647',
+    display: 'none',
+    transform: 'translate(-50%, -50%)',
+    boxSizing: 'border-box'
+  });
+  document.body.appendChild(normalEraserCursor);
+  return normalEraserCursor;
+}
+
+function showNormalEraserCursor(clientX, clientY, size) {
+  const cursor = ensureNormalEraserCursor();
+  cursor.style.width = `${size}px`;
+  cursor.style.height = `${size}px`;
+  cursor.style.left = `${clientX}px`;
+  cursor.style.top = `${clientY}px`;
+  cursor.style.display = 'block';
+}
+
+function hideNormalEraserCursor() {
+  if (normalEraserCursor) normalEraserCursor.style.display = 'none';
+}
+
+function pointToSegmentDistanceForErase(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  if (dx === 0 && dy === 0) return Math.hypot(px - ax, py - ay);
+
+  const t = Math.max(0, Math.min(1,
+    ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)
+  ));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function eraseStrokeDataAtCircle(points, x, y, radius) {
+  if (!points || points.length === 0) return [];
+
+  const r2 = radius * radius;
+  const outside = (p) => {
+    const dx = p.x - x, dy = p.y - y;
+    return (dx * dx + dy * dy) > r2;
+  };
+
+  const pieces = [];
+  let piece = [];
+  const addPoint = (p) => {
+    const last = piece[piece.length - 1];
+    if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 0.001) {
+      piece.push({ ...p });
+    }
+  };
+  const flush = () => {
+    if (piece.length) pieces.push(piece);
+    piece = [];
+  };
+
+  if (points.length === 1) return outside(points[0]) ? [[{ ...points[0] }]] : [];
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const fx = a.x - x, fy = a.y - y;
+    const A = dx * dx + dy * dy;
+
+    if (A === 0) {
+      if (outside(a)) addPoint(a); else flush();
+      continue;
+    }
+
+    const B = 2 * (fx * dx + fy * dy);
+    const C = fx * fx + fy * fy - r2;
+    const disc = B * B - 4 * A * C;
+    let cuts = [0, 1];
+
+    if (disc > 0) {
+      const root = Math.sqrt(disc);
+      const t1 = (-B - root) / (2 * A);
+      const t2 = (-B + root) / (2 * A);
+      if (t1 > 0 && t1 < 1) cuts.push(t1);
+      if (t2 > 0 && t2 < 1) cuts.push(t2);
+      cuts.sort((m, n) => m - n);
+    }
+
+    for (let j = 0; j < cuts.length - 1; j++) {
+      const t0 = cuts[j], t1 = cuts[j + 1];
+      const mid = (t0 + t1) / 2;
+      const mx = a.x + dx * mid, my = a.y + dy * mid;
+      const isOutside = ((mx - x) ** 2 + (my - y) ** 2) > r2;
+      const p0 = { x: a.x + dx * t0, y: a.y + dy * t0 };
+      const p1 = { x: a.x + dx * t1, y: a.y + dy * t1 };
+
+      if (isOutside) {
+        addPoint(p0);
+        addPoint(p1);
+      } else {
+        flush();
+      }
+    }
+  }
+
+  if (outside(points[points.length - 1])) addPoint(points[points.length - 1]);
+  flush();
+  return pieces;
+}
+
+function eraseNormalAt(x, y, size) {
+  const radius = Math.max(2, size / 2);
+  const nextShapes = [];
+
+  shapes.forEach(shape => {
+    if (!['pen', 'marker', 'highlighter', 'glitter', 'textpen', 'chinese'].includes(shape.tool) || !shape.points) {
+      nextShapes.push(shape);
+      return;
+    }
+
+    const hitRadius = radius + ((shape.size || 1) / 2);
+    const chunks = eraseStrokeDataAtCircle(shape.points, x, y, hitRadius);
+
+    chunks.forEach(points => {
+      if (points.length) nextShapes.push({ ...shape, points });
+    });
+  });
+
+  shapes = nextShapes;
+  selectedShapes = selectedShapes.filter(shape => shapes.includes(shape));
+}
+
+function eraseNormalAlongPath(from, to, size) {
+  if (!from) {
+    eraseNormalAt(to.x, to.y, size);
+    return;
+  }
+
+  const radius = Math.max(2, size / 2);
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const step = Math.max(1, radius * 0.35);
+  const count = Math.max(1, Math.ceil(distance / step));
+
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    eraseNormalAt(
+      from.x + (to.x - from.x) * t,
+      from.y + (to.y - from.y) * t,
+      size
+    );
+  }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  // --- MULTITOUCH TOGGLE FIX ---
+  if (!isMultitouchEnabled && !e.isPrimary) {
+    return;
+  }
+  
+  e.preventDefault();
+  closePopovers();
+  
+  try { canvas.setPointerCapture(e.pointerId); } catch(err) {}
+
+  const coords = getCoordinates(e.clientX, e.clientY);
+  const tool = e.pointerType === 'eraser' ? 'eraser' : currentTool;
+
+  if (tool === 'selected-eraser') {
+    selectedEraserLasso = { pointerId: e.pointerId, points: [coords] };
+    redrawBoard();
+    return;
+  }
+
+  if (tool === 'delete') {
+    const hit = getShapeAtPosition(coords.x, coords.y);
+    if (hit.length) {
+      const doomed = new Set(hit);
+      shapes = shapes.filter(shape => !doomed.has(shape));
+      selectedShapes = [];
       saveState();
-      syncCurrentPage();
+      redrawBoard();
+    }
+    return;
+  }
+
+  if (tool === 'select') {
+    const handleInfo = getResizeHandleAtPosition(coords.x, coords.y);
+    if (handleInfo) {
+      isResizing = true;
+      resizeShape = handleInfo;
+      beginSelectionResize(handleInfo, coords.x, coords.y);
+      dragStartX = coords.x;
+      dragStartY = coords.y;
+      selectionMenu.style.display = 'none';
+      redrawBoard();
+      return;
+    }
+
+    // Clicking anywhere inside an existing multi-selection preserves the whole
+    // selection, so handwriting such as YES moves as one group.
+    if (!pointInsideSelection(coords.x, coords.y)) {
+      selectedShapes = getShapeAtPosition(coords.x, coords.y);
+    }
+    isDragging = true;
+    dragStartX = coords.x;
+    dragStartY = coords.y;
+    if (selectedShapes.length === 0) {
+      lassoBox = { x: coords.x, y: coords.y, w: 0, h: 0 };
+    } else {
+      lassoBox = null;
+      selectionMenu.style.display = 'none';
+    }
+    redrawBoard();
+    return; 
+  }
+
+  activePointers.set(e.pointerId, {
+    tool: tool,
+    color: toolColors[tool] || '#000000',
+    size: toolSizes[tool] || 4,
+    points: [coords],
+    lastRenderedIndex: 1,
+    isInvalidated: false
+  });
+
+  processEraserClusters();
+
+  const stroke = activePointers.get(e.pointerId);
+  if (stroke && !stroke.isInvalidated && tool === 'eraser') {
+    stroke.didErase = false;
+    stroke.lastErasePoint = { ...coords };
+    showNormalEraserCursor(e.clientX, e.clientY, stroke.size);
+    eraseNormalAt(coords.x, coords.y, stroke.size);
+    stroke.didErase = true;
+    redrawBoard();
+  } else if (stroke && !stroke.isInvalidated && ['pen', 'marker', 'glitter', 'textpen', 'chinese'].includes(tool)) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = tool === 'marker' ? 'hsl(0 95% 55%)' : (toolColors[tool] || '#000000');
+      ctx.beginPath();
+      const activeRadius = (toolSizes[tool] || 4) / 2;
+      ctx.arc(coords.x, coords.y, activeRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  e.preventDefault();
+  const coords = getCoordinates(e.clientX, e.clientY);
+
+  if (currentTool === 'selected-eraser' && selectedEraserLasso?.pointerId === e.pointerId) {
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const evt of events) {
+      const next = getCoordinates(evt.clientX, evt.clientY);
+      const pts = selectedEraserLasso.points;
+      const prev = pts[pts.length - 1];
+      // Ignore tiny pointer jitter. This makes the dotted lasso smooth even
+      // with a finger or a high-frequency stylus.
+      if (!prev || Math.hypot(next.x - prev.x, next.y - prev.y) >= 2.2) pts.push(next);
     }
     redrawBoard();
     return;
   }
 
   if (currentTool === 'select') {
-    if (isResizing) {
-      isResizing = false;
-      resizeShape = null;
-      selectionResizeState = null;
+    const dx = coords.x - dragStartX;
+    const dy = coords.y - dragStartY;
+
+    if (isResizing && selectionResizeState) {
+      resizeSelectedGroup(coords.x, coords.y);
       redrawBoard();
-      saveState();
       return;
     }
-    if (isDragging) {
-      isDragging = false;
-      if (lassoBox) {
-        const lx1 = Math.min(lassoBox.x, lassoBox.x + lassoBox.w);
-        const lx2 = Math.max(lassoBox.x, lassoBox.x + lassoBox.w);
-        const ly1 = Math.min(lassoBox.y, lassoBox.y + lassoBox.h);
-        const ly2 = Math.max(lassoBox.y, lassoBox.y + lassoBox.h);
 
-        selectedShapes = shapes.filter(s => {
-          let sx1, sy1, sx2, sy2;
-          
-          if (s.tool === 'line') {
-            sx1 = Math.min(s.x1, s.x2); sx2 = Math.max(s.x1, s.x2);
-            sy1 = Math.min(s.y1, s.y2); sy2 = Math.max(s.y1, s.y2);
-          } else if (s.tool === 'circle') {
-            sx1 = s.x - s.radius; sx2 = s.x + s.radius;
-            sy1 = s.y - s.radius; sy2 = s.y + s.radius;
-          } else if (['rect', 'image', 'text', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(s.tool)) {
-            sx1 = s.x; sx2 = s.x + (s.w || 0);
-            sy1 = s.y; sy2 = s.y + (s.h || 0);
-          } else if (s.points && s.points.length > 0) {
-            sx1 = Infinity; sy1 = Infinity; sx2 = -Infinity; sy2 = -Infinity;
-            s.points.forEach(p => {
-              sx1 = Math.min(sx1, p.x); sy1 = Math.min(sy1, p.y);
-              sx2 = Math.max(sx2, p.x); sy2 = Math.max(sy2, p.y);
-            });
-          } else {
-            return false;
+    if (isDragging) {
+      if (selectedShapes.length > 0) {
+        selectedShapes.forEach(selectedShape => {
+          if (['rect', 'circle', 'image', 'video', 'text', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(selectedShape.tool)) {
+            selectedShape.x += dx;
+            selectedShape.y += dy;
+          } else if (selectedShape.tool === 'line') {
+            selectedShape.x1 += dx;
+            selectedShape.y1 += dy;
+            selectedShape.x2 += dx;
+            selectedShape.y2 += dy;
+          } else if (selectedShape.points) {
+            selectedShape.points.forEach(p => { p.x += dx; p.y += dy; });
           }
-          
-          return !(sx2 < lx1 || sx1 > lx2 || sy2 < ly1 || sy1 > ly2);
         });
-        lassoBox = null;
+      } else if (lassoBox) {
+        lassoBox.w = coords.x - lassoBox.x;
+        lassoBox.h = coords.y - lassoBox.y;
       }
+      dragStartX = coords.x;
+      dragStartY = coords.y;
       redrawBoard();
-      saveState();
+      return;
     }
-    return;
   }
 
   if (!activePointers.has(e.pointerId)) return;
 
   const stroke = activePointers.get(e.pointerId);
+  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  
+  for (let i = 0; i < events.length; i++) {
+    stroke.points.push(getCoordinates(events[i].clientX, events[i].clientY));
+  }
 
- if (!stroke.isInvalidated) {
+  if (activePointers.size >= 2 || activeErasers.size > 0) {
+    processEraserClusters();
+  }
+
+  if (!stroke.isInvalidated) {
     if (stroke.tool === 'eraser') {
-      hideNormalEraserCursor();
+      const newest = stroke.points[stroke.points.length - 1];
+      eraseNormalAlongPath(stroke.lastErasePoint, newest, stroke.size);
+      stroke.lastErasePoint = { ...newest };
+      stroke.didErase = true;
+      showNormalEraserCursor(e.clientX, e.clientY, stroke.size);
       redrawBoard();
-    }
-    
-    // YEH FIX HAI: Agar sirf ek dot/tap hai, toh usi point ko duplicate kar do
-    if (stroke.points.length === 1) {
-      stroke.points.push({ x: stroke.points[0].x, y: stroke.points[0].y });
-    }
-
-    if (['pen', 'marker', 'highlighter', 'glitter', 'textpen', 'chinese'].includes(stroke.tool) && stroke.points.length >= 2) {
-      const newShape = {
-        tool: stroke.tool,
-        points: [...stroke.points],
-        color: stroke.color,
-        size: stroke.size,
-        isPalm: false 
-      };
-      shapes.push(newShape);
-      redrawBoard();
-      
-     if (stroke.tool === 'textpen') {
-       pendingOCRStrokes.push(newShape);
-       clearTimeout(ocrTimeout);
-       // Timeout increased to 2.5 seconds
-       ocrTimeout = setTimeout(processTextPen, 2500);
-    }
-    }
-
-    if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
-      const pts = stroke.points;
-      if (pts.length >= 2) {
-        const start = pts[0];
-        const curr = pts[pts.length - 1];
-        
-        if (stroke.tool === 'line') {
-          shapes.push({ tool: 'line', x1: start.x, y1: start.y, x2: curr.x, y2: curr.y, color: stroke.color, size: stroke.size });
-        } else if (stroke.tool === 'rect') {
-          shapes.push({ tool: 'rect', x: Math.min(start.x, curr.x), y: Math.min(start.y, curr.y), w: Math.abs(curr.x - start.x), h: Math.abs(curr.y - start.y), color: stroke.color, size: stroke.size });
-        } else if (stroke.tool === 'circle') {
-          const cx = (start.x + curr.x) / 2;
-          const cy = (start.y + curr.y) / 2;
-          const radius = Math.max(Math.abs(curr.x - start.x), Math.abs(curr.y - start.y)) / 2;
-          shapes.push({ tool: 'circle', x: cx, y: cy, radius: radius, color: stroke.color, size: stroke.size });
-        } else {
-          shapes.push({ 
-            tool: stroke.tool, 
-            x: Math.min(start.x, curr.x), 
-            y: Math.min(start.y, curr.y), 
-            w: Math.abs(curr.x - start.x), 
-            h: Math.abs(curr.y - start.y), 
-            color: stroke.color, 
-            size: stroke.size 
-          });
-        }
+      stroke.lastRenderedIndex = stroke.points.length;
+    } else if (stroke.tool === 'chinese') {
+      if (stroke.points.length >= 2) {
+        ctx.save();
+        drawCalligraphicStroke(ctx, stroke.points, stroke.size, stroke.color);
+        ctx.restore();
       }
-      redrawBoard(); 
+    } else if (['pen', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
+      if (stroke.points.length >= 3) {
+        ctx.save();
+        ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = stroke.color;
+        const eraserSize = stroke.isPalm ? (PALM_ERASER_RADIUS * 2) : stroke.size;
+        ctx.lineWidth = stroke.tool === 'eraser' ? eraserSize : stroke.size;
+
+        ctx.beginPath();
+        let idx = stroke.lastRenderedIndex;
+        
+        if (idx === 1) {
+          ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+          const midX = (stroke.points[1].x + stroke.points[2].x) / 2;
+          const midY = (stroke.points[1].y + stroke.points[2].y) / 2;
+          ctx.quadraticCurveTo(stroke.points[1].x, stroke.points[1].y, midX, midY);
+          stroke.lastRenderedIndex = 2;
+        }
+        
+        while (stroke.lastRenderedIndex < stroke.points.length - 1) {
+          idx = stroke.lastRenderedIndex;
+          const p0 = stroke.points[idx];
+          const p1 = stroke.points[idx+1];
+          
+          const prevMidX = (stroke.points[idx-1].x + p0.x) / 2;
+          const prevMidY = (stroke.points[idx-1].y + p0.y) / 2;
+          const nextMidX = (p0.x + p1.x) / 2;
+          const nextMidY = (p0.y + p1.y) / 2;
+          
+          ctx.moveTo(prevMidX, prevMidY);
+          ctx.quadraticCurveTo(p0.x, p0.y, nextMidX, nextMidY);
+          
+          stroke.lastRenderedIndex++;
+        }
+        
+        if (stroke.tool === 'glitter') {
+            ctx.lineWidth = stroke.size; ctx.stroke();
+            ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
+            ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
+        } else if (stroke.tool === 'marker') {
+            drawRainbowStroke(ctx, stroke.points, stroke.size);
+        } else {
+            ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    if (stroke.tool === 'highlighter' || ['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+      needsDraftRender = true;
     }
   }
+});
 
-  activePointers.delete(e.pointerId);
-  if (stroke.tool === 'eraser') hideNormalEraserCursor();
-  processEraserClusters();
-  needsDraftRender = true; 
+function handlePointerEnd(e) {
+  e.preventDefault();
+  
+  try { canvas.releasePointerCapture(e.pointerId); } catch(err) {}
 
-  if (activePointers.size === 0) {
-    saveState();
-    syncCurrentPage();
-  }
-}
-
-canvas.addEventListener('pointerup', handlePointerEnd);
-canvas.addEventListener('pointercancel', handlePointerEnd);
-canvas.addEventListener('pointerout', handlePointerEnd);
-
-function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight / 2 - 90) {
-  const note = document.createElement('div');
-  note.className = 'sticky-note';
-  note.style.left = `${x}px`;
-  note.style.top = `${y}px`;
-  note.style.zIndex = '9999';
-
-  const noteBg = toolColors.pen === '#000000' ? '#fef08a' : toolColors.pen;
-  note.style.backgroundColor = noteBg;
-
-  note.innerHTML = `
-    <div class="sticky-header">
-      <span class="sticky-title">NOTE</span>
-      <button class="sticky-delete" title="Delete Note">✕</button>
-    </div>
-    <textarea class="sticky-textarea" placeholder="Type here..."></textarea>
-  `;
-
-  note.querySelector('.sticky-delete').addEventListener('click', (e) => {
-    e.stopPropagation();
-    note.remove();
-  });
-
-  let isDraggingNote = false;
-  let offsetX = 0;
-  let offsetY = 0;
-
-  // --- STICKY NOTE PROPAGATION FIX ---
-  note.addEventListener('pointerdown', (e) => {
-    e.stopPropagation(); // Prevents canvas from receiving the click
-    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return;
-    
-    isDraggingNote = true;
-    offsetX = e.clientX - note.offsetLeft;
-    offsetY = e.clientY - note.offsetTop;
-    note.setPointerCapture(e.pointerId);
-  });
-
-  note.addEventListener('pointermove', (e) => {
-    if (!isDraggingNote) return;
-    note.style.left = `${e.clientX - offsetX}px`;
-    note.style.top = `${e.clientY - offsetY}px`;
-  });
-
-  note.addEventListener('pointerup', (e) => {
-    isDraggingNote = false;
-    try { note.releasePointerCapture(e.pointerId); } catch(err) {}
-  });
-
-  document.body.appendChild(note);
-}
-
-// ============================================================================
-// --- PREMIUM SIMULATIONS INTEGRATION ---
-// ============================================================================
-
-// -----------------------------------------
-// 1. PhET (2D) Data
-// -----------------------------------------
-const phetData = {
-  physics: {
-    title: "Physics",
-    chapters: {
-      "Motion": [
-        { name: "Buoyancy: Basics", url: "https://phet.colorado.edu/sims/html/buoyancy-basics/latest/buoyancy-basics_en.html" },
-        { name: "Buoyancy", url: "https://phet.colorado.edu/sims/html/buoyancy/latest/buoyancy_en.html" },
-        { name: "Projectile Data Lab", url: "https://phet.colorado.edu/sims/html/projectile-data-lab/latest/projectile-data-lab_en.html" },
-        { name: "Kepler's Laws", url: "https://phet.colorado.edu/sims/html/keplers-laws/latest/keplers-laws_en.html" },
-        { name: "My Solar System", url: "https://phet.colorado.edu/sims/html/my-solar-system/latest/my-solar-system_en.html" },
-        { name: "Calculus Grapher", url: "https://phet.colorado.edu/sims/html/calculus-grapher/latest/calculus-grapher_en.html" },
-        { name: "Normal Modes", url: "https://phet.colorado.edu/sims/html/normal-modes/latest/normal-modes_en.html" },
-        { name: "Collision Lab", url: "https://phet.colorado.edu/sims/html/collision-lab/latest/collision-lab_en.html" },
-        { name: "Energy Skate Park", url: "https://phet.colorado.edu/sims/html/energy-skate-park/latest/energy-skate-park_en.html" },
-        { name: "Vector Addition", url: "https://phet.colorado.edu/sims/html/vector-addition/latest/vector-addition_en.html" },
-        { name: "Gravity Force Lab: Basics", url: "https://phet.colorado.edu/sims/html/gravity-force-lab-basics/latest/gravity-force-lab-basics_en.html" },
-        { name: "Masses and Springs: Basics", url: "https://phet.colorado.edu/sims/html/masses-and-springs-basics/latest/masses-and-springs-basics_en.html" },
-        { name: "Masses and Springs", url: "https://phet.colorado.edu/sims/html/masses-and-springs/latest/masses-and-springs_en.html" },
-        { name: "Pendulum Lab", url: "https://phet.colorado.edu/sims/html/pendulum-lab/latest/pendulum-lab_en.html" },
-        { name: "Projectile Motion", url: "https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_en.html" },
-        { name: "Gravity and Orbits", url: "https://phet.colorado.edu/sims/html/gravity-and-orbits/latest/gravity-and-orbits_en.html" },
-        { name: "Hooke's Law", url: "https://phet.colorado.edu/sims/html/hookes-law/latest/hookes-law_en.html" },
-        { name: "Energy Skate Park: Basics", url: "https://phet.colorado.edu/sims/html/energy-skate-park-basics/latest/energy-skate-park-basics_en.html" },
-        { name: "Balancing Act", url: "https://phet.colorado.edu/sims/html/balancing-act/latest/balancing-act_en.html" },
-        { name: "Friction", url: "https://phet.colorado.edu/sims/html/friction/latest/friction_en.html" },
-        { name: "Forces and Motion: Basics", url: "https://phet.colorado.edu/sims/html/forces-and-motion-basics/latest/forces-and-motion-basics_en.html" },
-        { name: "Gravity Force Lab", url: "https://phet.colorado.edu/sims/html/gravity-force-lab/latest/gravity-force-lab_en.html" }
-      ],
-      "Sound & Waves": [
-        { name: "Sound Waves", url: "https://phet.colorado.edu/sims/html/sound-waves/latest/sound-waves_en.html" },
-        { name: "Fourier: Making Waves", url: "https://phet.colorado.edu/sims/html/fourier-making-waves/latest/fourier-making-waves_en.html" },
-        { name: "Waves Intro", url: "https://phet.colorado.edu/sims/html/waves-intro/latest/waves-intro_en.html" },
-        { name: "Wave Interference", url: "https://phet.colorado.edu/sims/html/wave-interference/latest/wave-interference_en.html" },
-        { name: "Wave on a String", url: "https://phet.colorado.edu/sims/html/wave-on-a-string/latest/wave-on-a-string_en.html" }
-      ],
-      "Work, Energy & Power": [
-        { name: "Generator", url: "https://phet.colorado.edu/sims/html/generator/latest/generator_en.html" },
-        { name: "Faraday's Electromagnetic Lab", url: "https://phet.colorado.edu/sims/html/faradays-electromagnetic-lab/latest/faradays-electromagnetic-lab_en.html" },
-        { name: "Energy Skate Park", url: "https://phet.colorado.edu/sims/html/energy-skate-park/latest/energy-skate-park_en.html" },
-        { name: "Gas Properties", url: "https://phet.colorado.edu/sims/html/gas-properties/latest/gas-properties_en.html" },
-        { name: "Energy Forms and Changes", url: "https://phet.colorado.edu/sims/html/energy-forms-and-changes/latest/energy-forms-and-changes_en.html" },
-        { name: "Masses and Springs", url: "https://phet.colorado.edu/sims/html/masses-and-springs/latest/masses-and-springs_en.html" },
-        { name: "Pendulum Lab", url: "https://phet.colorado.edu/sims/html/pendulum-lab/latest/pendulum-lab_en.html" },
-        { name: "Hooke's Law", url: "https://phet.colorado.edu/sims/html/hookes-law/latest/hookes-law_en.html" },
-        { name: "Energy Skate Park: Basics", url: "https://phet.colorado.edu/sims/html/energy-skate-park-basics/latest/energy-skate-park-basics_en.html" }
-      ],
-      "Heat & Thermo": [
-        { name: "Diffusion", url: "https://phet.colorado.edu/sims/html/diffusion/latest/diffusion_en.html" },
-        { name: "Gases Intro", url: "https://phet.colorado.edu/sims/html/gases-intro/latest/gases-intro_en.html" },
-        { name: "Gas Properties", url: "https://phet.colorado.edu/sims/html/gas-properties/latest/gas-properties_en.html" },
-        { name: "Energy Forms and Changes", url: "https://phet.colorado.edu/sims/html/energy-forms-and-changes/latest/energy-forms-and-changes_en.html" },
-        { name: "States of Matter: Basics", url: "https://phet.colorado.edu/sims/html/states-of-matter-basics/latest/states-of-matter-basics_en.html" },
-        { name: "States of Matter", url: "https://phet.colorado.edu/sims/html/states-of-matter/latest/states-of-matter_en.html" },
-        { name: "Plinko Probability", url: "https://phet.colorado.edu/sims/html/plinko-probability/latest/plinko-probability_en.html" },
-        { name: "Atomic Interactions", url: "https://phet.colorado.edu/sims/html/atomic-interactions/latest/atomic-interactions_en.html" },
-        { name: "Friction", url: "https://phet.colorado.edu/sims/html/friction/latest/friction_en.html" }
-      ],
-      "Quantum Phenomena": [
-        { name: "Quantum Measurement", url: "https://phet.colorado.edu/sims/html/quantum-measurement/latest/quantum-measurement_en.html" },
-        { name: "Models of the Hydrogen Atom", url: "https://phet.colorado.edu/sims/html/models-of-the-hydrogen-atom/latest/models-of-the-hydrogen-atom_en.html" },
-        { name: "Fourier: Making Waves", url: "https://phet.colorado.edu/sims/html/fourier-making-waves/latest/fourier-making-waves_en.html" },
-        { name: "Blackbody Spectrum", url: "https://phet.colorado.edu/sims/html/blackbody-spectrum/latest/blackbody-spectrum_en.html" },
-        { name: "Rutherford Scattering", url: "https://phet.colorado.edu/sims/html/rutherford-scattering/latest/rutherford-scattering_en.html" }
-      ],
-      "Light & Radiation": [
-        { name: "Models of the Hydrogen Atom", url: "https://phet.colorado.edu/sims/html/models-of-the-hydrogen-atom/latest/models-of-the-hydrogen-atom_en.html" },
-        { name: "Geometric Optics: Basics", url: "https://phet.colorado.edu/sims/html/geometric-optics-basics/latest/geometric-optics-basics_en.html" },
-        { name: "Geometric Optics", url: "https://phet.colorado.edu/sims/html/geometric-optics/latest/geometric-optics_en.html" },
-        { name: "Fourier: Making Waves", url: "https://phet.colorado.edu/sims/html/fourier-making-waves/latest/fourier-making-waves_en.html" },
-        { name: "Waves Intro", url: "https://phet.colorado.edu/sims/html/waves-intro/latest/waves-intro_en.html" },
-        { name: "Blackbody Spectrum", url: "https://phet.colorado.edu/sims/html/blackbody-spectrum/latest/blackbody-spectrum_en.html" },
-        { name: "Wave Interference", url: "https://phet.colorado.edu/sims/html/wave-interference/latest/wave-interference_en.html" },
-        { name: "Bending Light", url: "https://phet.colorado.edu/sims/html/molecules-and-light/latest/molecules-and-light_en.html" },
-        { name: "Color Vision", url: "https://phet.colorado.edu/sims/html/color-vision/latest/color-vision_en.html" }
-      ],
-      "Electricity, Magnets & Circuits": [
-        { name: "Generator", url: "https://phet.colorado.edu/sims/html/generator/latest/generator_en.html" },
-        { name: "Magnets and Electromagnets", url: "https://phet.colorado.edu/sims/html/magnets-and-electromagnets/latest/magnets-and-electromagnets_en.html" },
-        { name: "Magnet and Compass", url: "https://phet.colorado.edu/sims/html/magnet-and-compass/latest/magnet-and-compass_en.html" },
-        { name: "Faraday's Electromagnetic Lab", url: "https://phet.colorado.edu/sims/html/faradays-electromagnetic-lab/latest/faradays-electromagnetic-lab_en.html" },
-        { name: "Circuit Construction Kit: AC", url: "https://phet.colorado.edu/sims/html/circuit-construction-kit-ac/latest/circuit-construction-kit-ac_en.html" },
-        { name: "Circuit Construction Kit: AC - Virtual Lab", url: "https://phet.colorado.edu/sims/html/circuit-construction-kit-ac-virtual-lab/latest/circuit-construction-kit-ac-virtual-lab_en.html" },
-        { name: "Coulomb's Law", url: "https://phet.colorado.edu/sims/html/coulombs-law/latest/coulombs-law_en.html" },
-        { name: "Capacitor Lab: Basics", url: "https://phet.colorado.edu/sims/html/capacitor-lab-basics/latest/capacitor-lab-basics_en.html" },
-        { name: "Circuit Construction Kit: DC - Virtual Lab", url: "https://phet.colorado.edu/sims/html/circuit-construction-kit-dc-virtual-lab/latest/circuit-construction-kit-dc-virtual-lab_en.html" },
-        { name: "Circuit Construction Kit: DC", url: "https://phet.colorado.edu/sims/html/circuit-construction-kit-dc/latest/circuit-construction-kit-dc_en.html" },
-        { name: "Charges and Fields", url: "https://phet.colorado.edu/sims/html/charges-and-fields/latest/charges-and-fields_en.html" },
-        { name: "Faraday's Law", url: "https://phet.colorado.edu/sims/html/faradays-law/latest/faradays-law_en.html" },
-        { name: "John Travoltage", url: "https://phet.colorado.edu/sims/html/john-travoltage/latest/john-travoltage_en.html" },
-        { name: "Balloons and Static Electricity", url: "https://phet.colorado.edu/sims/html/balloons-and-static-electricity/latest/balloons-and-static-electricity_en.html" },
-        { name: "Ohm's Law", url: "https://phet.colorado.edu/sims/html/ohms-law/latest/ohms-law_en.html" },
-        { name: "Resistance in a Wire", url: "https://phet.colorado.edu/sims/html/resistance-in-a-wire/latest/resistance-in-a-wire_en.html" }
-      ]
-    }
-  },
-  biology: {
-    title: "Biology",
-    chapters: {
-      "General Biology": [
-        { name: "Membrane Transport", url: "https://phet.colorado.edu/sims/html/membrane-transport/latest/membrane-transport_en.html" },
-        { name: "Density", url: "https://phet.colorado.edu/sims/html/density/latest/density_en.html" },
-        { name: "Natural Selection", url: "https://phet.colorado.edu/sims/html/natural-selection/latest/natural-selection_en.html" },
-        { name: "Gene Expression Essentials", url: "https://phet.colorado.edu/sims/html/gene-expression-essentials/latest/gene-expression-essentials_en.html" },
-        { name: "Molecule Polarity", url: "https://phet.colorado.edu/sims/html/molecule-polarity/latest/molecule-polarity_en.html" },
-        { name: "Neuron", url: "https://phet.colorado.edu/sims/html/neuron/latest/neuron_en.html" },
-        { name: "Color Vision", url: "https://phet.colorado.edu/sims/html/color-vision/latest/color-vision_en.html" },
-        { name: "pH Scale", url: "https://phet.colorado.edu/sims/html/ph-scale/latest/ph-scale_en.html" }
-      ]
-    }
-  },
-  chemistry: {
-    title: "Chemistry",
-    chapters: {
-      "General Chemistry": [
-        { name: "Membrane Transport", url: "https://phet.colorado.edu/sims/html/membrane-transport/latest/membrane-transport_en.html" },
-        { name: "Models of the Hydrogen Atom", url: "https://phet.colorado.edu/sims/html/models-of-the-hydrogen-atom/latest/models-of-the-hydrogen-atom_en.html" },
-        { name: "Density", url: "https://phet.colorado.edu/sims/html/density/latest/density_en.html" },
-        { name: "Build a Molecule", url: "https://phet.colorado.edu/sims/html/build-a-molecule/latest/build-a-molecule_en.html" },
-        { name: "Diffusion", url: "https://phet.colorado.edu/sims/html/diffusion/latest/diffusion_en.html" },
-        { name: "Gases Intro", url: "https://phet.colorado.edu/sims/html/gases-intro/latest/gases-intro_en.html" },
-        { name: "Gas Properties", url: "https://phet.colorado.edu/sims/html/gas-properties/latest/gas-properties_en.html" },
-        { name: "Energy Forms and Changes", url: "https://phet.colorado.edu/sims/html/energy-forms-and-changes/latest/energy-forms-and-changes_en.html" },
-        { name: "Coulomb's Law", url: "https://phet.colorado.edu/sims/html/coulombs-law/latest/coulombs-law_en.html" },
-        { name: "Molecule Polarity", url: "https://phet.colorado.edu/sims/html/molecule-polarity/latest/molecule-polarity_en.html" },
-        { name: "States of Matter: Basics", url: "https://phet.colorado.edu/sims/html/states-of-matter-basics/latest/states-of-matter-basics_en.html" },
-        { name: "States of Matter", url: "https://phet.colorado.edu/sims/html/states-of-matter/latest/states-of-matter_en.html" },
-        { name: "Atomic Interactions", url: "https://phet.colorado.edu/sims/html/atomic-interactions/latest/atomic-interactions_en.html" },
-        { name: "Rutherford Scattering", url: "https://phet.colorado.edu/sims/html/rutherford-scattering/latest/rutherford-scattering_en.html" },
-        { name: "Isotopes and Atomic Mass", url: "https://phet.colorado.edu/sims/html/isotopes-and-atomic-mass/latest/isotopes-and-atomic-mass_en.html" },
-        { name: "Molecules and Light", url: "https://phet.colorado.edu/sims/html/molecules-and-light/latest/molecules-and-light_en.html" },
-        { name: "Molecule Shapes", url: "https://phet.colorado.edu/sims/html/molecule-shapes/latest/molecule-shapes_en.html" },
-        { name: "Molecule Shapes: Basics", url: "https://phet.colorado.edu/sims/html/molecule-shapes-basics/latest/molecule-shapes-basics_en.html" },
-        { name: "Reactants, Products and Leftovers", url: "https://phet.colorado.edu/sims/html/reactants-products-and-leftovers/latest/reactants-products-and-leftovers_en.html" },
-        { name: "pH Scale: Basics", url: "https://phet.colorado.edu/sims/html/ph-scale-basics/latest/ph-scale-basics_en.html" },
-        { name: "Wave on a String", url: "https://phet.colorado.edu/sims/html/wave-on-a-string/latest/wave-on-a-string_en.html" },
-        { name: "pH Scale", url: "https://phet.colorado.edu/sims/html/ph-scale/latest/ph-scale_en.html" },
-        { name: "Balancing Chemical Equations", url: "https://phet.colorado.edu/sims/html/balancing-chemical-equations/latest/balancing-chemical-equations_en.html" },
-        { name: "Acid-Base Solutions", url: "https://phet.colorado.edu/sims/html/acid-base-solutions/latest/acid-base-solutions_en.html" },
-        { name: "Concentration", url: "https://phet.colorado.edu/sims/html/concentration/latest/concentration_en.html" },
-        { name: "Balloons and Static Electricity", url: "https://phet.colorado.edu/sims/html/balloons-and-static-electricity/latest/balloons-and-static-electricity_en.html" },
-        { name: "Beer's Law Lab", url: "https://phet.colorado.edu/sims/html/beers-law-lab/latest/beers-law-lab_en.html" },
-        { name: "Molarity", url: "https://phet.colorado.edu/sims/html/molarity/latest/molarity_en.html" },
-        { name: "Build an Atom", url: "https://phet.colorado.edu/sims/html/build-an-atom/latest/build-an-atom_en.html" }
-      ],
-      "Quantum Chemistry": [
-        { name: "Quantum Coin Toss", url: "https://phet.colorado.edu/sims/html/quantum-coin-toss/latest/quantum-coin-toss_en.html" },
-        { name: "Quantum Measurement", url: "https://phet.colorado.edu/sims/html/quantum-measurement/latest/quantum-measurement_en.html" },
-        { name: "Models of the Hydrogen Atom", url: "https://phet.colorado.edu/sims/html/models-of-the-hydrogen-atom/latest/models-of-the-hydrogen-atom_en.html" },
-        { name: "Fourier: Making Waves", url: "https://phet.colorado.edu/sims/html/fourier-making-waves/latest/fourier-making-waves_en.html" },
-        { name: "Blackbody Spectrum", url: "https://phet.colorado.edu/sims/html/blackbody-spectrum/latest/blackbody-spectrum_en.html" }
-      ]
-    }
-  },
-  math: {
-    title: "Math & Statistics",
-    chapters: {
-      "Math Concepts": [
-        { name: "Number Pairs", url: "https://phet.colorado.edu/sims/html/number-pairs/latest/number-pairs_en.html" },
-        { name: "Mean: Share and Balance", url: "https://phet.colorado.edu/sims/html/mean-share-and-balance/latest/mean-share-and-balance_en.html" },
-        { name: "Center and Variability", url: "https://phet.colorado.edu/sims/html/center-and-variability/latest/center-and-variability_en.html" },
-        { name: "Quadrilateral", url: "https://phet.colorado.edu/sims/html/quadrilateral/latest/quadrilateral_en.html" },
-        { name: "Calculus Grapher", url: "https://phet.colorado.edu/sims/html/calculus-grapher/latest/calculus-grapher_en.html" },
-        { name: "Number Compare", url: "https://phet.colorado.edu/sims/html/number-compare/latest/number-compare_en.html" },
-        { name: "Number Play", url: "https://phet.colorado.edu/sims/html/number-play/latest/number-play_en.html" },
-        { name: "Number Line: Distance", url: "https://phet.colorado.edu/sims/html/number-line-distance/latest/number-line-distance_en.html" },
-        { name: "Ratio and Proportion", url: "https://phet.colorado.edu/sims/html/ratio-and-proportion/latest/ratio-and-proportion_en.html" },
-        { name: "Number Line: Operations", url: "https://phet.colorado.edu/sims/html/number-line-operations/latest/number-line-operations_en.html" },
-        { name: "Number Line: Integers", url: "https://phet.colorado.edu/sims/html/number-line-integers/latest/number-line-integers_en.html" },
-        { name: "Vector Addition: Equations", url: "https://phet.colorado.edu/sims/html/vector-addition-equations/latest/vector-addition-equations_en.html" },
-        { name: "Vector Addition", url: "https://phet.colorado.edu/sims/html/vector-addition/latest/vector-addition_en.html" },
-        { name: "Fractions: Mixed Numbers", url: "https://phet.colorado.edu/sims/html/fractions-mixed-numbers/latest/fractions-mixed-numbers_en.html" },
-        { name: "Fractions: Intro", url: "https://phet.colorado.edu/sims/html/fractions-intro/latest/fractions-intro_en.html" },
-        { name: "Build a Fraction", url: "https://phet.colorado.edu/sims/html/build-a-fraction/latest/build-a-fraction_en.html" },
-        { name: "Fractions: Equality", url: "https://phet.colorado.edu/sims/html/fractions-equality/latest/fractions-equality_en.html" },
-        { name: "Graphing Quadratics", url: "https://phet.colorado.edu/sims/html/graphing-quadratics/latest/graphing-quadratics_en.html" },
-        { name: "Equality Explorer: Two Variables", url: "https://phet.colorado.edu/sims/html/equality-explorer-two-variables/latest/equality-explorer-two-variables_en.html" },
-        { name: "Equality Explorer: Basics", url: "https://phet.colorado.edu/sims/html/equality-explorer-basics/latest/equality-explorer-basics_en.html" },
-        { name: "Equality Explorer", url: "https://phet.colorado.edu/sims/html/equality-explorer/latest/equality-explorer_en.html" },
-        { name: "Area Model Algebra", url: "https://phet.colorado.edu/sims/html/area-model-algebra/latest/area-model-algebra_en.html" },
-        { name: "Area Model Decimals", url: "https://phet.colorado.edu/sims/html/area-model-decimals/latest/area-model-decimals_en.html" },
-        { name: "Area Model Multiplication", url: "https://phet.colorado.edu/sims/html/area-model-multiplication/latest/area-model-multiplication_en.html" },
-        { name: "Area Model Introduction", url: "https://phet.colorado.edu/sims/html/area-model-introduction/latest/area-model-introduction_en.html" },
-        { name: "Expression Exchange", url: "https://phet.colorado.edu/sims/html/expression-exchange/latest/expression-exchange_en.html" },
-        { name: "Graphing Slope-Intercept", url: "https://phet.colorado.edu/sims/html/graphing-slope-intercept/latest/graphing-slope-intercept_en.html" },
-        { name: "Function Builder: Basics", url: "https://phet.colorado.edu/sims/html/function-builder-basics/latest/function-builder-basics_en.html" },
-        { name: "Proportion Playground", url: "https://phet.colorado.edu/sims/html/proportion-playground/latest/proportion-playground_en.html" },
-        { name: "Unit Rates", url: "https://phet.colorado.edu/sims/html/unit-rates/latest/unit-rates_en.html" },
-        { name: "Make a Ten", url: "https://phet.colorado.edu/sims/html/make-a-ten/latest/make-a-ten_en.html" },
-        { name: "Plinko Probability", url: "https://phet.colorado.edu/sims/html/plinko-probability/latest/plinko-probability_en.html" },
-        { name: "Function Builder", url: "https://phet.colorado.edu/sims/html/function-builder/latest/function-builder_en.html" },
-        { name: "Trig Tour", url: "https://phet.colorado.edu/sims/html/trig-tour/latest/trig-tour_en.html" },
-        { name: "Arithmetic", url: "https://phet.colorado.edu/sims/html/arithmetic/latest/arithmetic_en.html" },
-        { name: "Least-Squares Regression", url: "https://phet.colorado.edu/sims/html/least-squares-regression/latest/least-squares-regression_en.html" },
-        { name: "Area Builder", url: "https://phet.colorado.edu/sims/html/area-builder/latest/area-builder_en.html" },
-        { name: "Graphing Lines", url: "https://phet.colorado.edu/sims/html/graphing-lines/latest/graphing-lines_en.html" },
-        { name: "Fraction Matcher", url: "https://phet.colorado.edu/sims/html/fraction-matcher/latest/fraction-matcher_en.html" }
-      ],
-      "Math Applications": [
-        { name: "Projectile Sampling Distributions", url: "https://phet.colorado.edu/sims/html/projectile-sampling-distributions/latest/projectile-sampling-distributions_en.html" },
-        { name: "Projectile Data Lab", url: "https://phet.colorado.edu/sims/html/projectile-data-lab/latest/projectile-data-lab_en.html" },
-        { name: "Kepler's Laws", url: "https://phet.colorado.edu/sims/html/keplers-laws/latest/keplers-laws_en.html" },
-        { name: "Fourier: Making Waves", url: "https://phet.colorado.edu/sims/html/fourier-making-waves/latest/fourier-making-waves_en.html" },
-        { name: "Curve Fitting", url: "https://phet.colorado.edu/sims/html/curve-fitting/latest/curve-fitting_en.html" },
-        { name: "Masses and Springs", url: "https://phet.colorado.edu/sims/html/masses-and-springs/latest/masses-and-springs_en.html" },
-        { name: "Pendulum Lab", url: "https://phet.colorado.edu/sims/html/pendulum-lab/latest/pendulum-lab_en.html" },
-        { name: "Projectile Motion", url: "https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_en.html" },
-        { name: "Wave on a String", url: "https://phet.colorado.edu/sims/html/wave-on-a-string/latest/wave-on-a-string_en.html" },
-        { name: "Balancing Act", url: "https://phet.colorado.edu/sims/html/balancing-act/latest/balancing-act_en.html" },
-        { name: "Ohm's Law", url: "https://phet.colorado.edu/sims/html/ohms-law/latest/ohms-law_en.html" },
-        { name: "Resistance in a Wire", url: "https://phet.colorado.edu/sims/html/resistance-in-a-wire/latest/resistance-in-a-wire_en.html" }
-      ]
-    }
-  },
-  earth: {
-    title: "Earth & Space",
-    chapters: {
-      "Earth & Space": [
-        { name: "Magnet and Compass", url: "https://phet.colorado.edu/sims/html/magnet-and-compass/latest/magnet-and-compass_en.html" },
-        { name: "Kepler's Laws", url: "https://phet.colorado.edu/sims/html/keplers-laws/latest/keplers-laws_en.html" },
-        { name: "My Solar System", url: "https://phet.colorado.edu/sims/html/my-solar-system/latest/my-solar-system_en.html" },
-        { name: "Greenhouse Effect", url: "https://phet.colorado.edu/sims/html/greenhouse-effect/latest/greenhouse-effect_en.html" },
-        { name: "Density", url: "https://phet.colorado.edu/sims/html/density/latest/density_en.html" },
-        { name: "Gravity Force Lab: Basics", url: "https://phet.colorado.edu/sims/html/gravity-force-lab-basics/latest/gravity-force-lab-basics_en.html" },
-        { name: "Waves Intro", url: "https://phet.colorado.edu/sims/html/waves-intro/latest/waves-intro_en.html" },
-        { name: "Diffusion", url: "https://phet.colorado.edu/sims/html/diffusion/latest/diffusion_en.html" },
-        { name: "Gases Intro", url: "https://phet.colorado.edu/sims/html/gases-intro/latest/gases-intro_en.html" },
-        { name: "Gas Properties", url: "https://phet.colorado.edu/sims/html/gas-properties/latest/gas-properties_en.html" },
-        { name: "Blackbody Spectrum", url: "https://phet.colorado.edu/sims/html/blackbody-spectrum/latest/blackbody-spectrum_en.html" },
-        { name: "Wave Interference", url: "https://phet.colorado.edu/sims/html/wave-interference/latest/wave-interference_en.html" },
-        { name: "Gravity and Orbits", url: "https://phet.colorado.edu/sims/html/gravity-and-orbits/latest/gravity-and-orbits_en.html" },
-        { name: "Molecules and Light", url: "https://phet.colorado.edu/sims/html/molecules-and-light/latest/molecules-and-light_en.html" },
-        { name: "Wave on a String", url: "https://phet.colorado.edu/sims/html/wave-on-a-string/latest/wave-on-a-string_en.html" },
-        { name: "pH Scale", url: "https://phet.colorado.edu/sims/html/ph-scale/latest/ph-scale_en.html" },
-        { name: "Under Pressure", url: "https://phet.colorado.edu/sims/html/under-pressure/latest/under-pressure_en.html" },
-        { name: "Gravity Force Lab", url: "https://phet.colorado.edu/sims/html/gravity-force-lab/latest/gravity-force-lab_en.html" },
-        { name: "Balloons and Static Electricity", url: "https://phet.colorado.edu/sims/html/balloons-and-static-electricity/latest/balloons-and-static-electricity_en.html" }
-      ]
-    }
-  }
-};
-
-
-// -----------------------------------------
-// 2. Free Video Content Data
-// -----------------------------------------
-const videoData = {
-  biology: {
-    title: "Biology",
-    chapters: {
-      "Free Video Content": [
-        { name: "CELL: The Building Block of Life", url: "https://www.youtube.com/embed/IkYy7SFXOpg" },
-        { name: "Tissues", url: "https://www.youtube.com/embed/fD6eqAlUxY8" },
-        { name: "Animal Tissues", url: "https://www.youtube.com/embed/iaWpXFWSDWA" },
-        { name: "Plant Tissues", url: "https://www.youtube.com/embed/2ZTYOF5EwQs" },
-        { name: "Life Process", url: "https://www.youtube.com/embed/e0KhpV6V9YY" },
-        { name: "Control and Co-ordination", url: "https://www.youtube.com/embed/Y7vcE2eaeeg" },
-        { name: "Breathing and Respiration", url: "https://www.youtube.com/embed/HCbpd8WbyLA" },
-        { name: "Autotrophic Nutrition in Plants", url: "https://www.youtube.com/embed/A4tqiGHUWyc" },
-        { name: "Human Respiratory System", url: "https://www.youtube.com/embed/TSAqtzgjl-Q" },
-        { name: "Variegated Leaf Experiment", url: "https://www.youtube.com/embed/-Z7Daq7JuK4" },
-        { name: "Nutrition in Plants", url: "https://www.youtube.com/embed/P0I3FJoYDO0" },
-        { name: "How Do Neurons Works?", url: "https://www.youtube.com/embed/qB2kXsF68uw" },
-        { name: "Respiration", url: "https://www.youtube.com/embed/L85bKEsUv3g" },
-        { name: "Nutrition in Human", url: "https://www.youtube.com/embed/yE3GlzspUJk" },
-        { name: "Blood and Blood Vessels", url: "https://www.youtube.com/embed/E-YOyz0bejM" },
-        { name: "Improvement in Food Resources", url: "https://www.youtube.com/embed/tY9EyoPFs5o" },
-        { name: "Heredity and Evolution", url: "https://www.youtube.com/embed/as157ZmxHzM" },
-        { name: "Transportation", url: "https://www.youtube.com/embed/LVVbKoN8Duo" },
-        { name: "Excretion", url: "https://www.youtube.com/embed/KRiG2FrNYw8" },
-        { name: "Reproduction", url: "https://www.youtube.com/embed/f2PUMb2ngxE" },
-        { name: "Asexual Reproduction", url: "https://www.youtube.com/embed/68fVEQcftTw" },
-        { name: "Sexual Reproduction in Plants", url: "https://www.youtube.com/embed/PtP_5k0tB_M" }
-      ]
-    }
-  },
-  physics: {
-    title: "Physics",
-    chapters: {
-      "Free Video Content": [
-        { name: "Current Electricity", url: "https://www.youtube.com/embed/AlDeY2m3RPM" },
-        { name: "Refraction of Light", url: "https://www.youtube.com/embed/6qdkpXoqugw" },
-        { name: "Work, Energy and Power", url: "https://www.youtube.com/embed/KtHqOtCVAvc" },
-        { name: "Motion in a Plane", url: "https://www.youtube.com/embed/layV0wd-6sE" },
-        { name: "Light - Reflection and Refraction", url: "https://www.youtube.com/embed/--tPQ4iui1c" },
-        { name: "Law of Motion", url: "https://www.youtube.com/embed/aBEhb3LEYf4" },
-        { name: "Gravitation", url: "https://www.youtube.com/embed/jW2_H6-_72A" },
-        { name: "Moving Charges and Magnetism", url: "https://www.youtube.com/embed/zZLix447wrU" },
-        { name: "Motion in a Straight Line", url: "https://www.youtube.com/embed/eqZy-ielD1U" },
-        { name: "Biot-Savart Law", url: "https://www.youtube.com/embed/UIk-h_u3uac" },
-        { name: "Wave Optics", url: "https://www.youtube.com/embed/X_NMkbbb974" },
-        { name: "Electric Charges and Fields", url: "https://www.youtube.com/embed/eCZ5IDudt44" },
-        { name: "Semiconductor Electronics", url: "https://www.youtube.com/embed/92vPQGYBOkA" },
-        { name: "Gauss's Law", url: "https://www.youtube.com/embed/V17N4ywkYn4" },
-        { name: "Mechanical Properties of Fluids", url: "https://www.youtube.com/embed/7JMM54STTno" },
-        { name: "Ray Optics and Optical Instruments", url: "https://www.youtube.com/embed/1R5vH6KIpIk" },
-        { name: "Projectile Motion", url: "https://www.youtube.com/embed/o_TTvaGzTT0" },
-        { name: "Ohm's Law", url: "https://www.youtube.com/embed/SrFcg_VvNUY" },
-        { name: "P-N Junction Diode", url: "https://www.youtube.com/embed/qu9reCzzrco" },
-        { name: "Works and Energy", url: "https://www.youtube.com/embed/WliahhFAL8g" },
-        { name: "Diffraction of Light", url: "https://www.youtube.com/embed/XMC0Cd_TK3U" },
-        { name: "Dispersion of White Light", url: "https://www.youtube.com/embed/QU-iPSnAjc8" }
-      ]
-    }
-  },
-  chemistry: {
-    title: "Chemistry",
-    chapters: {
-      "Free Video Content": [
-        { name: "Solutions", url: "https://www.youtube.com/embed/VFjUOO7ngCE" },
-        { name: "General Chemistry", url: "https://www.youtube.com/embed/5iTOphGnCtg" },
-        { name: "Electro Chemistry", url: "https://www.youtube.com/embed/p8W1bJs6Gaw" },
-        { name: "Chemical Reaction and Equations", url: "https://www.youtube.com/embed/AEyJ0MpddzQ" },
-        { name: "Chemical Kinetics", url: "https://www.youtube.com/embed/x9x53P8iP_g" },
-        { name: "D and F Block Elements", url: "https://www.youtube.com/embed/hRRdT6WURpM" },
-        { name: "Atom and Nuclei", url: "https://www.youtube.com/embed/dArdQoh84Cw" },
-        { name: "Periodic Classification of Elements", url: "https://www.youtube.com/embed/OQ0L7aaIdac" },
+  if (currentTool === 'selected-eraser' && selectedEraserLasso?.pointerId === e.pointerId) {
+    const boundary = selectedEraserLasso.points;
+    selectedEraserLasso = null;
