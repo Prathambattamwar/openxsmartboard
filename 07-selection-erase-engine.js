@@ -1,3 +1,194 @@
+    if (boundary.length >= 3) {
+      eraseInsideSelectedBoundary(boundary);
+      saveState();
+      syncCurrentPage();
+    }
+    redrawBoard();
+    return;
+  }
+
+  if (currentTool === 'select') {
+    if (isResizing) {
+      isResizing = false;
+      resizeShape = null;
+      selectionResizeState = null;
+      redrawBoard();
+      saveState();
+      return;
+    }
+    if (isDragging) {
+      isDragging = false;
+      if (lassoBox) {
+        const lx1 = Math.min(lassoBox.x, lassoBox.x + lassoBox.w);
+        const lx2 = Math.max(lassoBox.x, lassoBox.x + lassoBox.w);
+        const ly1 = Math.min(lassoBox.y, lassoBox.y + lassoBox.h);
+        const ly2 = Math.max(lassoBox.y, lassoBox.y + lassoBox.h);
+
+        selectedShapes = shapes.filter(s => {
+          let sx1, sy1, sx2, sy2;
+          
+          if (s.tool === 'line') {
+            sx1 = Math.min(s.x1, s.x2); sx2 = Math.max(s.x1, s.x2);
+            sy1 = Math.min(s.y1, s.y2); sy2 = Math.max(s.y1, s.y2);
+          } else if (s.tool === 'circle') {
+            sx1 = s.x - s.radius; sx2 = s.x + s.radius;
+            sy1 = s.y - s.radius; sy2 = s.y + s.radius;
+          } else if (['rect', 'image', 'text', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(s.tool)) {
+            sx1 = s.x; sx2 = s.x + (s.w || 0);
+            sy1 = s.y; sy2 = s.y + (s.h || 0);
+          } else if (s.points && s.points.length > 0) {
+            sx1 = Infinity; sy1 = Infinity; sx2 = -Infinity; sy2 = -Infinity;
+            s.points.forEach(p => {
+              sx1 = Math.min(sx1, p.x); sy1 = Math.min(sy1, p.y);
+              sx2 = Math.max(sx2, p.x); sy2 = Math.max(sy2, p.y);
+            });
+          } else {
+            return false;
+          }
+          
+          return !(sx2 < lx1 || sx1 > lx2 || sy2 < ly1 || sy1 > ly2);
+        });
+        lassoBox = null;
+      }
+      redrawBoard();
+      saveState();
+    }
+    return;
+  }
+
+  if (!activePointers.has(e.pointerId)) return;
+
+  const stroke = activePointers.get(e.pointerId);
+
+ if (!stroke.isInvalidated) {
+    if (stroke.tool === 'eraser') {
+      hideNormalEraserCursor();
+      redrawBoard();
+    }
+    
+    // YEH FIX HAI: Agar sirf ek dot/tap hai, toh usi point ko duplicate kar do
+    if (stroke.points.length === 1) {
+      stroke.points.push({ x: stroke.points[0].x, y: stroke.points[0].y });
+    }
+
+    if (['pen', 'marker', 'highlighter', 'glitter', 'textpen', 'chinese'].includes(stroke.tool) && stroke.points.length >= 2) {
+      const newShape = {
+        tool: stroke.tool,
+        points: [...stroke.points],
+        color: stroke.color,
+        size: stroke.size,
+        isPalm: false 
+      };
+      shapes.push(newShape);
+      redrawBoard();
+      
+     if (stroke.tool === 'textpen') {
+       pendingOCRStrokes.push(newShape);
+       clearTimeout(ocrTimeout);
+       // Timeout increased to 2.5 seconds
+       ocrTimeout = setTimeout(processTextPen, 2500);
+    }
+    }
+
+    if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+      const pts = stroke.points;
+      if (pts.length >= 2) {
+        const start = pts[0];
+        const curr = pts[pts.length - 1];
+        
+        if (stroke.tool === 'line') {
+          shapes.push({ tool: 'line', x1: start.x, y1: start.y, x2: curr.x, y2: curr.y, color: stroke.color, size: stroke.size });
+        } else if (stroke.tool === 'rect') {
+          shapes.push({ tool: 'rect', x: Math.min(start.x, curr.x), y: Math.min(start.y, curr.y), w: Math.abs(curr.x - start.x), h: Math.abs(curr.y - start.y), color: stroke.color, size: stroke.size });
+        } else if (stroke.tool === 'circle') {
+          const cx = (start.x + curr.x) / 2;
+          const cy = (start.y + curr.y) / 2;
+          const radius = Math.max(Math.abs(curr.x - start.x), Math.abs(curr.y - start.y)) / 2;
+          shapes.push({ tool: 'circle', x: cx, y: cy, radius: radius, color: stroke.color, size: stroke.size });
+        } else {
+          shapes.push({ 
+            tool: stroke.tool, 
+            x: Math.min(start.x, curr.x), 
+            y: Math.min(start.y, curr.y), 
+            w: Math.abs(curr.x - start.x), 
+            h: Math.abs(curr.y - start.y), 
+            color: stroke.color, 
+            size: stroke.size 
+          });
+        }
+      }
+      redrawBoard(); 
+    }
+  }
+
+  activePointers.delete(e.pointerId);
+  if (stroke.tool === 'eraser') hideNormalEraserCursor();
+  processEraserClusters();
+  needsDraftRender = true; 
+
+  if (activePointers.size === 0) {
+    saveState();
+    syncCurrentPage();
+  }
+}
+
+canvas.addEventListener('pointerup', handlePointerEnd);
+canvas.addEventListener('pointercancel', handlePointerEnd);
+canvas.addEventListener('pointerout', handlePointerEnd);
+
+function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight / 2 - 90) {
+  const note = document.createElement('div');
+  note.className = 'sticky-note';
+  note.style.left = `${x}px`;
+  note.style.top = `${y}px`;
+  note.style.zIndex = '9999';
+
+  const noteBg = toolColors.pen === '#000000' ? '#fef08a' : toolColors.pen;
+  note.style.backgroundColor = noteBg;
+
+  note.innerHTML = `
+    <div class="sticky-header">
+      <span class="sticky-title">NOTE</span>
+      <button class="sticky-delete" title="Delete Note">✕</button>
+    </div>
+    <textarea class="sticky-textarea" placeholder="Type here..."></textarea>
+  `;
+
+  note.querySelector('.sticky-delete').addEventListener('click', (e) => {
+    e.stopPropagation();
+    note.remove();
+  });
+
+  let isDraggingNote = false;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  // --- STICKY NOTE PROPAGATION FIX ---
+  note.addEventListener('pointerdown', (e) => {
+    e.stopPropagation(); // Prevents canvas from receiving the click
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return;
+    
+    isDraggingNote = true;
+    offsetX = e.clientX - note.offsetLeft;
+    offsetY = e.clientY - note.offsetTop;
+    note.setPointerCapture(e.pointerId);
+  });
+
+  note.addEventListener('pointermove', (e) => {
+    if (!isDraggingNote) return;
+    note.style.left = `${e.clientX - offsetX}px`;
+    note.style.top = `${e.clientY - offsetY}px`;
+  });
+
+  note.addEventListener('pointerup', (e) => {
+    isDraggingNote = false;
+    try { note.releasePointerCapture(e.pointerId); } catch(err) {}
+  });
+
+  document.body.appendChild(note);
+}
+
+// ============================================================================
 // --- PREMIUM SIMULATIONS INTEGRATION ---
 // ============================================================================
 
@@ -320,372 +511,3 @@ const videoData = {
         { name: "D and F Block Elements", url: "https://www.youtube.com/embed/hRRdT6WURpM" },
         { name: "Atom and Nuclei", url: "https://www.youtube.com/embed/dArdQoh84Cw" },
         { name: "Periodic Classification of Elements", url: "https://www.youtube.com/embed/OQ0L7aaIdac" },
-        { name: "Rate of Reaction", url: "https://www.youtube.com/embed/5M4WRT8j4QE" },
-        { name: "Osmosis and Osmotic Pressure", url: "https://www.youtube.com/embed/_80RXj38_EQ" },
-        { name: "Haloalkanes and Haloarenes", url: "https://www.youtube.com/embed/-uXGT0qUArg" },
-        { name: "Acid, Base and Salts", url: "https://www.youtube.com/embed/7lOLYCMl5cQ" },
-        { name: "Structure of Atom", url: "https://www.youtube.com/embed/UJ3BMz48lEE" }
-      ]
-    }
-  }
-};
-
-
-// -----------------------------------------
-// 3. e-Book Library Data
-// -----------------------------------------
-const eBooksData = {
-  maharashtra: {
-    title: "Maharashtra State Board",
-    chapters: {
-      "Classes 1 to 12": [
-        { name: "Class 1 to 12 Books", url: "https://books.ebalbharati.in/ebook.aspx" }
-      ]
-    }
-  },
-  ncert: {
-    title: "NCERT",
-    chapters: {
-      "All Classes": [
-        { name: "NCERT Textbooks ↗", url: "https://www.ncert.nic.in/textbook.php", external: true }
-      ]
-    }
-  }
-};
-
-
-// -----------------------------------------
-// UI logic & App State variables
-// -----------------------------------------
-let currentMode = '3d'; // Default active tab is '3d'
-let viewerAPI = null;   // Sketchfab Viewer API instance
-
-// ============================================================================
-// --- SIMULATIONS MODAL OPEN / CLOSE HANDLERS ---
-// ============================================================================
-const btnOpenSimulations = document.getElementById('btnOpenSimulations');
-const simulationsModal = document.getElementById('simulationsModal');
-const closeSimModalBtn = document.getElementById('closeSimModalBtn');
-
-function openSimModal(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-  // Close other open popovers and dropdowns
-  if (typeof closePopovers === 'function') closePopovers();
-  document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-
-  if (simulationsModal) {
-    simulationsModal.classList.remove('hidden');
-    // Ensure the active tab (3D Models by default) is loaded
-    if (typeof switchMode === 'function') {
-      switchMode(currentMode || '3d');
-    }
-  }
-}
-
-function closeSimModal(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-  if (simulationsModal) {
-    simulationsModal.classList.add('hidden');
-  }
-  // Pause 3D animation if it is running
-  if (typeof pauseAnimation === 'function') {
-    pauseAnimation();
-  }
-}
-
-// Open modal on click / touch
-btnOpenSimulations?.addEventListener('click', openSimModal);
-
-// Close modal when clicking the '×' button
-closeSimModalBtn?.addEventListener('click', closeSimModal);
-
-// Close modal when tapping the dark backdrop outside the window
-simulationsModal?.addEventListener('click', (e) => {
-  if (e.target === simulationsModal) {
-    closeSimModal(e);
-  }
-});
-
-// Expose globally as a fallback
-window.openSimModal = openSimModal;
-window.closeSimModal = closeSimModal;
-
-document.addEventListener("DOMContentLoaded", () => {
-  // Initialize the first tab explicitly upon load
-  switchMode('3d');
-
-  // Search input hit enter event listener
-  const searchInput = document.getElementById('searchInput');
-  if (searchInput) {
-    searchInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && currentMode === '3d') {
-        performSketchfabSearch();
-      }
-    });
-  }
-});
-
-// -----------------------------------------
-// Core Functions
-// -----------------------------------------
-
-// Switch between content modes (3D Models, 2D PhET, Videos, e-Books)
-window.switchMode = function(mode) {
-  currentMode = mode;
-
-  // Update UI Tab indicators safely
-  const tabs = ['tab-3d', 'tab-phet', 'tab-videos', 'tab-ebooks'];
-  tabs.forEach(tabId => {
-    const el = document.getElementById(tabId);
-    if(el) el.classList.toggle('active', tabId === `tab-${mode}`);
-  });
-
-  const searchInput = document.getElementById('searchInput');
-  const searchBtn = document.getElementById('searchBtn');
-  const container = document.getElementById("simTree");
-
-  if(searchInput) searchInput.value = "";
-
-  if (mode === '3d') {
-    if(searchInput) searchInput.placeholder = "Search 3D models (e.g. Heart)...";
-    if(searchBtn) searchBtn.classList.remove('hidden');
-    if(container) container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 24px; font-size: 0.9rem;">Type a query like <i>Human heart</i>, <i>Brain</i>, or <i>Skeleton</i> and press Search.</p>';
-  } else {
-    if(searchInput) searchInput.placeholder = "Search resources...";
-    if(searchBtn) searchBtn.classList.add('hidden');
-    renderTree();
-  }
-};
-
-window.onSearchInput = function(event) {
-  if (currentMode === '3d') {
-    if (event.key === 'Enter') {
-      performSketchfabSearch();
-    }
-  } else {
-    filterSimulations();
-  }
-};
-
-window.toggleSidebar = function() {
-  const sidePanel = document.getElementById("sidePanel");
-  if (sidePanel) {
-    sidePanel.classList.toggle("closed");
-  }
-};
-
-// Render static tree data for PhET, Videos, and eBooks
-function renderTree() {
-  const container = document.getElementById("simTree");
-  if (!container) return;
-
-  container.innerHTML = "";
-
-  let activeData;
-  if (currentMode === 'phet') activeData = phetData;
-  else if (currentMode === 'videos') activeData = videoData;
-  else if (currentMode === 'ebooks') activeData = eBooksData;
-  else return;
-
-  for (const [subjKey, subject] of Object.entries(activeData)) {
-    const subjHeader = document.createElement("div");
-    subjHeader.className = "subject-header";
-    subjHeader.innerHTML = `<span>${subject.title}</span> <span class="material-symbols-outlined" style="font-size: 1.2rem;">⌄</span>`;
-
-    const subjContent = document.createElement("div");
-    subjContent.id = `subj-${subjKey}`;
-    subjContent.classList.add("hidden");
-
-    for (const [chapterName, sims] of Object.entries(subject.chapters)) {
-      const chapTitle = document.createElement("div");
-      chapTitle.className = "chapter-title";
-      chapTitle.innerText = chapterName;
-      subjContent.appendChild(chapTitle);
-
-      if (sims.length === 0) {
-        const emptyEl = document.createElement("div");
-        emptyEl.className = "sim-item";
-        emptyEl.innerText = "Coming Soon...";
-        emptyEl.style.cursor = "default";
-        emptyEl.style.opacity = "0.6";
-        subjContent.appendChild(emptyEl);
-      } else {
-        sims.forEach(sim => {
-          const simEl = document.createElement("div");
-          simEl.className = "sim-item";
-          simEl.innerText = sim.name;
-          simEl.onclick = () => loadSimulation(sim.name, sim.url, sim.external);
-          subjContent.appendChild(simEl);
-        });
-      }
-    }
-
-    // Dropdown expanding/collapsing logic
-    subjHeader.onclick = () => {
-      subjContent.classList.toggle("hidden");
-      const icon = subjHeader.querySelector('.material-symbols-outlined');
-      if (icon) {
-        icon.innerText = subjContent.classList.contains("hidden") ? "⌄" : "^";
-      }
-    };
-
-    container.appendChild(subjHeader);
-    container.appendChild(subjContent);
-  }
-}
-
-
-// -----------------------------------------
-// 4. Sketchfab 3D Models Integration (API)
-// -----------------------------------------
-window.performSketchfabSearch = async function() {
-  const searchInput = document.getElementById('searchInput');
-  const container = document.getElementById("simTree");
-
-  if (!searchInput || !container) return;
-
-  const query = searchInput.value.trim();
-
-  if (!query) {
-    container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 24px; font-size: 0.9rem;">Please enter a search term (e.g., <i>Human heart</i>, <i>Brain</i>, <i>DNA</i>).</p>';
-    return;
-  }
-
-  // Loader UI
-  container.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 20px;"><span class="material-symbols-outlined" style="animation: spin 2s linear infinite;">autorenew</span><br>Loading 3D models...</div>';
-
-  try {
-    const response = await fetch(`https://api.sketchfab.com/v3/search?type=models&q=${encodeURIComponent(query)}`);
-    const data = await response.json();
-
-    container.innerHTML = ''; // clear loading state
-
-    if (!data.results || data.results.length === 0) {
-      container.innerHTML = `<p style="text-align: center; color: var(--text-muted); padding: 20px;">No 3D models found for "${query}".</p>`;
-      return;
-    }
-
-    const grid = document.createElement('div');
-    grid.className = 'sketchfab-grid';
-
-    data.results.forEach(model => {
-      // Pick best thumbnail image available from the API 
-      const thumbUrl = model.thumbnails?.images?.find(img => img.width >= 200)?.url || model.thumbnails?.images?.[0]?.url || '';
-
-      const card = document.createElement('div');
-      card.className = 'sketchfab-card';
-      card.title = model.name;
-      card.onclick = () => loadSketchfabModel(model.name, model.uid);
-
-      card.innerHTML = `
-        <img src="${thumbUrl}" alt="${model.name}" loading="lazy">
-        <h4>${model.name}</h4>
-      `;
-      grid.appendChild(card);
-    });
-
-    container.appendChild(grid);
-  } catch (error) {
-    console.error('Error fetching 3D models:', error);
-    container.innerHTML = '<p style="text-align: center; color: #f87171; padding: 20px;">Failed to load models. Try again.</p>';
-  }
-}
-
-window.loadSketchfabModel = function(name, uid) {
-  const iframe = document.getElementById("phetIframe");
-  const placeholder = document.getElementById("whiteboardPlaceholder");
-  const titleSpan = document.getElementById("active-sim-title");
-  const modelControls = document.getElementById("sketchfabControls");
-
-  if (!iframe || !placeholder) return;
-
-  placeholder.classList.add("hidden");
-  iframe.classList.remove("hidden");
-  if(titleSpan) titleSpan.innerHTML = `<span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: text-bottom; color: var(--primary);">view_in_ar</span> ${name}`;
-  if(modelControls) modelControls.classList.remove("hidden");
-
-  // Initialize Sketchfab Viewer API via their injected JS
-  viewerAPI = null;
-  const client = new Sketchfab('1.12.1', iframe);
-  
-  client.init(uid, {
-    autostart: 1,
-    ui_theme: 'dark',
-    success: function onSuccess(api) {
-      viewerAPI = api;
-      api.start();
-    },
-    error: function onError() {
-      console.error('Sketchfab API Error');
-    }
-  });
-}
-
-// 3D Play/Pause Controls
-window.playAnimation = function() {
-  if (viewerAPI) viewerAPI.play();
-}
-
-window.pauseAnimation = function() {
-  if (viewerAPI) viewerAPI.pause();
-}
-
-
-// -----------------------------------------
-// General Content loading and filtering 
-// -----------------------------------------
-window.loadSimulation = function(name, url, external = false) {
-  if (external) {
-    window.open(url, '_blank');
-    return;
-  }
-
-  // Hide 3D playback controls if switching away from 3D models to standard iframe logic
-  const modelControls = document.getElementById("sketchfabControls");
-  if (modelControls) modelControls.classList.add("hidden");
-  viewerAPI = null;
-
-  const iframe = document.getElementById("phetIframe");
-  const placeholder = document.getElementById("whiteboardPlaceholder");
-  const titleSpan = document.getElementById("active-sim-title");
-
-  if (iframe && placeholder) {
-    iframe.src = url;
-    iframe.classList.remove("hidden");
-    placeholder.classList.add("hidden");
-    
-    let icon = "science";
-    if(currentMode === "videos") icon = "smart_display";
-    if(currentMode === "ebooks") icon = "menu_book";
-    
-    if (titleSpan) {
-        titleSpan.innerHTML = `<span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: text-bottom; color: var(--primary);">${icon}</span> ${name}`;
-    }
-  }
-}
-
-window.filterSimulations = function() {
-  const searchInput = document.getElementById("searchInput");
-  if (!searchInput) return;
-
-  const query = searchInput.value.toLowerCase();
-  const items = document.querySelectorAll(".sim-item");
-
-  items.forEach(item => {
-    const text = item.innerText.toLowerCase();
-    if (text.includes(query)) {
-      item.classList.remove("hidden");
-    } else {
-      item.classList.add("hidden");
-    }
-  });
-}
-
-// ============================================================================

@@ -2372,17 +2372,12 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 
 
 /* =========================================================
-   OPENX FIX PACK — AUTH + INSTANT + BROWSER
+   OPENX FIX PACK — INSTANT + BROWSER
    ========================================================= */
-/* The Instant hub must behave like the normal Smartboard toolbar: it only
-   appears after a valid login/license unlock. This also overrides the older
-   extremely high z-index rule that previously placed it over the login page. */
-body:not(.openx-unlocked) #openxInstant {
-  display: none !important;
-  pointer-events: none !important;
-}
-body.openx-unlocked #openxInstant {
+/* No-auth mode: the Instant hub is always available. */
+#openxInstant {
   display: block !important;
+  pointer-events: auto !important;
 }
 
 .openx-browser-home {

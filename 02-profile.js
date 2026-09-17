@@ -1,599 +1,513 @@
-// =======================================================
-// 2-4-4-4 ORBIT ANIMATION LOGIC
-// =======================================================
-document.addEventListener("DOMContentLoaded", () => {
-  const boxes = Array.from(document.querySelectorAll(".key-box"));
-  const orbitHub = document.getElementById("orbitHub");
-  const orbitContainer = document.getElementById("orbitContainer");
-  const keyIcon = document.getElementById("keyIcon");
-  const checkIcon = document.getElementById("checkIcon");
-  const submitBtn = document.getElementById("submitBtn");
-  const btnText = submitBtn?.querySelector(".btn-text");
-  const statusMessage = document.getElementById("statusMessage");
-  const licenseForm = document.getElementById("licenseForm");
-  const keyInputsContainer = document.getElementById("keyInputsContainer");
-
-  let isVerifying = false;
-  if (boxes.length > 0) boxes[0].focus();
-
-  boxes.forEach((box, index) => {
-    box.addEventListener("input", (e) => {
-      const val = e.target.value.toUpperCase();
-      box.value = val;
-      clearErrorState();
-      if (val && index < boxes.length - 1) boxes[index + 1].focus();
-      checkCompletion();
-    });
-
-    box.addEventListener("keydown", (e) => {
-      if (e.key === "Backspace") {
-        if (!box.value && index > 0) {
-          boxes[index - 1].focus();
-          boxes[index - 1].value = "";
-        } else {
-          box.value = "";
-        }
-        clearErrorState();
-        checkCompletion();
-      } else if (e.key === "ArrowLeft" && index > 0) {
-        boxes[index - 1].focus();
-      } else if (e.key === "ArrowRight" && index < boxes.length - 1) {
-        boxes[index + 1].focus();
-      }
-    });
-
-    box.addEventListener("paste", (e) => {
-      e.preventDefault();
-      const raw = (e.clipboardData || window.clipboardData).getData("text").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-      if (!raw) return;
-      const chars = raw.slice(0, 14).split("");
-      chars.forEach((c, i) => { if (boxes[i]) boxes[i].value = c; });
-      boxes[Math.min(chars.length, boxes.length - 1)].focus();
-      checkCompletion();
-    });
-  });
-
-function checkCompletion() {
-  const fullKey = boxes.map((b) => b.value).join("");
-
-  if (fullKey.length === 14) {
-    submitBtn.removeAttribute("disabled");
+  } else if (stroke.tool === 'circle') {
+    const cx = (start.x + end.x) / 2, cy = (start.y + end.y) / 2;
+    const r = Math.max(Math.abs(end.x-start.x), Math.abs(end.y-start.y)) / 2;
+    roughCtx.beginPath(); roughCtx.arc(cx, cy, r, 0, Math.PI*2); roughCtx.stroke();
+  } else if (['triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(stroke.tool)) {
+    const geometry = {
+      tool: stroke.tool,
+      x: Math.min(start.x, end.x), y: Math.min(start.y, end.y),
+      w: Math.abs(end.x - start.x), h: Math.abs(end.y - start.y),
+      color: stroke.color, size: stroke.size
+    };
+    drawShapePath(roughCtx, geometry);
   } else {
-    submitBtn.setAttribute("disabled", "true");
+    roughCtx.beginPath();
+    roughCtx.moveTo(pts[0].x, pts[0].y);
+    for (let i=1; i<pts.length-1; i++) {
+      const midX=(pts[i].x+pts[i+1].x)/2, midY=(pts[i].y+pts[i+1].y)/2;
+      roughCtx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+    }
+    roughCtx.lineTo(end.x, end.y);
+    roughCtx.stroke();
   }
+  roughCtx.restore();
 }
 
-  function clearErrorState() {
-    boxes.forEach((b) => b.classList.remove("error", "success", "box-ghost"));
-    orbitContainer?.classList.remove("verified");
-    keyIcon?.classList.remove("hidden");
-    checkIcon?.classList.add("hidden");
-    if (statusMessage) {
-      statusMessage.textContent = "";
-      statusMessage.className = "status-message";
-    }
-  }
-function runFlyingOrbitAnimation() {
-
-    const hub =
-        document.getElementById("orbitHub");
-
-    const container =
-        document.getElementById("orbitContainer");
-
-    if (!hub || !container) {
-        return Promise.resolve();
-    }
-
-    const hubRect =
-        hub.getBoundingClientRect();
-
-    const hubX =
-        hubRect.left +
-        hubRect.width / 2;
-
-    const hubY =
-        hubRect.top +
-        hubRect.height / 2;
-
-
-    container.classList.add(
-        "vacuum-active"
-    );
-
-    const animations = [];
-
-    boxes.forEach((box, index) => {
-
-        const value =
-            box.value;
-
-        if (!value) {
-            return;
-        }
-
-        const rect =
-            box.getBoundingClientRect();
-
-        const startX =
-            rect.left +
-            rect.width / 2;
-
-        const startY =
-            rect.top +
-            rect.height / 2;
-
-
-        const digit =
-            document.createElement("div");
-
-        digit.className =
-            "openx-flying-license-digit";
-
-        digit.textContent =
-            value;
-
-        digit.style.position =
-            "fixed";
-
-        digit.style.left =
-            `${startX}px`;
-
-        digit.style.top =
-            `${startY}px`;
-
-        digit.style.width =
-            `${rect.width}px`;
-
-        digit.style.height =
-            `${rect.height}px`;
-
-        digit.style.transform =
-            "translate(-50%, -50%) scale(1)";
-
-        digit.style.opacity =
-            "1";
-
-        document.body.appendChild(
-            digit
-        );
-
-
-        digit.getBoundingClientRect();
-
-
-        const angle =
-            (Math.PI * 2 / boxes.length) *
-            index;
-
-        const direction =
-            index % 2 === 0
-                ? 1
-                : -1;
-
-        const curve =
-            90 +
-            (index % 5) * 18;
-
-
-        const middleX =
-            (startX + hubX) / 2;
-
-        const middleY =
-            (startY + hubY) / 2;
-
-        const controlX =
-            middleX +
-            direction * curve;
-
-        const controlY =
-            middleY +
-            ((index % 3) - 1) * 45;
-
-        const orbitRadius =
-            64;
-
-        const orbitX =
-            hubX +
-            Math.cos(angle) *
-            orbitRadius;
-
-        const orbitY =
-            hubY +
-            Math.sin(angle) *
-            orbitRadius;
-
-
-        const duration =
-            2600;
-
-        const delay =
-            index * 90;
-
-        const startTime =
-            performance.now() +
-            delay;
-
-
-        const promise =
-            new Promise((resolve) => {
-
-
-                function animateDigit(now) {
-
-                    if (now < startTime) {
-
-                        requestAnimationFrame(
-                            animateDigit
-                        );
-
-                        return;
-                    }
-
-                    let progress =
-                        (now - startTime) /
-                        duration;
-
-
-                    progress =
-                        Math.min(
-                            progress,
-                            1
-                        );
-
-
-                    let x;
-                    let y;
-
-                    let scale =
-                        1;
-
-                    let opacity =
-                        1;
-
-
-                    if (progress < 0.42) {
-
-                        const p =
-                            progress /
-                            0.42;
-
-                        const inverse =
-                            1 - p;
-
-
-                        x =
-                            inverse *
-                            inverse *
-                            startX +
-
-                            2 *
-                            inverse *
-                            p *
-                            controlX +
-
-                            p *
-                            p *
-                            orbitX;
-
-
-                        y =
-                            inverse *
-                            inverse *
-                            startY +
-
-                            2 *
-                            inverse *
-                            p *
-                            controlY +
-
-                            p *
-                            p *
-                            orbitY;
-
-
-                        scale =
-                            1 +
-                            p * 0.12;
-                    }
-
-
-                    else if (progress < 0.72) {
-
-                        const p =
-                            (progress - 0.42) /
-                            0.30;
-
-
-                        const orbitAngle =
-                            angle +
-                            p *
-                            Math.PI *
-                            2;
-
-
-                        const radius =
-                            orbitRadius -
-                            p * 12;
-
-
-                        x =
-                            hubX +
-                            Math.cos(
-                                orbitAngle
-                            ) *
-                            radius;
-
-
-                        y =
-                            hubY +
-                            Math.sin(
-                                orbitAngle
-                            ) *
-                            radius;
-
-
-                        scale =
-                            1;
-                    }
-
-
-                    else {
-
-                        const p =
-                            (progress - 0.72) /
-                            0.28;
-
-
-                        const suctionAngle =
-                            angle +
-                            Math.PI * 2 +
-                            p *
-                            Math.PI *
-                            3;
-
-
-                        const radius =
-                            orbitRadius *
-                            (1 - p);
-
-
-                        x =
-                            hubX +
-                            Math.cos(
-                                suctionAngle
-                            ) *
-                            radius;
-
-
-                        y =
-                            hubY +
-                            Math.sin(
-                                suctionAngle
-                            ) *
-                            radius;
-
-
-                        scale =
-                            1 -
-                            p * 0.96;
-
-
-                        opacity =
-                            1 -
-                            p;
-                    }
-
-                    digit.style.left =
-                        `${x}px`;
-
-                    digit.style.top =
-                        `${y}px`;
-
-
-                    digit.style.transform =
-                        `
-                        translate(-50%, -50%)
-                        rotate(${progress * 720}deg)
-                        scale(${scale})
-                        `;
-
-
-                    digit.style.opacity =
-                        opacity;
-
-                    if (progress < 1) {
-
-                        requestAnimationFrame(
-                            animateDigit
-                        );
-
-                    } else {
-                        box.style.visibility =
-                            "hidden";
-
-
-                        digit.remove();
-
-                        resolve();
-                    }
-                }
-
-
-                requestAnimationFrame(
-                    animateDigit
-                );
-            });
-
-
-        animations.push(
-            promise
-        );
-
-    });
-
-    const pulse =
-        hub.animate(
-            [
-                { transform: "translate(-50%, -50%) scale(1)" },
-                { transform: "translate(-50%, -50%) scale(1.18)" },
-                { transform: "translate(-50%, -50%) scale(0.92)" },
-                { transform: "translate(-50%, -50%) scale(1.12)" },
-                { transform: "translate(-50%, -50%) scale(1)" }
-            ],
-            {
-                duration: 2900,
-                easing: "ease-in-out"
-            }
-        );
-
-    animations.push(
-        pulse.finished
-    );
-
-    return Promise.all(
-        animations
-    );
+function redrawRoughPreview() {
+  if (!roughDrawStroke || !['line','rect','circle'].includes(roughDrawStroke.tool)) return;
+  const current = roughCanvas.toDataURL();
+  const base = roughDrawStroke.baseSnapshot;
+  restoreRoughSnapshot(base);
+  setTimeout(() => {
+    if (roughDrawStroke) drawRoughStroke(roughDrawStroke, true);
+  }, 0);
 }
 
- function triggerVerification(fullKey) {
-    isVerifying = true;
-    submitBtn.setAttribute("disabled", "true");
-    if (btnText) btnText.textContent = "Verifying Key...";
-
-    // Firebase ke liye key mein hyphens (-) wapas add karna
-    const formattedKey = `${fullKey.slice(0, 2)}-${fullKey.slice(2, 6)}-${fullKey.slice(6, 10)}-${fullKey.slice(10, 14)}`;
-
-    runFlyingOrbitAnimation().then(async () => {
-      const isValid = await verifyAndClaimKey(formattedKey, currentUser);
-      isVerifying = false;
-
-      if (isValid) {
-        localStorage.setItem('smartboard_access_key', formattedKey);
-        
-        orbitContainer.classList.add("verified");
-        keyIcon.classList.add("hidden");
-        checkIcon.classList.remove("hidden");
-        
-        const formHeight = licenseForm.getBoundingClientRect().height;
-        licenseForm.style.height = formHeight + "px";
-        
-        licenseForm.style.transition = "opacity 0.3s ease";
-        licenseForm.style.opacity = "0";
-        
-        setTimeout(() => {
-          licenseForm.innerHTML = `<div class="status-message success" style="height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; font-weight: 600; margin: 0;">License activated successfully!</div>`;
-          licenseForm.style.opacity = "1";
-        }, 300);
-        
-        setTimeout(() => unlockApp(), 1600); 
-
-      } else {
-        boxes.forEach((b) => {
-          b.classList.remove("box-ghost");
-          b.classList.add("error");
-        });
-        if (btnText) btnText.textContent = "Unlock Smartboard";
-        submitBtn.removeAttribute("disabled");
-        if (statusMessage) {
-          statusMessage.textContent = "Invalid license key. Please check and try again.";
-          statusMessage.className = "status-message error";
-        }
-      }
-    });
-  }
-
-   licenseForm?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const fullKey = boxes.map((b) => b.value).join("");
-    if (fullKey.length === 14 && !isVerifying) triggerVerification(fullKey);
-  });
+roughRing?.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  roughDragging = true;
+  roughDragPointerId = e.pointerId;
+  roughRing.classList.add('dragging');
+  try { roughRing.setPointerCapture(e.pointerId); } catch(_) {}
 });
 
-// ============================================================================
-// --- PROFILE MODAL & DIGITAL CARD POPULATOR ---
-// ============================================================================
+roughRing?.addEventListener('pointermove', (e) => {
+  if (!roughDragging || e.pointerId !== roughDragPointerId) return;
+  e.preventDefault();
+  setRoughPanelHeight(e.clientY, false);
+});
 
-const btnOpenProfile = document.getElementById('btnOpenProfile');
-const btnAppExit = document.getElementById('btnAppExit');
-const profileModal = document.getElementById('profileModal');
-const closeProfileModal = document.getElementById('closeProfileModal');
-const cardFlipScene = document.getElementById('cardFlipScene');
-const modalLogoutBtn = document.getElementById('modalLogoutBtn');
-
-const cardProfileNum = document.getElementById('cardProfileNum');
-const cardHolderName = document.getElementById('cardHolderName');
-const cardExpiryDate = document.getElementById('cardExpiryDate');
-
-// --- PROFILE CARD POPULATOR (UPDATED FOR REAL LICENSE & USER DATA) ---
-function populateProfileCard() {
-  if (currentUser) {
-    const namePart = currentUser.displayName || currentUser.email.split('@')[0];
-    if (cardHolderName) cardHolderName.textContent = namePart;
-  }
-
-  if (currentLicenseDoc) {
-    if (currentLicenseDoc.activeCode) {
-      let code = currentLicenseDoc.activeCode.replace(/[^A-Z0-9]/g, '');
-      if (code.length >= 16) {
-        if (cardProfileNum) cardProfileNum.textContent = `${code.substr(0,4)} ${code.substr(4,4)} ${code.substr(8,4)} ${code.substr(12,4)}`;
-      } else {
-        if (cardProfileNum) cardProfileNum.textContent = code.padEnd(16, '0').match(/.{1,4}/g).join(' ');
-      }
-    }
-
-    if (currentLicenseDoc.expiresAt) {
-      const expDate = new Date(currentLicenseDoc.expiresAt);
-      const mm = String(expDate.getMonth() + 1).padStart(2, '0');
-      const yy = String(expDate.getFullYear()).slice(-2);
-      if (cardExpiryDate) cardExpiryDate.textContent = `${mm}/${yy}`;
-    }
-  } else {
-    if (cardProfileNum) cardProfileNum.textContent = "OX92 4112 0098 7654";
-    if (cardExpiryDate) cardExpiryDate.textContent = "12/28";
-  }
+function endRoughDrag(e) {
+  if (!roughDragging) return;
+  if (e && e.pointerId !== roughDragPointerId) return;
+  roughDragging = false;
+  roughRing?.classList.remove('dragging');
+  const openThreshold = Math.min(window.innerHeight * 0.28, 220);
+  setRoughPanelHeight(roughPanelHeight > openThreshold ? Math.max(openThreshold, roughPanelHeight) : 28, true);
+  try { roughRing?.releasePointerCapture(roughDragPointerId); } catch(_) {}
+  roughDragPointerId = null;
 }
+roughRing?.addEventListener('pointerup', endRoughDrag);
+roughRing?.addEventListener('pointercancel', endRoughDrag);
 
-const openProfileHandler = (e) => {
+roughCanvas?.addEventListener('pointerdown', (e) => {
+  if (roughPanelHeight <= 36 || !roughCtx) return;
+  e.preventDefault();
   e.stopPropagation();
-  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-  populateProfileCard();
-  if (profileModal) {
-    profileModal.classList.remove('hidden');
-    profileModal.style.display = 'flex';
-  }
-};
 
-btnOpenProfile?.addEventListener('click', openProfileHandler);
-document.getElementById('menuItemProfile')?.addEventListener('click', openProfileHandler);
+  const tool = e.pointerType === 'eraser' ? 'eraser' : currentTool;
+  // The rough board is a dedicated scratch canvas. Select belongs to the main
+  // board, so fall back to a normal pen here instead of entering main-board
+  // selection state with invalid coordinates.
+  const roughTool = tool === 'select' ? 'pen' : tool;
+  const p = getRoughCoordinates(e);
 
-closeProfileModal?.addEventListener('click', () => {
-  profileModal.classList.add('hidden');
-  profileModal.style.display = 'none';
-});
+  // Save the pre-stroke bitmap so Undo restores the exact previous rough page.
+  roughSnapshot();
 
-cardFlipScene?.addEventListener('click', () => {
-  cardFlipScene.classList.toggle('is-flipped');
-});
+  const previewCanvas = document.createElement('canvas');
+  previewCanvas.width = roughCanvas.width;
+  previewCanvas.height = roughCanvas.height;
+  const previewCtx = previewCanvas.getContext('2d');
+  previewCtx.drawImage(roughCanvas, 0, 0);
 
-btnAppExit?.addEventListener('click', () => {
-  if (confirm("Are you sure you want to exit the application?")) {
-    window.close();
-    window.location.href = "about:blank";
-  }
-});
+  roughDrawStroke = {
+    pointerId: e.pointerId,
+    tool: roughTool,
+    color: toolColors[roughTool] || currentColor || '#000000',
+    size: toolSizes[roughTool] || currentSize || 4,
+    points: [p],
+    lastRenderedIndex: 1,
+    baseCanvas: previewCanvas
+  };
 
-modalLogoutBtn?.addEventListener('click', () => {
-  if (confirm("Are you sure you want to log out?")) {
-    if (keyUnsubscribeListener) {
-      keyUnsubscribeListener();
-      keyUnsubscribeListener = null;
+  // Draw an initial dot for freehand tools so taps also leave a mark.
+  if (!['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(roughTool)) {
+    if (roughTool === 'chinese') {
+      drawCalligraphicStroke(roughCtx, roughDrawStroke.points, roughDrawStroke.size, roughDrawStroke.color);
+    } else {
+      roughCtx.save();
+      roughCtx.globalCompositeOperation = roughTool === 'eraser' ? 'destination-out' : 'source-over';
+      roughCtx.fillStyle = roughDrawStroke.color;
+      if (roughTool === 'highlighter') roughCtx.globalAlpha = 0.35;
+      roughCtx.beginPath();
+      roughCtx.arc(p.x, p.y, Math.max(1, roughDrawStroke.size / 2), 0, Math.PI * 2);
+      roughCtx.fill();
+      roughCtx.restore();
     }
-    localStorage.removeItem('smartboard_access_key');
-    signOut(auth);
-    profileModal.classList.add('hidden');
-    profileModal.style.display = 'none';
+  }
+
+  try { roughCanvas.setPointerCapture(e.pointerId); } catch(_) {}
+});
+
+function restoreRoughPreviewBase(stroke) {
+  if (!roughCtx || !roughCanvas || !stroke?.baseCanvas) return;
+  roughCtx.save();
+  roughCtx.setTransform(1, 0, 0, 1, 0, 0);
+  roughCtx.clearRect(0, 0, roughCanvas.width, roughCanvas.height);
+  roughCtx.drawImage(stroke.baseCanvas, 0, 0);
+  roughCtx.restore();
+}
+
+roughCanvas?.addEventListener('pointermove', (e) => {
+  if (!roughDrawStroke) return;
+  e.preventDefault();
+  
+  // Fast drawing ke liye Coalesced Events capture karna
+  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (let i = 0; i < events.length; i++) {
+    roughDrawStroke.points.push(getRoughCoordinates(events[i]));
+  }
+
+  if (['line','rect','circle','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(roughDrawStroke.tool)) {
+    restoreRoughPreviewBase(roughDrawStroke);
+    drawRoughStroke(roughDrawStroke, true);
+  } else if (roughDrawStroke.tool === 'chinese') {
+    // Sync Chinese Pen logic with Main Board
+    if (roughDrawStroke.points.length >= 2) {
+      roughCtx.save();
+      drawCalligraphicStroke(roughCtx, roughDrawStroke.points, roughDrawStroke.size, roughDrawStroke.color);
+      roughCtx.restore();
+    }
+  } else {
+    // Smooth Bezier Curve logic for Pen, Marker, Glitter, Eraser
+    if (roughDrawStroke.points.length >= 3) {
+      roughCtx.save();
+      roughCtx.globalCompositeOperation = roughDrawStroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+      roughCtx.lineCap = 'round';
+      roughCtx.lineJoin = 'round';
+      roughCtx.strokeStyle = roughDrawStroke.color;
+      roughCtx.lineWidth = roughDrawStroke.size;
+      
+      if (roughDrawStroke.tool === 'highlighter') roughCtx.globalAlpha = 0.35;
+
+      roughCtx.beginPath();
+      let idx = roughDrawStroke.lastRenderedIndex;
+      
+      if (idx === 1) {
+        roughCtx.moveTo(roughDrawStroke.points[0].x, roughDrawStroke.points[0].y);
+        const midX = (roughDrawStroke.points[1].x + roughDrawStroke.points[2].x) / 2;
+        const midY = (roughDrawStroke.points[1].y + roughDrawStroke.points[2].y) / 2;
+        roughCtx.quadraticCurveTo(roughDrawStroke.points[1].x, roughDrawStroke.points[1].y, midX, midY);
+        roughDrawStroke.lastRenderedIndex = 2;
+      }
+      
+      while (roughDrawStroke.lastRenderedIndex < roughDrawStroke.points.length - 1) {
+        idx = roughDrawStroke.lastRenderedIndex;
+        const p0 = roughDrawStroke.points[idx];
+        const p1 = roughDrawStroke.points[idx+1];
+        
+        const prevMidX = (roughDrawStroke.points[idx-1].x + p0.x) / 2;
+        const prevMidY = (roughDrawStroke.points[idx-1].y + p0.y) / 2;
+        const nextMidX = (p0.x + p1.x) / 2;
+        const nextMidY = (p0.y + p1.y) / 2;
+        
+        roughCtx.moveTo(prevMidX, prevMidY);
+        roughCtx.quadraticCurveTo(p0.x, p0.y, nextMidX, nextMidY);
+        
+        roughDrawStroke.lastRenderedIndex++;
+      }
+      
+      if (roughDrawStroke.tool === 'glitter') {
+          roughCtx.lineWidth = roughDrawStroke.size; roughCtx.stroke();
+          roughCtx.save(); roughCtx.strokeStyle = 'white'; roughCtx.lineWidth = roughDrawStroke.size * 0.4;
+          roughCtx.setLineDash([1, roughDrawStroke.size * 1.5]); roughCtx.stroke(); roughCtx.restore();
+      } else {
+          roughCtx.stroke();
+      }
+      roughCtx.restore();
+    }
   }
 });
 
-// ============================================================================
+function endRoughDrawing(e) {
+  if (!roughDrawStroke) return;
+  e?.preventDefault();
+  if (['line','rect','circle','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(roughDrawStroke.tool)) {
+    const finishedStroke = roughDrawStroke;
+    restoreRoughPreviewBase(finishedStroke);
+    drawRoughStroke(finishedStroke);
+  }
+  roughDrawStroke = null;
+  try { roughCanvas?.releasePointerCapture(e.pointerId); } catch(_) {}
+}
+roughCanvas?.addEventListener('pointerup', endRoughDrawing);
+roughCanvas?.addEventListener('pointercancel', endRoughDrawing);
+roughCanvas?.addEventListener('pointerout', (e) => {
+  if (e.buttons === 0) endRoughDrawing(e);
+});
+
+window.addEventListener('resize', resizeRoughPageCanvas);
+resizeRoughPageCanvas();
+setRoughPanelHeight(28, false);
+
+document.getElementById('btnUndo')?.addEventListener('click', (e) => {
+  if (roughPanelHeight > 36) { e.stopImmediatePropagation(); roughUndo(); }
+}, true);
+document.getElementById('btnRedo')?.addEventListener('click', (e) => {
+  if (roughPanelHeight > 36) { e.stopImmediatePropagation(); roughRedo(); }
+}, true);
+document.getElementById('btnClear')?.addEventListener('pointerdown', (e) => {
+  if (roughPanelHeight > 36) {
+    e.stopImmediatePropagation();
+    roughSnapshot();
+    roughCtx?.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    return;
+  }
+
+  // The trash button acts as Delete whenever a selection exists.
+  if (selectedShapes.length > 0) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    deleteSelectedShapes();
+    return;
+  }
+
+  // With no selection it keeps its original Clear Canvas meaning.
+  if (shapes.length > 0) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    shapes = [];
+    selectedShapes = [];
+    saveState();
+    redrawBoard();
+  }
+}, true);
+
+
+function setToolSize(tool, size) {
+  let max = toolMaxSizes[tool] || 50;
+  toolSizes[tool] = Math.max(1, Math.min(max, size));
+
+  if (tool === 'pen' && !markerManuallyChanged) {
+      toolSizes.marker = Math.min(60, toolSizes.pen * 2);
+  }
+  if (tool === 'marker') {
+      markerManuallyChanged = true;
+  }
+
+  if (currentTool === tool) {
+      currentSize = toolSizes[tool];
+  }
+}
+
+function updateToolIcons() {
+  document.querySelectorAll('.tool[data-tool]').forEach(btn => {
+    const tool = btn.dataset.tool;
+    if (toolColors[tool] && tool !== 'eraser' && tool !== 'select') {
+      btn.style.color = toolColors[tool];
+      const svg = btn.querySelector('svg');
+      if (svg) svg.style.stroke = toolColors[tool];
+    }
+  });
+}
+
+function updateTheme(hex) {
+  let r = parseInt(hex.substring(1,3), 16) || 255;
+  let g = parseInt(hex.substring(3,5), 16) || 255;
+  let b = parseInt(hex.substring(5,7), 16) || 255;
+  let brightness = (r * 299 + g * 587 + b * 114) / 1000;
+  let isDark = brightness < 130;
+  
+  let bgR = isDark ? Math.min(255, r + 25) : Math.max(0, r - 15);
+  let bgG = isDark ? Math.min(255, g + 25) : Math.max(0, g - 15);
+  let bgB = isDark ? Math.min(255, b + 25) : Math.max(0, b - 15);
+  
+  document.documentElement.style.setProperty('--tb-bg', `rgba(${bgR}, ${bgG}, ${bgB}, 0.85)`);
+  document.documentElement.style.setProperty('--tb-border', isDark ? `rgba(255,255,255,0.15)` : `rgba(0,0,0,0.1)`);
+  document.documentElement.style.setProperty('--tb-text', isDark ? '#f8fafc' : '#1e293b');
+  document.documentElement.style.setProperty('--tb-icon', isDark ? '#cbd5e1' : '#475569');
+  document.documentElement.style.setProperty('--tb-hover', isDark ? `rgba(255,255,255,0.15)` : `rgba(0,0,0,0.06)`);
+}
+
+function drawBackground(targetCtx, w, h) {
+  targetCtx.fillStyle = currentBgColor;
+  targetCtx.fillRect(0, 0, w, h);
+  
+  let hex = currentBgColor.replace('#', '');
+  if (hex.length === 3) hex = hex.split('').map(x => x + x).join('');
+  const r = parseInt(hex.substring(0,2), 16) || 255;
+  const g = parseInt(hex.substring(2,4), 16) || 255;
+  const b = parseInt(hex.substring(4,6), 16) || 255;
+  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+  
+  targetCtx.strokeStyle = brightness > 130 ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.15)';
+  targetCtx.lineWidth = 1;
+
+  if (currentBgPattern === 'grid') {
+    const spacing = 40;
+    targetCtx.beginPath();
+    for (let x = 0; x <= w; x += spacing) { targetCtx.moveTo(x, 0); targetCtx.lineTo(x, h); }
+    for (let y = 0; y <= h; y += spacing) { targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); }
+    targetCtx.stroke();
+  } else if (currentBgPattern === 'lines') {
+    const spacing = 40;
+    targetCtx.beginPath();
+    for (let y = spacing; y <= h; y += spacing) { targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); }
+    targetCtx.stroke();
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  updateTheme(currentBgColor);
+  updateToolIcons();
+
+  document.getElementById('menuItemProfile')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+    const profileModal = document.getElementById('profileModal');
+    if (profileModal) {
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        const namePart = currentUser.displayName || currentUser.email.split('@')[0];
+        const cardHolderName = document.getElementById('cardHolderName');
+        if (cardHolderName) cardHolderName.textContent = namePart;
+      }
+      profileModal.classList.remove('hidden');
+      profileModal.style.display = 'flex';
+    }
+  });
+
+  document.getElementById('menuItemNew')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+    if (confirm("Create a new board? Unsaved changes will be lost.")) {
+      shapes = [];
+      selectedShapes = [];
+      lassoBox = null;
+      isDragging = false;
+      isResizing = false;
+      pagesData = [{ shapes: [], undoStack: [], redoStack: [] }];
+      currentPageIndex = 0;
+      saveState();
+      redrawBoard();
+      updatePaginationUI();
+    }
+  });
+
+  document.getElementById('btnOpenDocMenu')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+    document.getElementById('projectInput')?.click();
+  });
+
+  document.getElementById('btnSaveCurrentMenu')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+    document.getElementById('btnSaveCurrent')?.click();
+  });
+
+  document.getElementById('btnSaveAllMenu')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+    document.getElementById('btnSaveAll')?.click();
+  });
+
+ // --- NEW IMPORT / EXPORT FLYOUT LOGIC (FIXED) ---
+const importMenuBtn = document.getElementById('openxImportMenuBtn');
+const exportMenuBtn = document.getElementById('openxExportMenuBtn');
+const menuFlyout = document.getElementById('openxMenuFlyout');
+const flyoutTitle = document.getElementById('openxFlyoutTitle');
+const flyoutOptions = document.getElementById('openxFlyoutOptions');
+
+// Handle Import Menu
+if (importMenuBtn) {
+  importMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    flyoutTitle.textContent = 'Import';
+    // Restored all your missing options!
+    flyoutOptions.innerHTML = `
+      <button class="menu-btn" id="flyoutImportImage" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🖼️ Image</button>
+      <button class="menu-btn" id="flyoutImportPDF" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📄 PDF Document</button>
+      <button class="menu-btn" id="flyoutImportPPT" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📊 PPT / Slides</button>
+      <button class="menu-btn" id="flyoutImportVideo" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🎬 Video</button>
+      <button class="menu-btn" id="flyoutImportNotebook" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📓 Notebook</button>
+    `;
+    menuFlyout.classList.remove('hidden');
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+
+    // Correctly binding to IMPORT hidden inputs
+    document.getElementById('flyoutImportImage').onclick = () => { document.getElementById('imageInput')?.click(); menuFlyout.classList.add('hidden'); };
+    document.getElementById('flyoutImportPDF').onclick = () => { document.getElementById('pdfImportInput')?.click(); menuFlyout.classList.add('hidden'); };
+    document.getElementById('flyoutImportPPT').onclick = () => { document.getElementById('pptImportInput')?.click(); menuFlyout.classList.add('hidden'); };
+    document.getElementById('flyoutImportVideo').onclick = () => { document.getElementById('videoImportInput')?.click(); menuFlyout.classList.add('hidden'); };
+    document.getElementById('flyoutImportNotebook').onclick = () => { document.getElementById('projectInput')?.click(); menuFlyout.classList.add('hidden'); };
+  });
+}
+
+// Handle Export Menu
+if (exportMenuBtn) {
+  exportMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    flyoutTitle.textContent = 'Export';
+    flyoutOptions.innerHTML = `
+      <button class="menu-btn" id="flyoutExportImage" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">🖼️ Save as Image</button>
+      <button class="menu-btn" id="flyoutExportPDF" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📄 Save as PDF</button>
+      <button class="menu-btn" id="flyoutExportPPT" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📊 Save as PPT</button>
+      <button class="menu-btn" id="flyoutExportNotebook" style="width:100%; text-align:left; display:flex; gap:10px; align-items:center;">📓 Save Notebook</button>
+    `;
+    menuFlyout.classList.remove('hidden');
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+
+    // Correctly binding to EXPORT actions
+    document.getElementById('flyoutExportImage').onclick = () => { 
+        menuFlyout.classList.add('hidden');
+        const link = document.createElement('a');
+        link.download = `smartboard-export-${Date.now()}.png`;
+        const mergedCanvas = document.createElement('canvas');
+        mergedCanvas.width = canvas.width;
+        mergedCanvas.height = canvas.height;
+        const mCtx = mergedCanvas.getContext('2d');
+        mCtx.drawImage(bgCanvas, 0, 0);
+        mCtx.drawImage(canvas, 0, 0);
+        link.href = mergedCanvas.toDataURL('image/png');
+        link.click();
+    };
+    
+    document.getElementById('flyoutExportPDF').onclick = () => { 
+        menuFlyout.classList.add('hidden');
+        // Triggers the proper Select Pages to Export modal
+        document.getElementById('btnExportPDF')?.click(); 
+    };
+    
+    document.getElementById('flyoutExportPPT').onclick = () => { 
+        menuFlyout.classList.add('hidden');
+        alert('PPT Export library is loading. Please try again.'); 
+    };
+    
+    document.getElementById('flyoutExportNotebook').onclick = () => { 
+        menuFlyout.classList.add('hidden');
+        // Triggers saving the full .oxsb project
+        document.getElementById('btnSaveAll')?.click(); 
+    };
+  });
+}
+
+// Close flyout when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#openxMenuFlyout') && !e.target.closest('.openx-main-menu-action')) {
+    menuFlyout?.classList.add('hidden');
+  }
+});
+
+  const customBgInput = document.getElementById('bg-custom');
+  if (customBgInput && currentBgColor.startsWith('#')) {
+    customBgInput.value = currentBgColor.slice(0, 7);
+  }
+
+  const colorGrid = document.getElementById('colorGrid');
+  if (colorGrid) {
+    colorGrid.innerHTML = '';
+    SWIPE_COLORS.forEach(color => {
+      const btn = document.createElement('button');
+      btn.className = 'color-btn';
+      btn.style.backgroundColor = color;
+      if (color === '#ffffff') btn.style.border = '1px solid #cbd5e1';
+      btn.addEventListener('click', () => {
+        toolColors[currentTool] = color;
+        currentColor = color; 
+        updateToolIcons();
+        const cPicker = document.getElementById('colorPicker');
+        if (cPicker) cPicker.value = color;
+        document.getElementById('color-popover').classList.add('hidden');
+      });
+      colorGrid.appendChild(btn);
+    });
+    
+    const rainbowBtn = document.createElement('button');
+    rainbowBtn.className = 'color-btn';
+    rainbowBtn.style.background = 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)';
+    rainbowBtn.title = "Custom Color";
+    rainbowBtn.addEventListener('click', () => {
+      document.getElementById('color-popover').classList.add('hidden');
+      document.getElementById('colorPicker')?.click();
+    });
+    colorGrid.appendChild(rainbowBtn);
+  }
+
+  const loader = document.createElement('div');
+  loader.id = 'export-loader';
+  loader.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999999;display:none;justify-content:center;align-items:center;color:white;font-size:24px;font-weight:bold;backdrop-filter:blur(4px);flex-direction:column;';
+  loader.innerHTML = `
+    <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1s linear infinite; margin-bottom: 16px;"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>
+    Processing... Please wait.
+    <style>@keyframes spin { 100% { transform: rotate(360deg); } }</style>
+  `;
+  document.body.appendChild(loader);
+
+  const modalOverlay = document.createElement('div');
+  modalOverlay.id = 'page-picker-modal';
+  modalOverlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:999998;display:none;justify-content:center;align-items:center;backdrop-filter:blur(4px);';
+  modalOverlay.innerHTML = `
+    <div style="background:white; border-radius:16px; width:90vw; max-width:850px; height:80vh; display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,0.3); overflow:hidden;">
+      <div style="padding:20px 24px; border-bottom:1px solid #e0e4e8; display:flex; justify-content:space-between; align-items:center; background:#ffffff;">
+        <h2 style="margin:0; font-size:22px; color:#1e293b; font-weight:700;">Select Pages to Export</h2>

@@ -1,3 +1,274 @@
+  compass.x = window.innerWidth / 2;
+  compass.y = window.innerHeight / 2;
+  if (compCanvas) {
+    compCanvas.style.display = 'block';
+    resizeCompass();
+    if (typeof renderCompass === 'function') renderCompass();
+  }
+});
+
+document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  if (protContainer) {
+    protContainer.style.display = 'block';
+    protPosX = window.innerWidth / 2;
+    protPosY = window.innerHeight / 2;
+    protRot = 0;
+    protWidth = Math.min(550, window.innerWidth * 0.8);
+    updateProt();
+    if (typeof updateArms === 'function') updateArms();
+  }
+});
+
+document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  rulerVisible = true;
+  if (rW2) {
+    rSt.cm = 15;
+    rSt.angle = 0;
+    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
+    rSt.y = Math.round((window.innerHeight - RH) / 2);
+    rW2.style.display = 'block';
+    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
+    rTransform();
+  }
+});
+
+// =========================================================
+// GEOMETRY TOOLS MENU
+// =========================================================
+const btnGeometryTools = document.getElementById('btnGeometryTools');
+const geometryToolsDropdownMenu = document.getElementById('geometryToolsDropdownMenu');
+
+btnGeometryTools?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  geometryToolsDropdownMenu?.classList.toggle('hidden');
+
+  // Keep the More menu independent from the new Geometry Tools menu.
+  document.getElementById('moreDropdownMenu')?.classList.add('hidden');
+  document.getElementById('exportDropdownMenu')?.classList.add('hidden');
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.geometry-tools-container')) {
+    geometryToolsDropdownMenu?.classList.add('hidden');
+  }
+});
+
+// =========================================================
+// GEOMETRY TOOLS DROPDOWN ACTIVATORS
+// =========================================================
+document.getElementById('btnGeoCompass')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  isCompassVisible = true;
+  compass.x = window.innerWidth / 2;
+  compass.y = window.innerHeight / 2;
+  if (compCanvas) {
+    compCanvas.style.display = 'block';
+    compCanvas.style.pointerEvents = 'auto';
+    resizeCompass();
+    renderCompass();
+  }
+});
+
+document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  if (protContainer) {
+    protContainer.style.display = 'block';
+    protPosX = window.innerWidth / 2;
+    protPosY = window.innerHeight / 2;
+    protRot = 0;
+    protWidth = Math.min(550, window.innerWidth * 0.8);
+    updateProt();
+    updateArms();
+  }
+});
+
+document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  rulerVisible = true;
+  if (rW2) {
+    rSt.cm = 15;
+    rSt.angle = 0;
+    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
+    rSt.y = Math.round((window.innerHeight - RH) / 2);
+    rW2.style.display = 'block';
+    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
+    rTransform();
+  }
+});
+
+/* ===== OPENX SCREENSHOT-STYLE STYLUS PANEL ===== */
+(() => {
+  const modal = document.getElementById('openxStylusModal');
+  const opener = document.getElementById('btnStylusGroup');
+  const closeBtn = document.getElementById('openxStylusClose');
+  const title = document.getElementById('openxStylusTitle');
+  const size = document.getElementById('openxStylusSize');
+  const preview = document.getElementById('openxStylusColorPreview');
+  const tray = document.getElementById('openxStylusTray');
+  const colorsBox = document.getElementById('openxStylusColors');
+  if (!modal || !opener || !size || !preview || !tray || !colorsBox) return;
+
+// --- 1 & 2: INJECT CSS TO REDUCE HEIGHT & MOVE TO BOTTOM ---
+  if (!document.getElementById('stylus-panel-override')) {
+    const style = document.createElement('style');
+    style.id = 'stylus-panel-override';
+    style.innerHTML = `
+    #openxStylusModal {
+        top: auto !important;
+        bottom: 85px !important; 
+        left: 50% !important; 
+        transform: translateX(-50%) scale(0.70) !important; 
+        transform-origin: bottom center !important;
+      }
+      #openxStylusColors {
+        display: block !important; /* Grid ko hata kar block banayega */
+      }
+      .custom-spectrum-picker {
+        width: 100%;
+        height: 100%;
+        min-height: 220px; /* <--- Pura space lene ke liye nayi height */
+        border-radius: 8px;
+        cursor: crosshair;
+        box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        border: 2px solid #475569;
+        touch-action: none;
+        display: block;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+ // Puraane 12 colours hatao
+  colorsBox.innerHTML = ''; 
+  
+  // --- 3: CREATE CIRCULAR/GRADIENT COLOR MIX PALETTE ---
+  const spectrumCanvas = document.createElement('canvas');
+  spectrumCanvas.className = 'custom-spectrum-picker';
+  spectrumCanvas.width = 140;
+  spectrumCanvas.height = 220; // <--- YAHAN 95 SE 220 KAREIN
+  const sCtx = spectrumCanvas.getContext('2d');
+  
+  // Horizontal Hue Gradient (Rainbow Spectrum)
+  const gradH = sCtx.createLinearGradient(0, 0, spectrumCanvas.width, 0);
+  gradH.addColorStop(0, '#ff0000');
+  gradH.addColorStop(0.17, '#ffff00');
+  gradH.addColorStop(0.33, '#00ff00');
+  gradH.addColorStop(0.5, '#00ffff');
+  gradH.addColorStop(0.67, '#0000ff');
+  gradH.addColorStop(0.83, '#ff00ff');
+  gradH.addColorStop(1, '#ff0000');
+  sCtx.fillStyle = gradH;
+  sCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
+
+  // Vertical White to Black Gradient (Lightness/Brightness mix)
+  const gradV = sCtx.createLinearGradient(0, 0, 0, spectrumCanvas.height);
+  gradV.addColorStop(0, 'rgba(255,255,255,1)');
+  gradV.addColorStop(0.5, 'rgba(255,255,255,0)');
+  gradV.addColorStop(0.5, 'rgba(0,0,0,0)');
+  gradV.addColorStop(1, 'rgba(0,0,0,1)');
+  sCtx.fillStyle = gradV;
+  sCtx.fillRect(0, 0, spectrumCanvas.width, spectrumCanvas.height);
+
+  colorsBox.appendChild(spectrumCanvas);
+
+  // Logic to Pick Color from the Spectrum Canvas
+  let isPicking = false;
+  const pickColor = (e) => {
+    const rect = spectrumCanvas.getBoundingClientRect();
+    // Scale adjustment due to CSS transform scale(0.70)
+    const scaleY = spectrumCanvas.height / rect.height;
+    const scaleX = spectrumCanvas.width / rect.width;
+    
+    let x = (e.clientX - rect.left) * scaleX;
+    let y = (e.clientY - rect.top) * scaleY;
+    
+    x = Math.max(0, Math.min(x, spectrumCanvas.width - 1));
+    y = Math.max(0, Math.min(y, spectrumCanvas.height - 1));
+
+    const pixel = sCtx.getImageData(x, y, 1, 1).data;
+    const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+    
+    currentColor = hex; 
+    toolColors[currentTool] = hex; 
+    if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = hex; 
+    if (typeof updateSizePreview === 'function') updateSizePreview(); 
+    refresh();
+  };
+
+  spectrumCanvas.addEventListener('pointerdown', (e) => {
+    isPicking = true;
+    pickColor(e);
+    try { spectrumCanvas.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  spectrumCanvas.addEventListener('pointermove', (e) => {
+    if (isPicking) pickColor(e);
+  });
+  spectrumCanvas.addEventListener('pointerup', (e) => {
+    isPicking = false;
+    try { spectrumCanvas.releasePointerCapture(e.pointerId); } catch(err){}
+  });
+
+  // Native picker fallback (hidden but functional for preview click)
+  const picker = document.createElement('input');
+  picker.type = 'color'; 
+  picker.value = toolColors[currentTool] || '#000000'; 
+  picker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none';
+  colorsBox.appendChild(picker);
+
+  const refresh = () => {
+    const c = toolColors[currentTool] || '#000000';
+    preview.style.background = c; picker.value = c;
+    size.max = toolMaxSizes[currentTool] || 100; size.value = toolSizes[currentTool] || 3;
+    title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
+  };
+  
+  const open = () => { closePopovers(); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false'); refresh(); };
+  const close = () => { modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); };
+
+  // Capture phase prevents the old horizontal stylus popover from opening.
+  opener.addEventListener('pointerdown', e => { e.preventDefault(); e.stopImmediatePropagation(); open(); }, true);
+  opener.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  closeBtn?.addEventListener('click', close);
+  modal.addEventListener('pointerdown', e => { if (e.target === modal) close(); });
+  
+  tray.addEventListener('click', e => {
+    const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
+    currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
+    tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
+    refresh();
+  });
+
+  // Jaise hi canvas par first touch hoga, panel band ho jayega
+  document.getElementById('board').addEventListener('pointerdown', () => {
+    if (!modal.classList.contains('hidden')) {
+      close();
+    }
+  });
+  
+  size.addEventListener('input', () => { setToolSize(currentTool, Number(size.value)); currentSize = Number(size.value); updateSizePreview(); });
+  
+  preview.addEventListener('click', () => picker.click());
+  picker.addEventListener('input', () => { currentColor = picker.value; toolColors[currentTool] = currentColor; if (mainColorPicker) mainColorPicker.value = currentColor; updateSizePreview(); refresh(); });
+})();
+
+
 // ===== OPENX MORE MENU: RESTORED FUNCTIONALITY =====
 (() => {
   const byId = id => document.getElementById(id);
@@ -116,3 +387,126 @@
 })();
 
 
+// ===== OPENX FINAL EXACT UI INTEGRATION OVERRIDE =====
+(() => {
+  const EXACT = {
+  "calculator": "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CiAgICA8bWV0YSBjaGFyc2V0PSJVVEYtOCI+CiAgICA8bWV0YSBuYW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLCBpbml0aWFsLXNjYWxlPTEuMCI+CiAgICA8dGl0bGU+M0QgTWV0YWxsaWMgU3RhbmRhcmQgQ2FsY3VsYXRvcjwvdGl0bGU+CiAgICA8c3R5bGU+CiAgICAgICAgQGltcG9ydCB1cmwoJ2h0dHBzOi8vZm9udHMuZ29vZ2xlYXBpcy5jb20vY3NzMj9mYW1pbHk9SW50ZXI6d2dodEA0MDA7NjAwOzcwMCZkaXNwbGF5PXN3YXAnKTsKCiAgICAgICAgKiB7CiAgICAgICAgICAgIGJveC1zaXppbmc6IGJvcmRlci1ib3g7CiAgICAgICAgICAgIG1hcmdpbjogMDsKICAgICAgICAgICAgcGFkZGluZzogMDsKICAgICAgICAgICAgZm9udC1mYW1pbHk6ICdJbnRlcicsIC1hcHBsZS1zeXN0ZW0sIHNhbnMtc2VyaWY7CiAgICAgICAgfQoKICAgICAgICBib2R5IHsKICAgICAgICAgICAgZGlzcGxheTogZmxleDsKICAgICAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7CiAgICAgICAgICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7CiAgICAgICAgICAgIG1pbi1oZWlnaHQ6IDEwMHZoOwogICAgICAgICAgICBiYWNrZ3JvdW5kOiAjMTIxNTE5OwogICAgICAgICAgICBjb2xvcjogI2ZmZjsKICAgICAgICB9CgogICAgICAgIC8qIFRpdGFuaXVtIEdyZXkgTWV0YWxsaWMgQm9keSAqLwogICAgICAgIC5jYWxjdWxhdG9yIHsKICAgICAgICAgICAgd2lkdGg6IDM0MHB4OwogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTY1ZGVnLCAjM2Q0MzRkIDAlLCAjMmEyZTM2IDUwJSwgIzFlMjEyNiAxMDAlKTsKICAgICAgICAgICAgcGFkZGluZzogMjRweDsKICAgICAgICAgICAgYm9yZGVyLXJhZGl1czogMjhweDsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDMwcHggNjBweCByZ2JhKDAsIDAsIDAsIDAuNyksCiAgICAgICAgICAgICAgICBpbnNldCAwIDFweCAycHggcmdiYSgyNTUsIDI1NSwgMjU1LCAwLjI1KSwKICAgICAgICAgICAgICAgIGluc2V0IDAgLTJweCA0cHggcmdiYSgwLCAwLCAwLCAwLjgpOwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjNGE1MTVkOwogICAgICAgICAgICBwb3NpdGlvbjogcmVsYXRpdmU7CiAgICAgICAgfQoKICAgICAgICAuaGVhZGVyIHsKICAgICAgICAgICAgZGlzcGxheTogZmxleDsKICAgICAgICAgICAganVzdGlmeS1jb250ZW50OiBzcGFjZS1iZXR3ZWVuOwogICAgICAgICAgICBhbGlnbi1pdGVtczogY2VudGVyOwogICAgICAgICAgICBtYXJnaW4tYm90dG9tOiAyMHB4OwogICAgICAgICAgICBwYWRkaW5nOiAwIDRweDsKICAgICAgICB9CgogICAgICAgIC5oZWFkZXIgaDIgewogICAgICAgICAgICBmb250LXNpemU6IDAuOTVyZW07CiAgICAgICAgICAgIGNvbG9yOiAjOTRhM2I4OwogICAgICAgICAgICBmb250LXdlaWdodDogNjAwOwogICAgICAgICAgICBsZXR0ZXItc3BhY2luZzogMC44cHg7CiAgICAgICAgIHRleHQtdHJhbnNmb3JtOiB1cHBlcmNhc2U7CiAgICAgICAgfQoKICAgICAgICAuY2xvc2UtYnRuIHsKICAgICAgICAgICAgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7CiAgICAgICAgICAgIGJvcmRlcjogbm9uZTsKICAgICAgICAgICAgZm9udC1zaXplOiAxLjRyZW07CiAgICAgICAgICAgIGNvbG9yOiAjNjQ3NDhiOwogICAgICAgICAgICBjdXJzb3I6IHBvaW50ZXI7CiAgICAgICAgIHRyYW5zaXRpb246IGNvbG9yIDAuMnMgZWFzZTsKICAgICAgICB9CgogICAgICAgIC5jbG9zZS1idG46aG92ZXIgewogICAgICAgICAgICBjb2xvcjogI2VmNDQ0NDsKICAgICAgICB9CgogICAgICAgIC8qIEN5YmVycHVuayBJbnNldCBEaXNwbGF5ICovCiAgICAgICAgLmRpc3BsYXkgewogICAgICAgICAgICB3aWR0aDogMTAwJTsKICAgICAgICAgICAgaGVpZ2h0OiA4NXB4OwogICAgICAgICAgICBtYXJnaW4tYm90dG9tOiAyMnB4OwogICAgICAgICAgICBiYWNrZ3JvdW5kOiAjMGQxMTE3OwogICAgICAgICAgICBib3JkZXItcmFkaXVzOiAxNnB4OwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjMjEyNjJkOwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIGluc2V0IDAgNnB4IDEycHggcmdiYSgwLCAwLCAwLCAwLjgpLAogICAgICAgICAgICAgICAgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC4wOCk7CiAgICAgICAgICAgIGRpc3BsYXk6IGZsZXg7CiAgICAgICAgICAgIGFsaWduLWl0ZW1zOiBmbGV4LWVuZDsKICAgICAgICAgICAgcG9zaXRpb246IHJlbGF0aXZlOwogICAgICAgICAgICBvdmVyZmxvdzogaGlkZGVuOwogICAgICAgIH0KCiAgICAgICAgLmRpc3BsYXkgaW5wdXQgewogICAgICAgICAgICB3aWR0aDogMTAwJTsKICAgICAgICAgICAgYmFja2dyb3VuZDogdHJhbnNwYXJlbnQ7CiAgICAgICAgICAgIGJvcmRlcjogbm9uZTsKICAgICAgICAgICAgb3V0bGluZTogbm9uZTsKICAgICAgICAgICAgdGV4dC1hbGlnbjogcmlnaHQ7CiAgICAgICAgICAgIHBhZGRpbmc6IDE2cHggMjBweDsKICAgICAgICAgICAgZm9udC1zaXplOiAyLjVyZW07CiAgICAgICAgICAgIGZvbnQtd2VpZ2h0OiA2MDA7CiAgICAgICAgICAgIGNvbG9yOiAjMzhiZGY4OwogICAgICAgICAgICB0ZXh0LXNoYWRvdzogMCAwIDEycHggcmdiYSg1NiwgMTg5LCAyNDgsIDAuNCk7CiAgICAgICAgIGxldHRlci1zcGFjaW5nOiAxcHg7CiAgICAgICAgfQoKICAgICAgICAvKiA0LUNvbHVtbiBLZXlwYWQgTGF5b3V0ICovCiAgICAgICAgLmtleXBhZCB7CiAgICAgICAgICAgIGRpc3BsYXk6IGdyaWQ7CiAgICAgICAgIGdyaWQtdGVtcGxhdGUtY29sdW1uczogcmVwZWF0KDQsIDFmcik7CiAgICAgICAgIGdhcDogMTJweDsKICAgICAgICB9CgogICAgICAgIGJ1dHRvbiB7CiAgICAgICAgICAgIGhlaWdodDogNThweDsKICAgICAgICAgICAgYm9yZGVyOiBub25lOwogICAgICAgICAgICBib3JkZXItcmFkaXVzOiAxNHB4OwogICAgICAgICAgICBmb250LXNpemU6IDEuMTVyZW07CiAgICAgICAgICAgIGZvbnQtd2VpZ2h0OiA2MDA7CiAgICAgICAgICAgIGN1cnNvcjogcG9pbnRlcjsKICAgICAgICAgICAgcG9zaXRpb246IHJlbGF0aXZlOwogICAgICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4xcyBlYXNlOwogICAgICAgICAgICB1c2VyLXNlbGVjdDogbm9uZTsKICAgICAgICB9CgogICAgICAgIC8qIFN0YW5kYXJkIE51bWJlciBLZXlzIChEYXJrIE1ldGFsbGljKSAqLwogICAgICAgIC5idG4tbnVtIHsKICAgICAgICAgICAgYmFja2dyb3VuZDogbGluZWFyLWdyYWRpZW50KDE0NWRlZywgIzMzMzg0MiwgIzIzMjcyZSk7CiAgICAgICAgICAgIGNvbG9yOiAjZjFmNWY5OwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIDAgNHB4IDAgIzE2MTgxZCwKICAgICAgICAgICAgICAgIDAgNXB4IDEwcHggcmdiYSgwLCAwLCAwLCAwLjQpLAogICAgICAgICAgICAgICAgaW5zZXQgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC4xNSk7CiAgICAgICAgICAgIGJvcmRlcjogMXB4IHNvbGlkICMzYjQyNGU7CiAgICAgICAgfQoKICAgICAgICAuYnRuLW51bTphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMTYxODFkLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC42KTsKICAgICAgICB9CgogICAgICAgIC8qIEZ1bmN0aW9uL1V0aWxpdHkgS2V5cyAoKy8tLCAlKSAqLwogICAgICAgIC5idG4tdXRpbCB7CiAgICAgICAgICAgIGJhY2tncm91bmQ6IGxpbmVhci1ncmFkaWVudCgxNDVkZWcsICMxZTI5M2IsICMwZjE3MmEpOwogICAgICAgICAgICBjb2xvcjogIzM4YmRmODsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDRweCAwICMwODBkMWEsCiAgICAgICAgICAgICAgICAwIDVweCAxMHB4IHJnYmEoMCwgMCwgMCwgMC40KSwKICAgICAgICAgICAgICAgIGluc2V0IDAgMXB4IDFweCByZ2JhKDU2LCAxODksIDI0OCwgMC4yKTsKICAgICAgICAgICAgYm9yZGVyOiAxcHggc29saWQgIzFlM2E1ZjsKICAgICAgICB9CgogICAgICAgIC5idG4tdXRpbDphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMDgwZDFhLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC44KTsKICAgICAgICB9CgogICAgICAgIC8qIE9wZXJhdG9yIEtleXMgKE1ldGFsbGljIEFtYmVyKSAqLwogICAgICAgIC5idG4tb3AgewogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTQ1ZGVnLCAjZjk3MzE2LCAjZWE1ODBjKTsKICAgICAgICAgICAgY29sb3I6ICNmZmZmZmY7CiAgICAgICAgICAgIGJveC1zaGFkb3c6IAogICAgICAgICAgICAgICAgMCA0cHggMCAjOWEzNDEyLAogICAgICAgICAgICAgICAgMCA1cHggMTJweCByZ2JhKDI0OSwgMTE1LCAyMiwgMC4zKSwKICAgICAgICAgICAgICAgIGluc2V0IDAgMXB4IDFweCByZ2JhKDI1NSwgMjU1LCAyNTUsIDAuNCk7CiAgICAgICAgICAgIGJvcmRlcjogMXB4IHNvbGlkICNmYjkyM2M7CiAgICAgICAgICAgIGZvbnQtc2l6ZTogMS4zcmVtOwogICAgICAg fQoKICAgICAgICAuYnRuLW9wOmFjdGl2ZSB7CiAgICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSg0cHgpOwogICAgICAgICAgICBib3gtc2hhZG93OiAKICAgICAgICAgICAgICAgIDAgMCAwICM5YTM0MTIsCiAgICAgICAgICAgICAgICBpbnNldCAwIDJweCA0cHggcmdiYSgwLCAwLCAwLCAwLjQpOwogICAgICAgIH0KCiAgICAgICAgLyogRXF1YWxzIEtleSAoRWxlY3RyaWMgQmx1ZSApICovCiAgICAgICAgLmJ0bi1lcXVhbHMgewogICAgICAgICAgICBiYWNrZ3JvdW5kOiBsaW5lYXItZ3JhZGllbnQoMTQ1ZGVnLCAjMDI4NGM3LCAjMDM2OWExKTsKICAgICAgICAgICAgY29sb3I6ICNmZmZmZmY7CiAgICAgICAgICAgIGJveC1zaGFkb3c6IAogICAgICAgICAgICAgICAgMCA0cHggMCAjMDc1OTg1LAogICAgICAgICAgICAgICAgMCA1cHggMTJweCByZ2JhKDIsIDEzMiwgMTk5LCAwLjMpLAogICAgICAgICAgICAgICAgaW5zZXQgMCAxcHggMXB4IHJnYmEoMjU1LCAyNTUsIDI1NSwgMC40KTsKICAgICAgICAgICAgYm9yZGVyOiAxcHggc29saWQgIzM4YmRmODsKICAgICAgICAgICAgZm9udC1zaXplOiAxLjNyZW07CiAgICAgICAgfQoKICAgICAgICAuYnRuLWVxdWFsczphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjMDc1OTg1LAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC40KTsKICAgICAgICB9CgogICAgICAgIC8qIENsZWFyIEtleSAoQ3JpbXNvbiBBY2NlbnQpICovCiAgICAgICAgLmJ0bi1jbGVhciB7CiAgICAgICAgICAgIGJhY2tncm91bmQ6IGxpbmVhci1ncmFkaWVudCgxNDVkZWcsICNlZjQ0NDQsICNkYzI2MjYpOwogICAgICAgICAgICBjb2xvcjogI2ZmZmZmZjsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDRweCAwICM5OTFiMWIsCiAgICAgICAgICAgICAgICAwIDVweCAxMnB4IHJnYmEoMjM5LCA2OCwgNjgsIDAuMyksCiAgICAgICAgICAgICAgICBpbnNldCAwIDFweCAxcHggcmdiYSgyNTUsIDI1NSwgMjU1LCAwLjQpOwogICAgICAgICAgICBib3JkZXI6IDFweCBzb2xpZCAjZjg3MTcxOwogICAgICAgIH0KCiAgICAgICAgLmJ0bi1jbGVhcjphY3RpdmUgewogICAgICAgICAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZVkoNHB4KTsKICAgICAgICAgICAgYm94LXNoYWRvdzogCiAgICAgICAgICAgICAgICAwIDAgMCAjOTkxYjFiLAogICAgICAgICAgICAgICAgaW5zZXQgMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC40KTsKICAgICAgICB9CgogICAgICAgIC8qIERvdWJsZS13aWR0aCBaZXJvIEtleSAqLwogICAgICAgIC5zcGFuLTIgewogICAgICAgICAgICBncmlkLWNvbHVtbjogc3BhbiAyOwogICAgICAgIH0KICAgIDwvc3R5bGU+CjwvaGVhZD4KPGJvZHk+CgogICAgPGRpdiBjbGFzcz0iY2FsY3VsYXRvciI+CiAgICAgICAgPGRpdiBjbGFzcz0iaGVhZGVyIj4KICAgICAgICAgICAgJCgyPlNjaWVudGlmaWMgQ2FsY3VsYXRvcjwvaDI+CiAgICAgICAgICAgIDxidXR0b24gY2xhc3M9ImNsb3NlLWJ0biI+JnRpbWVzOzwvYnV0dG9uPgogICAgICAgIDwvZGl2PgogICAgICAgIAogICAgICAgIDxkaXYgY2xhc3M9ImRpc3BsYXkiPgogICAgICAgICAgICA8aW5wdXQgdHlwZT0idGV4dCIgcmVhZG9ubHkgdmFsdWU9IjAiPgogICAgICAgIDwvZGl2PgoKICAgICAgICA8ZGl2IGNsYXNzPSJrZXlwYWQiPgogICAgICAgICAgICA<button class=\"btn-clear\">C</button><button class=\"btn-util\" data-action=\"backspace\" title=\"Backspace\">⌫</button><button class=\"btn-util\">%</button><button class=\"btn-op\">&divide;</button><button class=\"btn-num\">7</button><button class=\"btn-num\">8</button><button class=\"btn-num\">9</button><button class=\"btn-op\">&times;</button><button class=\"btn-num\">4</button><button class=\"btn-num\">5</button><button class=\"btn-num\">6</button><button class=\"btn-op\">&minus;</button><button class=\"btn-num\">1</button><button class=\"btn-num\">2</button><button class=\"btn-num\">3</button><button class=\"btn-op\">+</button><button class=\"btn-num span-2\">0</button><button class=\"btn-num\">.</button><button class=\"btn-equals\">=</button></div></div><script>document.addEventListener('DOMContentLoaded',()=>{const display=document.querySelector('.display input')||document.querySelector('input');document.querySelectorAll('[data-action=\"backspace\"]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!display)return;const v=display.value==='0'?'':String(display.value||'');display.value=v.slice(0,-1)||'0';},true));});</script></body></html>",
+  "scientific": "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4K...="
+  };
+})();
+
+// ===== 3-LINE MAIN MENU CLICK FIX =====
+const mainMenuBtn = document.getElementById('btnMainMenu');
+const mainMenuDropdown = document.getElementById('mainMenuDropdown');
+
+if (mainMenuBtn && mainMenuDropdown) {
+  mainMenuBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    mainMenuDropdown.classList.toggle('hidden');
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if (mainMenuDropdown && !mainMenuDropdown.contains(e.target) && mainMenuBtn && !mainMenuBtn.contains(e.target)) {
+    mainMenuDropdown.classList.add('hidden');
+  }
+});
+
+const directExitBtn = document.getElementById('btnDirectExit');
+if (directExitBtn) {
+  directExitBtn.onclick = () => {
+    if (confirm("Are you sure you want to exit the Smartboard?")) {
+      window.close();
+      if (navigator.app && navigator.app.exitApp) {
+        navigator.app.exitApp();
+      } else {
+        alert("Please close this tab or window to exit.");
+      }
+    }
+  };
+}
+// =========================================================
+// OPENX FLOATING UTILITIES — FINAL OVERRIDE
+// Independent, draggable, resizable windows with minimize/close
+// =========================================================
+(() => {
+  let zIndex = 10000030;
+  let cascade = 0;
+
+  const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const bringToFront = el => { el.style.zIndex = ++zIndex; };
+
+  function evaluate(expr) {
+    let ex = String(expr || '0')
+      .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+      .replace(/π/g, 'Math.PI').replace(/\^/g, '**')
+      .replace(/√\(/g, 'Math.sqrt(')
+      .replace(/sin\(/g, 'Math.sin(').replace(/cos\(/g, 'Math.cos(')
+      .replace(/tan\(/g, 'Math.tan(').replace(/log\(/g, 'Math.log10(');
+    return Function('"use strict"; return (' + ex + ')')();
+  }
+
+  function calculatorBody(scientific) {
+    const scientificKeys = scientific ? ['sin','cos','tan','log','√','(',')','^','π','e'] : [];
+    const keys = [...scientificKeys, 'C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
+    return `<input class="openx-float-display" readonly value="0"><div class="openx-float-keypad">${keys.map(k => `<button type="button" data-key="${esc(k)}" class="${['÷','×','−','+','^','√'].includes(k)?'op':''} ${k==='='?'eq':''} ${k==='C'?'danger':''} ${k==='⌫'?'backspace':''}">${k}</button>`).join('')}</div>`;
+  }
+
+  function timerBody() {
+    return `<div class="openx-timer-body"><label>Minutes<br><input class="openx-timer-input" type="number" min="1" max="999" value="5"></label><div class="openx-timer-display">05:00</div><div class="openx-timer-controls"><button type="button" data-timer="start">Start</button><button type="button" data-timer="reset">Reset</button></div></div>`;
+  }
+
+  function createWindow(type) {
+    const isScientific = type === 'scientific';
+    const title = type === 'calculator' ? 'Calculator' : isScientific ? 'Scientific Calculator' : 'Timer';
+    const win = document.createElement('section');
+    win.className = `openx-floating-utility ${isScientific ? 'scientific' : ''} ${type === 'timer' ? 'timer' : ''}`;
+    const offset = (cascade++ % 7) * 28;
+    win.style.left = `${Math.max(16, 90 + offset)}px`;
+    win.style.top = `${Math.max(16, 90 + offset)}px`;
+    if (isScientific) win.style.width = '430px';
+    if (type === 'timer') { win.style.width = '360px'; win.style.height = '330px'; }
+    win.innerHTML = `<div class="openx-floating-header"><span class="openx-floating-title">${title}</span><div class="openx-floating-controls"><button type="button" class="openx-float-min" title="Minimize">−</button><button type="button" class="openx-float-close" title="Close">×</button></div></div><div class="openx-floating-body">${type === 'timer' ? timerBody() : calculatorBody(isScientific)}</div>`;
+    document.body.appendChild(win);
+    bringToFront(win);
+
+    win.addEventListener('pointerdown', () => bringToFront(win), true);
+    installDrag(win);
+    win.querySelector('.openx-float-close').addEventListener('click', () => win.remove());
+    win.querySelector('.openx-float-min').addEventListener('click', e => {
+      e.stopPropagation();
+      const minimized = win.classList.toggle('is-minimized');
+      e.currentTarget.textContent = minimized ? '+' : '−';
+      e.currentTarget.title = minimized ? 'Restore' : 'Minimize';
+    });
+
+    if (type === 'timer') installTimer(win); else installCalculator(win);
+    return win;
+  }
+
+  function installDrag(win) {
+    const header = win.querySelector('.openx-floating-header');
+    let startX, startY, baseX, baseY, dragging = false;
+    header.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      dragging = true; bringToFront(win);
+      const r = win.getBoundingClientRect(); startX = e.clientX; startY = e.clientY; baseX = r.left; baseY = r.top;
+      header.setPointerCapture?.(e.pointerId); e.preventDefault();
+    });
+    header.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const maxX = Math.max(0, window.innerWidth - Math.min(win.offsetWidth, 80));
+      const maxY = Math.max(0, window.innerHeight - 46);
+      win.style.left = `${Math.min(maxX, Math.max(0, baseX + e.clientX - startX))}px`;
+      win.style.top = `${Math.min(maxY, Math.max(0, baseY + e.clientY - startY))}px`;
+    });
+    const stop = e => { dragging = false; try { header.releasePointerCapture?.(e.pointerId); } catch(_) {} };
+    header.addEventListener('pointerup', stop); header.addEventListener('pointercancel', stop);
+  }
+
+  function installCalculator(win) {
+    const display = win.querySelector('.openx-float-display');
+    win.querySelector('.openx-float-keypad').addEventListener('click', e => {
+      const btn = e.target.closest('[data-key]'); if (!btn) return;
+      const k = btn.dataset.key; let cur = display.value;

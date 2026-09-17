@@ -1,9 +1,24 @@
-OpenX Smartboard - Updated Real Split (Single Folder)
+OpenX Smartboard - No Authentication, Single Folder
 
-All runtime files are in this one folder. No js/ or app-parts subfolders are required.
+- Firebase/Google authentication and license overlay removed.
+- Source app.js is physically split into 13 JavaScript files.
+- app.js is a loader that executes all 13 source files in one shared scope.
+- index.html and CSS are kept in this same folder.
 
-app.js = loader
-01-text-pen.js through 13-instant-hub.js = split source parts in original order
-index.html, styles.css, style.css = preserved source files
+Run from a local HTTP server so fetch() can load the split JS files.
+Do not open index.html as file://.
 
-build-app.mjs can be used to concatenate the 13 parts back into app-assembled.js.
+Files:
+01-text-pen.js
+02-profile.js
+03-canvas-engine.js
+04-import-export-ui.js
+05-tools-eraser.js
+06-render-export.js
+07-selection-erase-engine.js
+08-simulations.js
+09-geometry-instruments.js
+10-stylus-more-menu.js
+11-ui-integrations.js
+12-periodic-interface.js
+13-instant-hub.js

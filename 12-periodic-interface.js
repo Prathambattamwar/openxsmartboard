@@ -1,63 +1,3 @@
-// =========================================================
-// OPENX IMPORT / EXPORT / THEME FINAL WORKING PATCH
-// Keeps the existing OpenX buttons and menu UI unchanged.
-// =========================================================
-(() => {
-  const byId = id => document.getElementById(id);
-  const closeMainMenu = () => byId('mainMenuDropdown')?.classList.add('hidden');
-  const showBusy = (on, text = 'Processing... Please wait.') => {
-    const loader = byId('export-loader');
-    if (!loader) return;
-    loader.style.display = on ? 'flex' : 'none';
-    const node = loader.childNodes[3];
-    if (node && node.nodeType === Node.TEXT_NODE) node.textContent = `\n    ${text}\n    `;
-  };
-
-  function addImageShapeFromDataUrl(src, width, height, offsetIndex = 0) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxW = Math.max(220, Math.min(700, window.innerWidth * 0.62));
-        const maxH = Math.max(180, Math.min(520, window.innerHeight * 0.62));
-        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
-        const w = Math.max(20, img.width * scale);
-        const h = Math.max(20, img.height * scale);
-        shapes.push({
-          tool: 'image', imgObj: img, imgSrc: src,
-          x: Math.max(20, window.innerWidth / 2 - w / 2 + (offsetIndex % 5) * 24),
-          y: Math.max(20, window.innerHeight / 2 - h / 2 + (offsetIndex % 5) * 24),
-          w, h
-        });
-        resolve();
-      };
-      img.onerror = () => reject(new Error('Unable to load imported image.'));
-      img.src = src;
-    });
-  }
-
-  function pageHasContent(page) {
-    return !!(page && Array.isArray(page.shapes) && page.shapes.length);
-  }
-
-  // Imports must never destroy existing pages. Only the untouched initial blank
-  // page is reused; otherwise imported pages are inserted immediately after
-  // the currently selected page.
-  function insertImportedPages(importedPages) {
-    if (!Array.isArray(importedPages) || !importedPages.length) return;
-    const initialBlank = pagesData.length === 1 && !pageHasContent(pagesData[0]);
-    if (initialBlank) {
-      pagesData.splice(0, 1, ...importedPages);
-      currentPageIndex = 0;
-    } else {
-      const insertAt = Math.min(currentPageIndex + 1, pagesData.length);
-      pagesData.splice(insertAt, 0, ...importedPages);
-      currentPageIndex = insertAt;
-    }
-    loadPage(currentPageIndex, { saveCurrent: false });
-  }
-
-  function xmlDecode(value) {
-    const el = document.createElement('textarea');
     el.innerHTML = value || '';
     return el.value;
   }
@@ -537,3 +477,36 @@
 
 
 
+// ================= OPENX INSTANT — FINAL WORKING RADIAL HUB =================
+(() => {
+  function initInstant() {
+    const host = document.getElementById('openxInstant');
+    const core = document.getElementById('openxInstantCore');
+    const ring = document.getElementById('openxInstantRing');
+    if (!host || !core || !ring || host.dataset.ready === '1') return;
+    host.dataset.ready = '1';
+
+    const menus = {
+      root: [
+        ['✏️','Stylus Tools','stylus'],
+        ['🔷','Shapes','shapes'],
+        ['🗑️','Delete','delete'],
+        ['📝','Sticky Notes','sticky'],
+        ['🧠','Mind Map','mindmap'],
+        ['➕','Add Page','page'],
+        ['🎨','Settings','settings'],
+        ['🌐','Browser','browser']
+      ],
+      stylus: [
+        ['🖊️','Pen','pen'],
+        ['🌈','Rainbow Pen','marker'],
+        ['🟨','Highlighter','highlighter'],
+        ['🇨🇳','Chinese Pen','chinese'],
+        ['T','Text Pen','textpen'],
+        ['✨','Magic Pen','glitter']
+      ],
+      shapes: [
+        ['／','Line','line'],
+        ['◯','Circle','circle'],
+        ['▭','Rectangle','rect'],
+        ['△','Triangle','triangle'],

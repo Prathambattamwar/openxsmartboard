@@ -1,36 +1,3 @@
-// ================= OPENX INSTANT — FINAL WORKING RADIAL HUB =================
-(() => {
-  function initInstant() {
-    const host = document.getElementById('openxInstant');
-    const core = document.getElementById('openxInstantCore');
-    const ring = document.getElementById('openxInstantRing');
-    if (!host || !core || !ring || host.dataset.ready === '1') return;
-    host.dataset.ready = '1';
-
-    const menus = {
-      root: [
-        ['✏️','Stylus Tools','stylus'],
-        ['🔷','Shapes','shapes'],
-        ['🗑️','Delete','delete'],
-        ['📝','Sticky Notes','sticky'],
-        ['🧠','Mind Map','mindmap'],
-        ['➕','Add Page','page'],
-        ['🎨','Settings','settings'],
-        ['🌐','Browser','browser']
-      ],
-      stylus: [
-        ['🖊️','Pen','pen'],
-        ['🌈','Rainbow Pen','marker'],
-        ['🟨','Highlighter','highlighter'],
-        ['🇨🇳','Chinese Pen','chinese'],
-        ['T','Text Pen','textpen'],
-        ['✨','Magic Pen','glitter']
-      ],
-      shapes: [
-        ['／','Line','line'],
-        ['◯','Circle','circle'],
-        ['▭','Rectangle','rect'],
-        ['△','Triangle','triangle'],
         ['⬠','Pentagon','pentagon'],
         ['⬡','Hexagon','hexagon'],
         ['⬢','Heptagon','heptagon'],

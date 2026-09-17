@@ -1,65 +1,350 @@
-// ===== SELECT: direct original behavior (no submenu) =====
-const btnSelect = document.getElementById('btnSelect');
-btnSelect?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  closePopovers();
-  currentTool = 'select';
-  selectedShapes = [];
-  lassoBox = null;
-  // FIX: Saare main toolbar buttons se active state hatao
-  document.querySelectorAll('.toolbar-bottom .tool').forEach(btn => btn.classList.remove('active'));
-  btnSelect.classList.add('active');
-  redrawBoard();
-}, true);
+    shapes.forEach((s, idx) => {
+      if (s.tool === 'image') s.imgObj = nextState[idx].imgObj;
+    if (s.tool === 'video' && s.videoSrc) { const v=document.createElement('video'); v.src=s.videoSrc; v.controls=true; v.playsInline=true; v.preload='metadata'; s.videoObj=v; }
+    });
+    redrawBoard();
+  }
+});
 
-// ===== ERASER TOOL SUITE =====
-const btnEraserMenu = document.getElementById('btnEraserMenu');
-const eraserPopover = document.getElementById('eraser-popover');
-const btnNormalEraser = document.getElementById('btnNormalEraser');
-const btnSelectedEraser = document.getElementById('btnSelectedEraser');
-const btnClearAll = document.getElementById('btnClearAll');
+function getClusters(pointersMap, radius) {
+  const pointers = Array.from(pointersMap.entries()).map(([id, data]) => {
+    const lastPt = data.points[data.points.length - 1];
+    return { id, x: lastPt.x, y: lastPt.y, data };
+  });
 
-function activateEraserMode(mode) {
-  closePopovers();
-  currentTool = mode;
-  selectedShapes = [];
-  lassoBox = null;
-  selectedEraserLasso = null;
-  // FIX: Saare main toolbar buttons se active state hatao
-  document.querySelectorAll('.toolbar-bottom .tool').forEach(btn => btn.classList.remove('active'));
-  btnEraserMenu?.classList.add('active');
-  [btnNormalEraser, btnSelectedEraser].forEach(btn => btn?.classList.remove('active'));
-  (mode === 'eraser' ? btnNormalEraser : btnSelectedEraser)?.classList.add('active');
-  redrawBoard();
+  const clusters = [];
+  const visited = new Set();
+
+  for (let i = 0; i < pointers.length; i++) {
+    if (visited.has(pointers[i].id)) continue;
+    const cluster = [pointers[i]];
+    visited.add(pointers[i].id);
+    let queue = [pointers[i]];
+    
+    while (queue.length > 0) {
+      const current = queue.shift();
+      for (let j = 0; j < pointers.length; j++) {
+        if (!visited.has(pointers[j].id)) {
+          const dist = Math.hypot(current.x - pointers[j].x, current.y - pointers[j].y);
+          if (dist <= radius) {
+            visited.add(pointers[j].id);
+            cluster.push(pointers[j]);
+            queue.push(pointers[j]);
+          }
+        }
+      }
+    }
+    clusters.push(cluster);
+  }
+  return clusters;
 }
 
-btnEraserMenu?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  closePopovers();
-  eraserPopover?.classList.toggle('hidden');
-}, true);
+function processEraserClusters() {
+  if (activePointers.size === 0 && activeErasers.size === 0) return;
+  const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
+  const currentEraserIds = new Set();
 
-btnNormalEraser?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  activateEraserMode('eraser');
-}, true);
+  clusters.forEach(cluster => {
+    if (cluster.length >= 2) {
+      const cx = cluster.reduce((sum, p) => sum + p.x, 0) / cluster.length;
+      const cy = cluster.reduce((sum, p) => sum + p.y, 0) / cluster.length;
+      const clusterId = cluster.map(p => p.id).sort().join('_');
+      currentEraserIds.add(clusterId);
 
-btnSelectedEraser?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  activateEraserMode('selected-eraser');
-}, true);
+      cluster.forEach(p => p.data.isInvalidated = true);
 
-btnClearAll?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  closePopovers();
-  shapes = [];
+      let eStroke = activeErasers.get(clusterId);
+      if (!eStroke) {
+        eStroke = { tool: 'eraser', isPalm: true, color: '#000000', size: 4, points: [] };
+        activeErasers.set(clusterId, eStroke);
+      }
+      eStroke.points.push({ x: cx, y: cy });
+      
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(cx, cy, PALM_ERASER_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      needsDraftRender = true;
+    }
+  });
+
+  for (const [eId, eStroke] of activeErasers.entries()) {
+    if (!currentEraserIds.has(eId)) {
+      if (eStroke.points.length > 0) {
+        shapes.push({
+          tool: 'eraser',
+          isPalm: true,
+          points: [...eStroke.points],
+          color: '#000000',
+          size: 4
+        });
+      }
+      activeErasers.delete(eId);
+    }
+  }
+}
+
+function drawShapePath(targetCtx, stroke) {
+  targetCtx.beginPath();
+  
+  let x1, y1, x2, y2;
+  if (stroke.x !== undefined && stroke.w !== undefined) {
+     x1 = stroke.x; y1 = stroke.y; x2 = stroke.x + stroke.w; y2 = stroke.y + stroke.h;
+  } else if (stroke.x !== undefined && stroke.radius !== undefined) {
+     x1 = stroke.x - stroke.radius; y1 = stroke.y - stroke.radius; x2 = stroke.x + stroke.radius; y2 = stroke.y + stroke.radius;
+  } else {
+     x1 = stroke.x1; y1 = stroke.y1; x2 = stroke.x2; y2 = stroke.y2;
+  }
+  
+  const w = x2 - x1, h = y2 - y1;
+  const cx = x1 + w/2, cy = y1 + h/2;
+
+  if (stroke.tool === 'line') {
+      targetCtx.moveTo(x1, y1); targetCtx.lineTo(x2, y2);
+  } else if (stroke.tool === 'rect') {
+      targetCtx.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(w), Math.abs(h));
+  } else if (stroke.tool === 'circle') {
+      if (stroke.radius) targetCtx.arc(stroke.x, stroke.y, stroke.radius, 0, Math.PI * 2);
+      else targetCtx.ellipse(cx, cy, Math.abs(w/2), Math.abs(h/2), 0, 0, Math.PI * 2);
+  } else if (stroke.tool === 'triangle') {
+      targetCtx.moveTo(cx, Math.min(y1, y2)); 
+      targetCtx.lineTo(Math.max(x1, x2), Math.max(y1, y2)); 
+      targetCtx.lineTo(Math.min(x1, x2), Math.max(y1, y2)); 
+      targetCtx.closePath();
+  } else if (['pentagon', 'hexagon', 'heptagon', 'octagon'].includes(stroke.tool)) {
+      const sides = { pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8 }[stroke.tool];
+      const rx = Math.abs(w/2), ry = Math.abs(h/2);
+      for (let i = 0; i <= sides; i++) {
+          const angle = i * (2 * Math.PI / sides) - Math.PI / 2;
+          const px = cx + rx * Math.cos(angle);
+          const py = cy + ry * Math.sin(angle);
+          if (i === 0) targetCtx.moveTo(px, py); else targetCtx.lineTo(px, py);
+      }
+  } else if (stroke.tool === 'cylinder') {
+      const rx = Math.abs(w/2), ry = Math.abs(h * 0.15);
+      targetCtx.ellipse(cx, Math.min(y1, y2) + ry, rx, ry, 0, 0, Math.PI * 2);
+      targetCtx.moveTo(cx + rx, Math.min(y1, y2) + ry); targetCtx.lineTo(cx + rx, Math.max(y1, y2) - ry);
+      targetCtx.ellipse(cx, Math.max(y1, y2) - ry, rx, ry, 0, 0, Math.PI * 2);
+      targetCtx.moveTo(cx - rx, Math.max(y1, y2) - ry); targetCtx.lineTo(cx - rx, Math.min(y1, y2) + ry);
+  } else if (['cube', 'cuboid'].includes(stroke.tool)) {
+      const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+      const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+      const absW = maxX - minX, absH = maxY - minY;
+      const frontX = minX, frontY = minY + absH * 0.3;
+      const frontW = absW * 0.7, frontH = absH * 0.7;
+      const backX = minX + absW * 0.3, backY = minY;
+      const backW = absW * 0.7, backH = absH * 0.7;
+      targetCtx.rect(frontX, frontY, frontW, frontH); targetCtx.rect(backX, backY, backW, backH);
+      targetCtx.moveTo(frontX, frontY); targetCtx.lineTo(backX, backY);
+      targetCtx.moveTo(frontX + frontW, frontY); targetCtx.lineTo(backX + backW, backY);
+      targetCtx.moveTo(frontX, frontY + frontH); targetCtx.lineTo(backX, backY + backH);
+      targetCtx.moveTo(frontX + frontW, frontY + frontH); targetCtx.lineTo(backX + backW, backY + backH);
+  }
+  targetCtx.stroke();
+}
+
+function getShapeBounds(shape) {
+  if (!shape) return null;
+  if (shape.tool === 'line') {
+    return { minX: Math.min(shape.x1, shape.x2), minY: Math.min(shape.y1, shape.y2), maxX: Math.max(shape.x1, shape.x2), maxY: Math.max(shape.y1, shape.y2) };
+  }
+  if (shape.tool === 'circle') {
+    return { minX: shape.x - shape.radius, minY: shape.y - shape.radius, maxX: shape.x + shape.radius, maxY: shape.y + shape.radius };
+  }
+  if (['rect','image','video','text','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(shape.tool)) {
+    const w = shape.w || (shape.tool === 'text' ? Math.max(20, (shape.text?.length || 1) * (shape.size || 4) * 3) : 0);
+    const h = shape.h || (shape.tool === 'text' ? Math.max(20, (shape.size || 4) * 5) : 0);
+    return { minX: Math.min(shape.x, shape.x + w), minY: Math.min(shape.y, shape.y + h), maxX: Math.max(shape.x, shape.x + w), maxY: Math.max(shape.y, shape.y + h) };
+  }
+  if (shape.points?.length) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    shape.points.forEach(pt => { minX = Math.min(minX, pt.x); minY = Math.min(minY, pt.y); maxX = Math.max(maxX, pt.x); maxY = Math.max(maxY, pt.y); });
+    return { minX, minY, maxX, maxY };
+  }
+  return null;
+}
+
+function getSelectionBounds(list = selectedShapes) {
+  if (!list?.length) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  list.forEach(shape => {
+    const b = getShapeBounds(shape);
+    if (!b) return;
+    minX = Math.min(minX, b.minX); minY = Math.min(minY, b.minY);
+    maxX = Math.max(maxX, b.maxX); maxY = Math.max(maxY, b.maxY);
+  });
+  if (!Number.isFinite(minX)) return null;
+  return { minX, minY, maxX, maxY, width: Math.max(1, maxX-minX), height: Math.max(1, maxY-minY) };
+}
+
+function pointInsideSelection(x, y, padding = 10) {
+  const b = getSelectionBounds();
+  return !!b && x >= b.minX-padding && x <= b.maxX+padding && y >= b.minY-padding && y <= b.maxY+padding;
+}
+
+function getResizeHandleAtPosition(x, y) {
+  const b = getSelectionBounds();
+  if (!b) return null;
+  const handles = {
+    nw: { x:b.minX, y:b.minY }, ne:{ x:b.maxX, y:b.minY },
+    sw: { x:b.minX, y:b.maxY }, se:{ x:b.maxX, y:b.maxY }
+  };
+  for (const [corner, pt] of Object.entries(handles)) {
+    if (Math.hypot(x-pt.x, y-pt.y) <= 18) return { corner, bounds:b };
+  }
+  return null;
+}
+
+function cloneSelectionGeometry(shape) {
+  return {
+    shape,
+    x:shape.x, y:shape.y, w:shape.w, h:shape.h, radius:shape.radius,
+    x1:shape.x1, y1:shape.y1, x2:shape.x2, y2:shape.y2,
+    size:shape.size,
+    points:shape.points ? shape.points.map(p => ({...p})) : null
+  };
+}
+
+function beginSelectionResize(handleInfo, pointerX, pointerY) {
+  const b = handleInfo.bounds;
+  const opposite = {
+    nw:{x:b.maxX,y:b.maxY}, ne:{x:b.minX,y:b.maxY},
+    sw:{x:b.maxX,y:b.minY}, se:{x:b.minX,y:b.minY}
+  }[handleInfo.corner];
+  selectionResizeState = {
+    corner:handleInfo.corner, bounds:{...b}, anchor:opposite,
+    startPointer:{x:pointerX,y:pointerY}, items:selectedShapes.map(cloneSelectionGeometry)
+  };
+}
+
+function resizeSelectedGroup(pointerX, pointerY) {
+  const state = selectionResizeState;
+  if (!state) return;
+  const { bounds:b, anchor, corner } = state;
+  const startCorner = {
+    nw:{x:b.minX,y:b.minY}, ne:{x:b.maxX,y:b.minY},
+    sw:{x:b.minX,y:b.maxY}, se:{x:b.maxX,y:b.maxY}
+  }[corner];
+  const baseDx = startCorner.x-anchor.x, baseDy = startCorner.y-anchor.y;
+  const currDx = pointerX-anchor.x, currDy = pointerY-anchor.y;
+  const sx = Math.abs(baseDx) > .001 ? currDx/baseDx : 1;
+  const sy = Math.abs(baseDy) > .001 ? currDy/baseDy : 1;
+  let scale = Math.abs(sx) < Math.abs(sy) ? Math.abs(sx) : Math.abs(sy);
+  scale = Math.max(0.08, Math.min(20, scale));
+  state.items.forEach(orig => {
+    const s = orig.shape;
+    const tx = v => anchor.x + (v-anchor.x) * scale;
+    const ty = v => anchor.y + (v-anchor.y) * scale;
+    if (s.tool === 'line') {
+      s.x1=tx(orig.x1); s.y1=ty(orig.y1); s.x2=tx(orig.x2); s.y2=ty(orig.y2);
+      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
+    } else if (s.tool === 'circle') {
+      s.x=tx(orig.x); s.y=ty(orig.y); s.radius=Math.max(1, Math.abs(orig.radius||1)*scale);
+      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
+    } else if (orig.points) {
+      s.points = orig.points.map(pt => ({...pt, x:tx(pt.x), y:ty(pt.y)}));
+      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
+    } else {
+      if (orig.x != null) s.x=tx(orig.x);
+      if (orig.y != null) s.y=ty(orig.y);
+      if (orig.w != null) s.w=Math.max(1, Math.abs(orig.w)*scale);
+      if (orig.h != null) s.h=Math.max(1, Math.abs(orig.h)*scale);
+      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
+    }
+  });
+}
+
+function pointInPolygon(point, polygon) {
+  if (!polygon || polygon.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i].x, yi = polygon[i].y;
+    const xj = polygon[j].x, yj = polygon[j].y;
+    const intersect = ((yi > point.y) !== (yj > point.y)) &&
+      (point.x < (xj - xi) * (point.y - yi) / ((yj - yi) || 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function segmentsIntersect(a, b, c, d) {
+  const cross = (p,q,r) => (q.x-p.x)*(r.y-p.y) - (q.y-p.y)*(r.x-p.x);
+  const c1 = cross(a,b,c), c2 = cross(a,b,d), c3 = cross(c,d,a), c4 = cross(c,d,b);
+  if (((c1 > 0 && c2 < 0) || (c1 < 0 && c2 > 0)) && ((c3 > 0 && c4 < 0) || (c3 < 0 && c4 > 0))) return true;
+  return false;
+}
+
+function segmentTouchesPolygon(a, b, polygon) {
+  for (let i=0;i<polygon.length;i++) {
+    const c=polygon[i], d=polygon[(i+1)%polygon.length];
+    if (segmentsIntersect(a,b,c,d)) return true;
+  }
+  return false;
+}
+
+function shapeRepresentativePoints(shape) {
+  const b = getShapeBounds(shape);
+  if (!b) return [];
+  return [
+    {x:(b.minX+b.maxX)/2,y:(b.minY+b.maxY)/2},
+    {x:b.minX,y:b.minY},{x:b.maxX,y:b.minY},
+    {x:b.maxX,y:b.maxY},{x:b.minX,y:b.maxY}
+  ];
+}
+
+function eraseInsideSelectedBoundary(polygon) {
+  if (!polygon || polygon.length < 3) return;
+  const nextShapes = [];
+  const strokeTools = new Set(['pen','marker','highlighter','glitter','textpen','chinese']);
+
+  for (const shape of shapes) {
+    if (strokeTools.has(shape.tool) && Array.isArray(shape.points) && shape.points.length) {
+      const chunks = [];
+      let chunk = [];
+      for (let i=0;i<shape.points.length;i++) {
+        const pt = shape.points[i];
+        const inside = pointInPolygon(pt, polygon);
+        const crossed = i>0 && segmentTouchesPolygon(shape.points[i-1], pt, polygon);
+        if (inside || crossed) {
+          if (chunk.length >= 2) chunks.push(chunk);
+          chunk = [];
+          continue;
+        }
+        chunk.push({...pt});
+      }
+      if (chunk.length >= 2) chunks.push(chunk);
+      for (const points of chunks) nextShapes.push({...shape, points});
+      continue;
+    }
+
+    const reps = shapeRepresentativePoints(shape);
+    const remove = reps.some(pt => pointInPolygon(pt, polygon));
+    if (!remove) nextShapes.push(shape);
+  }
+
+  shapes = nextShapes;
+  selectedShapes = selectedShapes.filter(shape => shapes.includes(shape));
+}
+
+function getShapeAtPosition(x, y) {
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    const s = shapes[i];
+    const b = getShapeBounds(s);
+    if (!b) continue;
+    const padding = ['pen','marker','highlighter','glitter','textpen','chinese','line'].includes(s.tool) ? 15 : 0;
+    if (x >= b.minX-padding && x <= b.maxX+padding && y >= b.minY-padding && y <= b.maxY+padding) return [s];
+  }
+  return [];
+}
+
+function deleteSelectedShapes() {
+  if (!selectedShapes.length) return false;
+  const selected = new Set(selectedShapes);
+  shapes = shapes.filter(s => !selected.has(s));
   selectedShapes = [];
-  selectedEraserLasso = null;
   lassoBox = null;
   isDragging = false;
   isResizing = false;
@@ -67,187 +352,162 @@ btnClearAll?.addEventListener('pointerdown', (e) => {
   selectionResizeState = null;
   selectionMenu.style.display = 'none';
   saveState();
-  syncCurrentPage();
   redrawBoard();
-}, true);
-
-document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('.openx-eraser-container')) eraserPopover?.classList.add('hidden');
-});
-
-document.querySelectorAll('.tool:not(#btnOpenSimulations):not(#btnOpenProfile):not(#btnAppExit):not(#btnSelect):not(#btnEraserMenu):not(#btnNormalEraser):not(#btnSelectedEraser):not(#btnClearAll)').forEach(button => {
-  button.oncontextmenu = (e) => e.preventDefault();
-
-  button.addEventListener('pointerdown', (e) => {
-    const targetBtn = e.currentTarget; 
-    const selectedTool = targetBtn.dataset.tool;
-    if (!selectedTool) return;
-
-    if (['sticky', 'image', 'text'].includes(selectedTool)) {
-      handleToolAction(selectedTool);
-      return;
-    }
-
-    const isStylusGroup = targetBtn.id === 'btnStylusGroup';
-    const isShapesGroup = targetBtn.id === 'btnShapesGroup';
-    const isSubTool = targetBtn.closest('.horizontal-popover');
-    
-    let toolName = selectedTool;
-
-    if (isStylusGroup || isShapesGroup) {
-        e.stopPropagation();
-        const popoverId = isStylusGroup ? 'stylus-popover' : 'shapes-popover';
-        const otherPopoverId = isStylusGroup ? 'shapes-popover' : 'stylus-popover';
-        
-        tapCounts[toolName] = (tapCounts[toolName] || 0) + 1;
-        clearTimeout(tapTimers[toolName]);
-
-        if (tapCounts[toolName] === 1) {
-            closePopovers();
-            document.getElementById(otherPopoverId)?.classList.add('hidden');
-            document.getElementById(popoverId)?.classList.remove('hidden');
-            document.querySelectorAll('.tool[data-tool]:not(.horizontal-popover .tool)').forEach(btn => btn.classList.remove('active'));
-            targetBtn.classList.add('active');
-        } else if (tapCounts[toolName] === 2) {
-            closePopovers();
-            if (sizePicker && sizePopover) {
-                sizePicker.max = toolMaxSizes[currentTool] || 50;
-                sizePicker.value = toolSizes[currentTool];
-                if (sizeValueDisplay) sizeValueDisplay.textContent = `${toolSizes[currentTool]}px`;
-                updateSizePreview();
-                positionPopover(sizePopover, targetBtn);
-            }
-        } else if (tapCounts[toolName] >= 3) {
-            closePopovers();
-            if (colorPopover) positionPopover(colorPopover, targetBtn);
-            tapCounts[toolName] = 0;
-        }
-
-        tapTimers[toolName] = setTimeout(() => { tapCounts[toolName] = 0; }, 400);
-        return;
-    }
-
-    if (isSubTool) {
-        e.stopPropagation();
-        tapCounts[toolName] = (tapCounts[toolName] || 0) + 1;
-        clearTimeout(tapTimers[toolName]);
-        
-        let groupBtn = null;
-        if (['pen', 'highlighter', 'marker', 'glitter', 'textpen', 'chinese'].includes(toolName)) groupBtn = document.getElementById('btnStylusGroup');
-        if (['line', 'circle', 'rect', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(toolName)) groupBtn = document.getElementById('btnShapesGroup');
-
-        if (tapCounts[toolName] === 1) {
-            closePopovers();
-            document.querySelectorAll('.horizontal-popover .tool').forEach(btn => btn.classList.remove('active'));
-            targetBtn.classList.add('active');
-            
-            if (groupBtn) {
-                // FIX: Yahan se innerHTML wali line hata di gayi hai taaki icon gayab na ho
-                groupBtn.dataset.tool = toolName;
-                document.querySelectorAll('.toolbar-bottom .tool').forEach(btn => btn.classList.remove('active'));
-                groupBtn.classList.add('active');
-            }
-
-            currentTool = toolName;
-            currentColor = toolColors[currentTool] || '#000000';
-            currentSize = toolSizes[currentTool] || 4;
-            if (mainColorPicker) mainColorPicker.value = currentColor;
-            updateSizePreview();
-        } else if (tapCounts[toolName] === 2) {
-            closePopovers();
-            if (sizePicker && sizePopover) {
-                sizePicker.max = toolMaxSizes[currentTool] || 50;
-                sizePicker.value = toolSizes[currentTool];
-                if (sizeValueDisplay) sizeValueDisplay.textContent = `${toolSizes[currentTool]}px`;
-                updateSizePreview();
-                positionPopover(sizePopover, groupBtn || targetBtn);
-            }
-        } else if (tapCounts[toolName] >= 3) {
-            closePopovers();
-            if (colorPopover) positionPopover(colorPopover, groupBtn || targetBtn);
-            tapCounts[toolName] = 0;
-        }
-
-        tapTimers[toolName] = setTimeout(() => { tapCounts[toolName] = 0; }, 400);
-        return;
-    }
-
-    tapCounts[toolName] = (tapCounts[toolName] || 0) + 1;
-    clearTimeout(tapTimers[toolName]);
-
-    if (tapCounts[toolName] === 1) {
-        closePopovers();
-        document.querySelectorAll('.tool[data-tool]:not(.horizontal-popover .tool)').forEach(btn => btn.classList.remove('active'));
-        targetBtn.classList.add('active');
-        currentTool = toolName;
-        currentColor = toolColors[currentTool] || '#000000';
-        currentSize = toolSizes[currentTool] || 4;
-        if (mainColorPicker) mainColorPicker.value = currentColor;
-        updateSizePreview();
-    } else if (tapCounts[toolName] === 2) {
-        closePopovers();
-        if (sizePicker && sizePopover) {
-            sizePicker.max = toolMaxSizes[currentTool] || 50;
-            sizePicker.value = toolSizes[currentTool];
-            if (sizeValueDisplay) sizeValueDisplay.textContent = `${toolSizes[currentTool]}px`;
-            updateSizePreview();
-            positionPopover(sizePopover, targetBtn);
-        }
-    } else if (tapCounts[toolName] >= 3) {
-        closePopovers();
-        if (toolName !== 'eraser' && toolName !== 'select' && colorPopover) {
-            positionPopover(colorPopover, targetBtn);
-        }
-        tapCounts[toolName] = 0;
-    }
-    tapTimers[toolName] = setTimeout(() => { tapCounts[toolName] = 0; }, 400);
-  });
-});
-
-document.getElementById('selBtnDelete').addEventListener('click', () => {
-  deleteSelectedShapes();
-});
-
-const btnMainExport = document.getElementById('btnMainExport');
-const exportDropdownMenu = document.getElementById('exportDropdownMenu');
-
-if (btnMainExport && exportDropdownMenu) {
-  btnMainExport.addEventListener('click', (e) => {
-    e.stopPropagation();
-    exportDropdownMenu.classList.toggle('hidden');
-    document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-    closePopovers();
-  });
+  return true;
 }
 
-const imageInput = document.getElementById('imageInput');
-if (imageInput) {
-  imageInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+function redrawBoard() {
+  bgCtx.save();
+  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+  drawBackground(bgCtx, bgCanvas.width, bgCanvas.height);
+  bgCtx.restore();
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxWidth = 300;
-        const scale = maxWidth / img.width;
-        shapes.push({
-          tool: 'image',
-          imgObj: img,
-          imgSrc: event.target.result,
-          x: window.innerWidth / 2 - maxWidth / 2,
-          y: window.innerHeight / 2 - (img.height * scale) / 2,
-          w: maxWidth,
-          h: img.height * scale
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+
+  shapes.forEach(stroke => {
+    if (['image', 'text', 'line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+      bgCtx.save();
+      if (stroke.tool === 'image' && stroke.imgObj) {
+        bgCtx.drawImage(stroke.imgObj, stroke.x, stroke.y, stroke.w, stroke.h);
+      } else if (stroke.tool === 'text') {
+        bgCtx.font = `${Math.max(14, stroke.size * 5)}px sans-serif`;
+        bgCtx.fillStyle = stroke.color || '#172033';
+        bgCtx.fillText(stroke.text, stroke.x, stroke.y + stroke.size * 4);
+      } else {
+        bgCtx.globalCompositeOperation = 'source-over';
+        bgCtx.lineCap = 'round';
+        bgCtx.lineJoin = 'round';
+        bgCtx.strokeStyle = stroke.color;
+        bgCtx.lineWidth = stroke.size;
+        drawShapePath(bgCtx, stroke);
+      }
+      bgCtx.restore();
+    } 
+    else if (['pen', 'marker', 'highlighter', 'eraser', 'glitter', 'textpen', 'chinese'].includes(stroke.tool)) {
+      ctx.save();
+      if (stroke.tool === 'chinese') {
+        drawCalligraphicStroke(ctx, stroke.points, stroke.size, stroke.color);
+      } else {
+        if (stroke.tool === 'highlighter') {
+          ctx.globalAlpha = 0.35;
+          ctx.globalCompositeOperation = 'source-over'; 
+          ctx.lineWidth = stroke.size;
+        } else {
+          ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+          const eraserSize = stroke.isPalm ? (PALM_ERASER_RADIUS * 2) : stroke.size;
+          ctx.lineWidth = stroke.tool === 'eraser' ? eraserSize : stroke.size;
+        }
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = stroke.color;
+        
+        ctx.beginPath();
+        const pts = stroke.points;
+        if (pts && pts.length > 0) {
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const mid = { x: (pts[i].x + pts[i+1].x) / 2, y: (pts[i].y + pts[i+1].y) / 2 };
+            ctx.quadraticCurveTo(pts[i].x, pts[i].y, mid.x, mid.y);
+          }
+          ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        }
+        if (stroke.tool === 'glitter') {
+            ctx.lineWidth = stroke.size; ctx.stroke();
+            ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
+            ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
+        } else if (stroke.tool === 'marker') {
+            drawRainbowStroke(ctx, stroke.points, stroke.size);
+        } else {
+            ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  });
+
+  // --- FINAL SINGLE UNIFIED BOUNDING BOX FOR MULTIPLE SELECTED SHAPES ---
+  if (selectedShapes.length > 0) {
+    ctx.save();
+    ctx.strokeStyle = '#5d35ff'; 
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+    selectedShapes.forEach(stroke => {
+      let sx1, sy1, sx2, sy2;
+      if (stroke.tool === 'line') {
+        sx1 = Math.min(stroke.x1, stroke.x2); sx2 = Math.max(stroke.x1, stroke.x2);
+        sy1 = Math.min(stroke.y1, stroke.y2); sy2 = Math.max(stroke.y1, stroke.y2);
+      } else if (stroke.tool === 'circle') {
+        sx1 = stroke.x - stroke.radius; sx2 = stroke.x + stroke.radius;
+        sy1 = stroke.y - stroke.radius; sy2 = stroke.y + stroke.radius;
+      } else if (['rect', 'image', 'text', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+        sx1 = stroke.x; sx2 = stroke.x + (stroke.w || 100);
+        sy1 = stroke.y; sy2 = stroke.y + (stroke.h || 40);
+      } else if (stroke.points && stroke.points.length > 0) {
+        sx1 = Infinity; sy1 = Infinity; sx2 = -Infinity; sy2 = -Infinity;
+        stroke.points.forEach(p => {
+          sx1 = Math.min(sx1, p.x); sy1 = Math.min(sy1, p.y);
+          sx2 = Math.max(sx2, p.x); sy2 = Math.max(sy2, p.y);
         });
-        saveState();
-        redrawBoard();
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-    document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-  });
-}
+      }
+      if (sx1 !== undefined) {
+        minX = Math.min(minX, sx1);
+        minY = Math.min(minY, sy1);
+        maxX = Math.max(maxX, sx2);
+        maxY = Math.max(maxY, sy2);
+      }
+    });
+
+    if (minX !== Infinity) {
+      // One box encompasses all selected items, with four proportional resize handles.
+      ctx.strokeRect(minX - 8, minY - 8, (maxX - minX) + 16, (maxY - minY) + 16);
+      ctx.setLineDash([]);
+      const handleSize = 12;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#5d35ff';
+      [[minX,minY],[maxX,minY],[minX,maxY],[maxX,maxY]].forEach(([hx,hy]) => {
+        ctx.fillRect(hx-handleSize/2, hy-handleSize/2, handleSize, handleSize);
+        ctx.strokeRect(hx-handleSize/2, hy-handleSize/2, handleSize, handleSize);
+      });
+    }
+    ctx.restore();
+  }
+
+  if (selectedEraserLasso?.points?.length) {
+    // Selected Eraser preview: smooth freehand dotted path. Do NOT draw a
+    // diagonal line back to the starting point while the user is still drawing.
+    const pts = selectedEraserLasso.points;
+    ctx.save();
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 7]);
+    ctx.lineDashOffset = -2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(239,68,68,.18)';
+    ctx.shadowBlur = 3;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    if (pts.length === 2) {
+      ctx.lineTo(pts[1].x, pts[1].y);
+    } else {
+      for (let i = 1; i < pts.length - 1; i++) {
+        const midX = (pts[i].x + pts[i + 1].x) / 2;
+        const midY = (pts[i].y + pts[i + 1].y) / 2;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+      }
+      if (pts.length > 2) {
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x, last.y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
 

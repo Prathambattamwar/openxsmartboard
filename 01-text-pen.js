@@ -1,7 +1,4 @@
- // --- FIREBASE AUTHENTICATION & LICENSE VALIDATION ---
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+ // --- NO AUTHENTICATION MODE ---
 
 // --- GOOGLE HANDWRITING API TEXT PEN OCR ---
 let pendingOCRStrokes = [];
@@ -132,220 +129,385 @@ async function processTextPen() {
   }
 }
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBo1BSDC-5om7ekOilj8QEH7OTbfRU0dY4",
-  authDomain: "openx-smartboard-352af.firebaseapp.com",
-  databaseURL: "https://openx-smartboard-352af-default-rtdb.firebaseio.com",
-  projectId: "openx-smartboard-352af",
-  storageBucket: "openx-smartboard-352af.firebasestorage.app",
-  messagingSenderId: "36487598722",
-  appId: "1:36487598722:web:05fb94e4b789c415d99a9b",
-  measurementId: "G-S9LQVHB153"
+// --- NO AUTHENTICATION MODE ---
+let currentUser = null;
+let currentLicenseDoc = null;
+
+// ============================================================================
+// --- PROFILE MODAL & DIGITAL CARD POPULATOR ---
+// ============================================================================
+
+const btnOpenProfile = document.getElementById('btnOpenProfile');
+const btnAppExit = document.getElementById('btnAppExit');
+const profileModal = document.getElementById('profileModal');
+const closeProfileModal = document.getElementById('closeProfileModal');
+const cardFlipScene = document.getElementById('cardFlipScene');
+
+const cardProfileNum = document.getElementById('cardProfileNum');
+const cardHolderName = document.getElementById('cardHolderName');
+const cardExpiryDate = document.getElementById('cardExpiryDate');
+
+// --- PROFILE CARD POPULATOR (UPDATED FOR REAL LICENSE & USER DATA) ---
+function populateProfileCard() {
+  if (currentUser) {
+    const namePart = currentUser.displayName || currentUser.email.split('@')[0];
+    if (cardHolderName) cardHolderName.textContent = namePart;
+  }
+
+  if (currentLicenseDoc) {
+    if (currentLicenseDoc.activeCode) {
+      let code = currentLicenseDoc.activeCode.replace(/[^A-Z0-9]/g, '');
+      if (code.length >= 16) {
+        if (cardProfileNum) cardProfileNum.textContent = `${code.substr(0,4)} ${code.substr(4,4)} ${code.substr(8,4)} ${code.substr(12,4)}`;
+      } else {
+        if (cardProfileNum) cardProfileNum.textContent = code.padEnd(16, '0').match(/.{1,4}/g).join(' ');
+      }
+    }
+
+    if (currentLicenseDoc.expiresAt) {
+      const expDate = new Date(currentLicenseDoc.expiresAt);
+      const mm = String(expDate.getMonth() + 1).padStart(2, '0');
+      const yy = String(expDate.getFullYear()).slice(-2);
+      if (cardExpiryDate) cardExpiryDate.textContent = `${mm}/${yy}`;
+    }
+  } else {
+    if (cardProfileNum) cardProfileNum.textContent = "OX92 4112 0098 7654";
+    if (cardExpiryDate) cardExpiryDate.textContent = "12/28";
+  }
+}
+
+const openProfileHandler = (e) => {
+  e.stopPropagation();
+  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+  populateProfileCard();
+  if (profileModal) {
+    profileModal.classList.remove('hidden');
+    profileModal.style.display = 'flex';
+  }
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const provider = new GoogleAuthProvider();
+btnOpenProfile?.addEventListener('click', openProfileHandler);
+document.getElementById('menuItemProfile')?.addEventListener('click', openProfileHandler);
 
-// Device Identification Logic
-let myDeviceId = localStorage.getItem('smartboard_device_id');
-if (!myDeviceId) {
-  myDeviceId = 'DEV_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
-  localStorage.setItem('smartboard_device_id', myDeviceId);
-}
+closeProfileModal?.addEventListener('click', () => {
+  profileModal.classList.add('hidden');
+  profileModal.style.display = 'none';
+});
 
-// UI Elements for Auth
-const authOverlay = document.getElementById('authOverlay');
-const authStepLogin = document.getElementById('authStepLogin');
-const authStepKey = document.getElementById('authStepKey');
-const authLoading = document.getElementById('authLoading');
-const btnGoogleLogin = document.getElementById('btnGoogleLogin');
-const btnLogout = document.getElementById('btnLogout');
+cardFlipScene?.addEventListener('click', () => {
+  cardFlipScene.classList.toggle('is-flipped');
+});
 
-let currentUser = null;
-let keyUnsubscribeListener = null;
-let currentLicenseDoc = null; // Stores active license info for the digital card
-
-function showLoading(show, text = 'Processing...') {
-  if (show) {
-    authLoading.classList.remove('hidden');
-    document.getElementById('authLoadingText').innerText = text;
-    authStepLogin.classList.add('hidden');
-    authStepKey.classList.add('hidden');
-  } else {
-    authLoading.classList.add('hidden');
-  }
-}
-
-function showError(msg) {
-  const sm = document.getElementById('statusMessage');
-  if (sm) {
-    sm.textContent = msg;
-    sm.className = "status-message error";
-  } else {
-    alert(msg);
-  }
-}
-
-// Check Auth State
-onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    currentUser = user;
-    authStepLogin.classList.add('hidden');
-    btnLogout.classList.remove('hidden');
-    
-    // Check for saved key in localStorage
-    const savedKey = localStorage.getItem('smartboard_access_key');
-    if (savedKey) {
-      showLoading(true, 'Verifying license session...');
-      const isValid = await verifyAndClaimKey(savedKey, user);
-      if (isValid) {
-        unlockApp();
-      } else {
-        localStorage.removeItem('smartboard_access_key');
-        showLoading(false);
-        authStepKey.classList.remove('hidden');
-      }
-    } else {
-      showLoading(false);
-      authStepKey.classList.remove('hidden');
-    }
-  } else {
-    currentUser = null;
-    document.body.classList.remove('openx-unlocked');
-    showLoading(false);
-    authStepKey.classList.add('hidden');
-    btnLogout.classList.add('hidden');
-    authStepLogin.classList.remove('hidden');
-    if (keyUnsubscribeListener) {
-      keyUnsubscribeListener();
-      keyUnsubscribeListener = null;
-    }
+btnAppExit?.addEventListener('click', () => {
+  if (confirm("Are you sure you want to exit the application?")) {
+    window.close();
+    window.location.href = "about:blank";
   }
 });
 
-// Google Login Event
-btnGoogleLogin?.addEventListener('click', () => {
-  showLoading(true, 'Authenticating with Google...');
-  signInWithPopup(auth, provider).catch((error) => {
-    console.error("Auth error:", error);
-    showLoading(false);
-    authStepLogin.classList.remove('hidden');
-    alert("Authentication failed: " + error.message);
-  });
+
+// ============================================================================
+// --- CANVAS & SMARTBOARD ENGINE ---
+// ============================================================================
+
+let PALM_ERASER_RADIUS = 75; 
+const CLUSTER_PROXIMITY_RADIUS = 75; 
+
+let isMultitouchEnabled = true;
+const multitouchToggle = document.getElementById('multitouchToggle');
+multitouchToggle?.addEventListener('change', (e) => {
+  isMultitouchEnabled = e.target.checked;
 });
 
-// Logout Event
-btnLogout?.addEventListener('click', () => {
-  if (keyUnsubscribeListener) {
-    keyUnsubscribeListener();
-    keyUnsubscribeListener = null;
-  }
-  localStorage.removeItem('smartboard_access_key');
-  signOut(auth);
+const palmSizePicker = document.getElementById('palmSizePicker');
+const palmSizeDisplay = document.getElementById('palmSizeDisplay');
+palmSizePicker?.addEventListener('input', (e) => {
+  PALM_ERASER_RADIUS = parseInt(e.target.value);
+  if (palmSizeDisplay) palmSizeDisplay.textContent = `${PALM_ERASER_RADIUS}px`;
 });
 
-// First-Come First-Serve Claim & Active Session Enforcement
-async function verifyAndClaimKey(key, user) {
+
+const SWIPE_COLORS = ['#000000', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#ffffff'];
+
+let currentTool = 'pen';
+
+const toolColors = {
+  pen: '#000000', marker: '#ef4444', highlighter: '#eab308', eraser: '#ffffff',
+  glitter: '#a855f7', textpen: '#000000', chinese: '#000000',
+  line: '#000000', rect: '#000000', circle: '#000000', text: '#000000',
+  triangle: '#000000', pentagon: '#000000', hexagon: '#000000', heptagon: '#000000', octagon: '#000000',
+  cylinder: '#000000', cube: '#000000', cuboid: '#000000'
+};
+
+const toolMaxSizes = {
+  pen: 30, marker: 60, highlighter: 60, eraser: 100, glitter: 40, textpen: 30, chinese: 40,
+  line: 30, rect: 30, circle: 30, text: 30,
+  triangle: 30, pentagon: 30, hexagon: 30, heptagon: 30, octagon: 30, cylinder: 30, cube: 30, cuboid: 30
+};
+
+const toolSizes = {
+  pen: 3, marker: 6, highlighter: 30, eraser: 40, glitter: 6, textpen: 10, chinese: 6,
+  line: 3, rect: 3, circle: 3, text: 3,
+  triangle: 3, pentagon: 3, hexagon: 3, heptagon: 3, octagon: 3, cylinder: 3, cube: 3, cuboid: 3
+};
+
+let currentSize = toolSizes.pen;
+let currentColor = toolColors.pen;
+let markerManuallyChanged = false;
+
+let currentBgColor = localStorage.getItem('smartboard_bgColor') || '#121212'; 
+let currentBgPattern = localStorage.getItem('smartboard_bgPattern') || 'grid'; 
+
+let shapes = []; 
+let selectedShapes = [];
+let selectedEraserLasso = null; // freehand dotted boundary for Selected Eraser
+let isDragging = false;
+let isResizing = false;
+let resizeShape = null;
+let selectionResizeState = null;
+let dragStartX = 0;
+let dragStartY = 0;
+let lassoBox = null;
+
+let activeGeometryTools = [];
+let draggingGeometryTool = null;
+let unitSystem = localStorage.getItem('smartboard_unit') || 'cm'; 
+
+const activePointers = new Map(); 
+const activeErasers = new Map(); 
+
+let undoStack = [];
+let redoStack = [];
+
+let needsDraftRender = false;
+
+let pagesData = [{ shapes: [], undoStack: [], redoStack: [] }];
+let currentPageIndex = 0;
+
+// --- NEW SELECTION UI (Translate + Delete) ---
+// YAHAN SE MISSING THA: Pehle menu ka div create karna zaroori hai
+const selectionMenu = document.createElement('div');
+selectionMenu.id = 'floatingSelectionMenu';
+selectionMenu.style.position = 'absolute';
+selectionMenu.style.display = 'none';
+selectionMenu.style.zIndex = '10000';
+selectionMenu.style.padding = '8px';
+selectionMenu.style.background = 'linear-gradient(145deg, #0f172a, #1e293b)';
+selectionMenu.style.border = '1px solid #475569';
+selectionMenu.style.borderRadius = '12px';
+selectionMenu.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
+selectionMenu.style.display = 'flex';
+selectionMenu.style.alignItems = 'center';
+
+selectionMenu.innerHTML = `
+  <select id="selTranslateLang" style="background:#0f172a; color:white; border:1px solid #475569; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:600; margin-right:8px; outline:none; cursor:pointer;">
+      <option value="hi">To Hindi</option>
+      <option value="mr">To Marathi</option>
+      <option value="en">To English</option>
+      <option value="gu">To Gujarati</option>
+      <option value="bn">To Bengali</option>
+      <option value="ne">To Nepali </option>
+      <option value="ta">To Tamil</option>
+      <option value="te">To Telugu</option>
+      <option value="kn">To Kannada</option>
+      <option value="ml">To Malayalam</option>
+      <option value="pa">To Punjabi</option>
+      <option value="ur">To Urdu</option>
+      <option value="or">To Odia</option>
+      <option value="as">To Assamese</option>
+      <option value="sa">To Sanskrit</option>
+  </select>
+  <button id="selBtnTranslate" style="background:#3b82f6; color:white; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 2px 4px rgba(0,0,0,0.2); margin-right:8px;">Translate</button>
+  <button id="selBtnDelete" style="background:#ef4444; color:white; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">Delete</button>
+`;
+document.body.appendChild(selectionMenu);
+
+// --- ROBUST TRANSLATION LOGIC (WITH FALLBACK) ---
+const selBtnTrans = document.getElementById('selBtnTranslate');
+const handleTranslation = async (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  
+  const textShapes = selectedShapes.filter(s => s.tool === 'text');
+  if (textShapes.length === 0) return;
+
+  const targetLang = document.getElementById('selTranslateLang').value;
+  selBtnTrans.innerText = "⏳...";
+
   try {
-    const q = query(collection(db, "users"), where("activeCode", "==", key));
-    const querySnapshot = await getDocs(q);
-    
-    if (querySnapshot.empty) {
-      showError("Invalid license key. Please check and try again.");
-      return false;
+    for (let shape of textShapes) {
+      let translatedText = "";
+      try {
+        // Primary API: Google Translate
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(shape.text)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        translatedText = data[0].map(item => item[0]).join('');
+      } catch (err1) {
+        console.warn("Google API blocked, trying fallback...");
+        // Fallback API: MyMemory (Free & No CORS block)
+        const fbUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(shape.text)}&langpair=Autodetect|${targetLang}`;
+        const fbRes = await fetch(fbUrl);
+        const fbData = await fbRes.json();
+        translatedText = fbData.responseData.translatedText;
+      }
+      
+      if(translatedText) {
+         shape.text = translatedText;
+         // Recalculate Width for exact fit
+         ctx.font = `${Math.max(14, shape.size * 5)}px sans-serif`;
+         shape.w = ctx.measureText(shape.text).width;
+      }
     }
+    saveState();
+    redrawBoard();
+  } catch (err) {
+    console.error("Translation Failed Completely:", err);
+    alert("Translation failed. Check your internet connection.");
+  } finally {
+    selBtnTrans.innerText = "Translate";
+  }
+};
 
-    const docSnap = querySnapshot.docs[0];
-    const keyDocId = docSnap.id;
-    const licenseData = docSnap.data();
-    const now = Date.now();
+selBtnTrans.addEventListener('pointerdown', handleTranslation);
+selBtnTrans.addEventListener('click', handleTranslation);
 
-    if (licenseData.startsAt && now < licenseData.startsAt) {
-      showError("This key is not active yet.");
-      return false;
-    }
+// Tri-Layer Canvas Setup
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+canvas.style.backgroundColor = 'transparent'; 
+canvas.style.zIndex = '1';
 
-    if (licenseData.expiresAt && now > licenseData.expiresAt) {
-      showError("This license key has expired.");
-      return false;
-    }
+const bgCanvas = document.createElement('canvas');
+bgCanvas.id = 'bgBoard';
+bgCanvas.style.position = 'absolute';
+bgCanvas.style.top = '0';
+bgCanvas.style.left = '0';
+bgCanvas.style.zIndex = '0'; 
+bgCanvas.style.touchAction = 'none';
+bgCanvas.style.pointerEvents = 'none';
+canvas.parentNode.insertBefore(bgCanvas, canvas);
+const bgCtx = bgCanvas.getContext('2d');
 
-    currentLicenseDoc = { id: keyDocId, ...licenseData };
+const draftCanvas = document.createElement('canvas');
+draftCanvas.id = 'draftBoard';
+draftCanvas.style.position = 'absolute';
+draftCanvas.style.top = '0';
+draftCanvas.style.left = '0';
+draftCanvas.style.zIndex = '2'; 
+draftCanvas.style.touchAction = 'none';
+draftCanvas.style.pointerEvents = 'none'; 
+canvas.parentNode.appendChild(draftCanvas);
 
-    // First-Come First-Serve Claiming Logic
-    if (!licenseData.claimedByEmail) {
-      await updateDoc(doc(db, "users", keyDocId), {
-        claimedByEmail: user.email,
-        currentDeviceId: myDeviceId
-      });
-    } else if (licenseData.claimedByEmail !== user.email) {
-      showError("This key has already been claimed by a different Google account.");
-      return false;
-    } else {
-      await updateDoc(doc(db, "users", keyDocId), {
-        currentDeviceId: myDeviceId
-      });
-    }
+const draftCtx = draftCanvas.getContext('2d');
 
-    listenToKeySession(keyDocId);
-    return true;
-  } catch (error) {
-    console.error("Database error:", error);
-    showError("Network error. Please try again.");
-    return false;
+// =======================================================
+// OPENX PULL-DOWN ROUGH PAGE
+// Separate off-white working canvas. Main board stays intact.
+// =======================================================
+const roughPanel = document.getElementById('roughPagePanel');
+const roughCanvas = document.getElementById('roughPageCanvas');
+const roughStrip = document.getElementById('roughPageStrip');
+const roughRing = document.getElementById('roughPageRing');
+const roughCtx = roughCanvas ? roughCanvas.getContext('2d') : null;
+
+let roughPanelHeight = 28;
+let roughDragging = false;
+let roughDragPointerId = null;
+let roughDrawStroke = null;
+let roughHistory = [];
+let roughRedoHistory = [];
+
+function resizeRoughPageCanvas() {
+  if (!roughCanvas || !roughCtx) return;
+  const dpr = window.devicePixelRatio || 1;
+  const snapshot = roughCanvas.width ? roughCanvas.toDataURL() : null;
+  roughCanvas.width = Math.round(window.innerWidth * dpr);
+  roughCanvas.height = Math.round(window.innerHeight * dpr);
+  roughCanvas.style.width = `${window.innerWidth}px`;
+  roughCanvas.style.height = `${window.innerHeight}px`;
+  roughCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (snapshot) {
+    const img = new Image();
+    img.onload = () => roughCtx.drawImage(img, 0, 0, window.innerWidth, window.innerHeight);
+    img.src = snapshot;
   }
 }
 
-// Real-Time Listener for Concurrent Session Eviction
-function listenToKeySession(keyDocId) {
-  if (keyUnsubscribeListener) keyUnsubscribeListener();
-
-  keyUnsubscribeListener = onSnapshot(doc(db, "users", keyDocId), (docSnap) => {
-    if (!docSnap.exists()) {
-      lockAppDueToSession("Your access key has been revoked by the admin.");
-      return;
-    }
-
-    const data = docSnap.data();
-    currentLicenseDoc = { id: keyDocId, ...data };
-    const now = Date.now();
-
-    if (data.expiresAt && now > data.expiresAt) {
-      lockAppDueToSession("Your key license has expired.");
-      return;
-    }
-
-    if (data.claimedByEmail && data.claimedByEmail !== currentUser?.email) {
-      lockAppDueToSession("Key ownership has been modified.");
-      return;
-    }
-
-    if (data.currentDeviceId && data.currentDeviceId !== myDeviceId) {
-      lockAppDueToSession("Logged out: This key was used to log in on another device.");
-    }
+function setRoughPanelHeight(height, animate = false) {
+  if (!roughPanel || !roughRing) return;
+  const min = 28;
+  const max = Math.max(min, window.innerHeight - 24);
+  roughPanelHeight = Math.max(min, Math.min(max, height));
+  roughPanel.style.transition = animate ? 'height .22s cubic-bezier(.2,.8,.2,1)' : 'none';
+  roughPanel.style.height = `${Math.max(0, roughPanelHeight - min)}px`;
+  roughRing.style.transition = animate ? '' : 'none';
+  roughRing.style.top = `${roughPanelHeight}px`;
+  roughPanel.classList.toggle('is-open', roughPanelHeight > min + 8);
+  roughPanel.setAttribute('aria-hidden', roughPanelHeight <= min + 8 ? 'true' : 'false');
+  if (!animate) requestAnimationFrame(() => {
+    if (roughPanel) roughPanel.style.transition = '';
+    if (roughRing) roughRing.style.transition = '';
   });
 }
 
-function lockAppDueToSession(reason) {
-  if (keyUnsubscribeListener) {
-    keyUnsubscribeListener();
-    keyUnsubscribeListener = null;
+function roughSnapshot() {
+  if (!roughCanvas) return;
+  roughHistory.push(roughCanvas.toDataURL());
+  if (roughHistory.length > 40) roughHistory.shift();
+  roughRedoHistory = [];
+}
+
+function restoreRoughSnapshot(data) {
+  if (!roughCanvas || !roughCtx) return;
+  roughCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  if (!data) return;
+  const img = new Image();
+  img.onload = () => {
+    roughCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    roughCtx.drawImage(img, 0, 0, window.innerWidth, window.innerHeight);
+  };
+  img.src = data;
+}
+
+function roughUndo() {
+  if (!roughCanvas || roughHistory.length === 0) return;
+  roughRedoHistory.push(roughCanvas.toDataURL());
+  restoreRoughSnapshot(roughHistory.pop());
+}
+
+function roughRedo() {
+  if (!roughCanvas || roughRedoHistory.length === 0) return;
+  roughHistory.push(roughCanvas.toDataURL());
+  restoreRoughSnapshot(roughRedoHistory.pop());
+}
+
+function getRoughCoordinates(e) {
+  const rect = roughCanvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function drawRoughStroke(stroke, preview = false) {
+  if (!roughCtx || !stroke || !stroke.points?.length) return;
+  const pts = stroke.points;
+  roughCtx.save();
+  roughCtx.lineCap = 'round';
+  roughCtx.lineJoin = 'round';
+
+  if (stroke.tool === 'eraser') {
+    roughCtx.globalCompositeOperation = 'destination-out';
+    roughCtx.lineWidth = stroke.size;
+  } else {
+    roughCtx.globalCompositeOperation = 'source-over';
+    roughCtx.strokeStyle = stroke.color;
+    roughCtx.lineWidth = stroke.size;
+    if (stroke.tool === 'highlighter') roughCtx.globalAlpha = 0.35;
   }
-  localStorage.removeItem('smartboard_access_key');
-  document.body.classList.remove('openx-unlocked');
-  authOverlay.style.display = 'flex';
-  showLoading(false);
-  authStepKey.classList.remove('hidden');
-  showError(reason);
-}
 
-function unlockApp() {
-  // Keep the Instant hub locked/hidden until the Smartboard is actually unlocked.
-  document.body.classList.add('openx-unlocked');
-  authOverlay.style.display = 'none';
-  handleScreenAutoAdjust();
-}
+  const start = pts[0];
+  const end = pts[pts.length - 1];
 
+  if (stroke.tool === 'line') {
+    roughCtx.beginPath(); roughCtx.moveTo(start.x, start.y); roughCtx.lineTo(end.x, end.y); roughCtx.stroke();
+  } else if (stroke.tool === 'rect') {
+    roughCtx.strokeRect(Math.min(start.x,end.x), Math.min(start.y,end.y), Math.abs(end.x-start.x), Math.abs(end.y-start.y));
