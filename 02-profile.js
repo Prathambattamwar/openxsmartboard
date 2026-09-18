@@ -1,7 +1,5 @@
-// --- NO-AUTH MODE ---
-// Firebase authentication and license enforcement have been removed.
-const currentUser = null;
-const currentLicenseDoc = null;
+// OpenX Smartboard — Profile / digital card — auth-agnostic
+// Split from the original monolithic app.js. Authentication intentionally excluded.
 
 // ============================================================================
 // --- PROFILE MODAL & DIGITAL CARD POPULATOR ---
@@ -20,14 +18,16 @@ const cardExpiryDate = document.getElementById('cardExpiryDate');
 
 // --- PROFILE CARD POPULATOR (UPDATED FOR REAL LICENSE & USER DATA) ---
 function populateProfileCard() {
-  if (currentUser) {
-    const namePart = currentUser.displayName || currentUser.email.split('@')[0];
+  const user = window.OpenXAuth?.currentUser || null;
+  const license = window.OpenXAuth?.currentLicenseDoc || null;
+  if (user) {
+    const namePart = user.displayName || (user.email ? user.email.split('@')[0] : 'User');
     if (cardHolderName) cardHolderName.textContent = namePart;
   }
 
-  if (currentLicenseDoc) {
-    if (currentLicenseDoc.activeCode) {
-      let code = currentLicenseDoc.activeCode.replace(/[^A-Z0-9]/g, '');
+  if (license) {
+    if (license.activeCode) {
+      let code = license.activeCode.replace(/[^A-Z0-9]/g, '');
       if (code.length >= 16) {
         if (cardProfileNum) cardProfileNum.textContent = `${code.substr(0,4)} ${code.substr(4,4)} ${code.substr(8,4)} ${code.substr(12,4)}`;
       } else {
@@ -35,8 +35,8 @@ function populateProfileCard() {
       }
     }
 
-    if (currentLicenseDoc.expiresAt) {
-      const expDate = new Date(currentLicenseDoc.expiresAt);
+    if (license.expiresAt) {
+      const expDate = new Date(license.expiresAt);
       const mm = String(expDate.getMonth() + 1).padStart(2, '0');
       const yy = String(expDate.getFullYear()).slice(-2);
       if (cardExpiryDate) cardExpiryDate.textContent = `${mm}/${yy}`;
@@ -76,3 +76,9 @@ btnAppExit?.addEventListener('click', () => {
   }
 });
 
+modalLogoutBtn?.addEventListener('click', () => {
+  if (profileModal) { profileModal.classList.add('hidden'); profileModal.style.display = 'none'; }
+});
+
+
+if (modalLogoutBtn) modalLogoutBtn.style.display = 'none';

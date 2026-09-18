@@ -1,4 +1,6 @@
-// ============================================================================
+// OpenX Smartboard — Interactive learning suite / simulations
+// Split from the original monolithic app.js. Authentication intentionally excluded.
+
 // --- PREMIUM SIMULATIONS INTEGRATION ---
 // ============================================================================
 
@@ -689,4 +691,3 @@ window.filterSimulations = function() {
   });
 }
 
-// ============================================================================
