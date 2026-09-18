@@ -1,10 +1,4 @@
 // ============================================================================
-// OPENX NO-AUTH SPLIT RUNTIME
-// No-auth runtime.
-// Chunks preserve original execution order and shared lexical scope.
-// ============================================================================
-
-// ============================================================================
 // --- PREMIUM GEOMETRY INSTRUMENTS ENGINE (NODE-BASED & TRACING) ---
 // ============================================================================
 
@@ -776,3 +770,14 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
 });
 
 /* ===== OPENX SCREENSHOT-STYLE STYLUS PANEL ===== */
+(() => {
+  const modal = document.getElementById('openxStylusModal');
+  const opener = document.getElementById('btnStylusGroup');
+  const closeBtn = document.getElementById('openxStylusClose');
+  const title = document.getElementById('openxStylusTitle');
+  const size = document.getElementById('openxStylusSize');
+  const preview = document.getElementById('openxStylusColorPreview');
+  const tray = document.getElementById('openxStylusTray');
+  const colorsBox = document.getElementById('openxStylusColors');
+  if (!modal || !opener || !size || !preview || !tray || !colorsBox) return;
+
