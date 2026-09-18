@@ -1,3 +1,9 @@
+// ============================================================================
+// OPENX NO-AUTH SPLIT RUNTIME
+// No-auth runtime.
+// Chunks preserve original execution order and shared lexical scope.
+// ============================================================================
+
 // ================= OPENX INSTANT — FINAL WORKING RADIAL HUB =================
 (() => {
   function initInstant() {
@@ -465,7 +471,7 @@
       bx = c.x;
       by = c.y;
       core.setPointerCapture?.(e.pointerId);
-      closeMenu();
+      // Keep the menu state for the click toggle: first click opens, second click closes.
     });
 
     function moveInstantHub(e) {
@@ -503,10 +509,8 @@
       const c = currentCenter();
       clampPosition(c.x, c.y);
     });
-
-    // Start in the actual center of the Smartboard workspace.
-    // Start the Instant hub at the exact visual center of the Smartboard.
-    clampPosition(window.innerWidth * 0.5, window.innerHeight * 0.5);
+    // Start on the left side; the old center startup position is removed.
+    clampPosition(66, window.innerHeight * 0.5);
   }
 
   if (document.readyState === 'loading') {
@@ -515,33 +519,3 @@
     initInstant();
   }
 })();
-
-// ===== GLOBAL ACTION BUTTON HIGHLIGHTER =====
-document.addEventListener("DOMContentLoaded", () => {
-    // Aapke saare tools aur action buttons ki list
-    const allBoardButtons = [
-        'btnOpenProfile', 'btnMainMenu', 'btnAppExit', 
-        'btnSelect', 'btnStylusGroup', 'btnShapesGroup', 'btnEraserMenu', 
-        'btnGeometryTools', 'btnOpenSimulations', 
-        'btnUndo', 'btnRedo', 'btnMainExport', 'btnMore', 
-        'btnPrevPage', 'btnNextPage', 'btnAddPage'
-    ];
-
-    allBoardButtons.forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) {
-            // Click (pointerdown) hone par ye logic chalega
-            btn.addEventListener('pointerdown', () => {
-                
-                // 1. Pehle list mein maujood saare buttons se 'active' background hatao
-                allBoardButtons.forEach(btnId => {
-                    const b = document.getElementById(btnId);
-                    if (b) b.classList.remove('active');
-                });
-                
-                // 2. Ab sirf usi button par 'active' lagao jispar aapne click kiya hai
-                btn.classList.add('active');
-            });
-        }
-    });
-});

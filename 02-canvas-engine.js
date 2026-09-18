@@ -1,4 +1,10 @@
 // ============================================================================
+// OPENX NO-AUTH SPLIT RUNTIME
+// No-auth runtime.
+// Chunks preserve original execution order and shared lexical scope.
+// ============================================================================
+
+// ============================================================================
 // --- CANVAS & SMARTBOARD ENGINE ---
 // ============================================================================
 
@@ -226,21 +232,37 @@ function resizeRoughPageCanvas() {
   }
 }
 
-function setRoughPanelHeight(height, animate = false) {
-  if (!roughPanel || !roughRing) return;
-  const min = 28;
-  const max = Math.max(min, window.innerHeight - 24);
-  roughPanelHeight = Math.max(min, Math.min(max, height));
-  roughPanel.style.transition = animate ? 'height .22s cubic-bezier(.2,.8,.2,1)' : 'none';
-  roughPanel.style.height = `${Math.max(0, roughPanelHeight - min)}px`;
-  roughRing.style.transition = animate ? '' : 'none';
-  roughRing.style.top = `${roughPanelHeight}px`;
-  roughPanel.classList.toggle('is-open', roughPanelHeight > min + 8);
-  roughPanel.setAttribute('aria-hidden', roughPanelHeight <= min + 8 ? 'true' : 'false');
-  if (!animate) requestAnimationFrame(() => {
-    if (roughPanel) roughPanel.style.transition = '';
-    if (roughRing) roughRing.style.transition = '';
-  });
+function setRoughPanelHeight(distance, animate = false) {
+  if (!roughPanel || !roughRing) return;
+  const position = document.body?.dataset?.roughBoardPosition || 'top';
+  const min = 28;
+  const viewportSize = position === 'top' ? window.innerHeight : window.innerWidth;
+  const max = Math.max(min, viewportSize - 24);
+  roughPanelHeight = Math.max(min, Math.min(max, distance));
+  const openSize = Math.max(0, roughPanelHeight - min);
+  roughPanel.style.transition = animate
+    ? (position === 'top' ? 'height .22s cubic-bezier(.2,.8,.2,1)' : 'width .22s cubic-bezier(.2,.8,.2,1)')
+    : 'none';
+  roughRing.style.transition = animate ? '' : 'none';
+  if (position === 'top') {
+    roughPanel.style.top='28px'; roughPanel.style.bottom='auto'; roughPanel.style.left='0'; roughPanel.style.right='auto';
+    roughPanel.style.width='100vw'; roughPanel.style.height=`${openSize}px`;
+    roughRing.style.left='50%'; roughRing.style.right='auto'; roughRing.style.top=`${roughPanelHeight}px`;
+    roughRing.style.transform='translateX(-50%)';
+  } else if (position === 'left') {
+    roughPanel.style.top='0'; roughPanel.style.bottom='auto'; roughPanel.style.left='28px'; roughPanel.style.right='auto';
+    roughPanel.style.width=`${openSize}px`; roughPanel.style.height='100vh';
+    roughRing.style.left=`${roughPanelHeight}px`; roughRing.style.right='auto'; roughRing.style.top='50%';
+    roughRing.style.transform='translate(-50%, -50%)';
+  } else {
+    roughPanel.style.top='0'; roughPanel.style.bottom='auto'; roughPanel.style.left='auto'; roughPanel.style.right='28px';
+    roughPanel.style.width=`${openSize}px`; roughPanel.style.height='100vh';
+    roughRing.style.left='auto'; roughRing.style.right=`${roughPanelHeight}px`; roughRing.style.top='50%';
+    roughRing.style.transform='translate(50%, -50%)';
+  }
+  roughPanel.classList.toggle('is-open', roughPanelHeight > min + 8);
+  roughPanel.setAttribute('aria-hidden', roughPanelHeight <= min + 8 ? 'true' : 'false');
+  if (!animate) requestAnimationFrame(() => { if (roughPanel) roughPanel.style.transition=''; if (roughRing) roughRing.style.transition=''; });
 }
 
 function roughSnapshot() {
@@ -349,7 +371,9 @@ roughRing?.addEventListener('pointerdown', (e) => {
 roughRing?.addEventListener('pointermove', (e) => {
   if (!roughDragging || e.pointerId !== roughDragPointerId) return;
   e.preventDefault();
-  setRoughPanelHeight(e.clientY, false);
+  const position = document.body?.dataset?.roughBoardPosition || 'top';
+  const distance = position === 'top' ? e.clientY : (position === 'left' ? e.clientX : window.innerWidth - e.clientX);
+  setRoughPanelHeight(distance, false);
 });
 
 function endRoughDrag(e) {
@@ -357,7 +381,7 @@ function endRoughDrag(e) {
   if (e && e.pointerId !== roughDragPointerId) return;
   roughDragging = false;
   roughRing?.classList.remove('dragging');
-  const openThreshold = Math.min(window.innerHeight * 0.28, 220);
+  const openThreshold = Math.min(((document.body?.dataset?.roughBoardPosition || 'top') === 'top' ? window.innerHeight : window.innerWidth) * 0.28, 220);
   setRoughPanelHeight(roughPanelHeight > openThreshold ? Math.max(openThreshold, roughPanelHeight) : 28, true);
   try { roughRing?.releasePointerCapture(roughDragPointerId); } catch(_) {}
   roughDragPointerId = null;
@@ -623,7 +647,7 @@ function drawBackground(targetCtx, w, h) {
   }
 }
 
-(() => {
+document.addEventListener("DOMContentLoaded", () => {
   updateTheme(currentBgColor);
   updateToolIcons();
 
@@ -640,7 +664,7 @@ function drawBackground(targetCtx, w, h) {
       profileModal.classList.remove('hidden');
       profileModal.style.display = 'flex';
     }
-  })();
+  });
 
   document.getElementById('menuItemNew')?.addEventListener('click', (e) => {
     e.stopPropagation();

@@ -1,4 +1,10 @@
 // ============================================================================
+// OPENX NO-AUTH SPLIT RUNTIME
+// No-auth runtime.
+// Chunks preserve original execution order and shared lexical scope.
+// ============================================================================
+
+// ============================================================================
 // --- PREMIUM SIMULATIONS INTEGRATION ---
 // ============================================================================
 
@@ -418,7 +424,7 @@ simulationsModal?.addEventListener('click', (e) => {
 window.openSimModal = openSimModal;
 window.closeSimModal = closeSimModal;
 
-(() => {
+document.addEventListener("DOMContentLoaded", () => {
   // Initialize the first tab explicitly upon load
   switchMode('3d');
 
@@ -429,7 +435,7 @@ window.closeSimModal = closeSimModal;
       if (e.key === 'Enter' && currentMode === '3d') {
         performSketchfabSearch();
       }
-    })();
+    });
   }
 });
 
@@ -689,30 +695,3 @@ window.filterSimulations = function() {
   });
 }
 
-
-
-// Dynamic-loader-safe binding: this script may execute after DOMContentLoaded.
-(() => {
-  const bind = () => {
-    const btn = document.getElementById('searchBtn');
-    const input = document.getElementById('searchInput');
-    if (btn && btn.dataset.openxBound !== '1') {
-      btn.dataset.openxBound = '1';
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        window.performSketchfabSearch?.();
-      }, true);
-    }
-    if (input && input.dataset.openxBound !== '1') {
-      input.dataset.openxBound = '1';
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && currentMode === '3d') {
-          e.preventDefault();
-          window.performSketchfabSearch?.();
-        }
-      }, true);
-    }
-  };
-  bind();
-})();

@@ -1,4 +1,10 @@
 // ============================================================================
+// OPENX NO-AUTH SPLIT RUNTIME
+// No-auth runtime.
+// Chunks preserve original execution order and shared lexical scope.
+// ============================================================================
+
+// ============================================================================
 // --- PREMIUM GEOMETRY INSTRUMENTS ENGINE (NODE-BASED & TRACING) ---
 // ============================================================================
 
@@ -696,3 +702,77 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
   }
 });
 
+// =========================================================
+// GEOMETRY TOOLS MENU
+// =========================================================
+const btnGeometryTools = document.getElementById('btnGeometryTools');
+const geometryToolsDropdownMenu = document.getElementById('geometryToolsDropdownMenu');
+
+btnGeometryTools?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  geometryToolsDropdownMenu?.classList.toggle('hidden');
+
+  // Keep the More menu independent from the new Geometry Tools menu.
+  document.getElementById('moreDropdownMenu')?.classList.add('hidden');
+  document.getElementById('exportDropdownMenu')?.classList.add('hidden');
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.geometry-tools-container')) {
+    geometryToolsDropdownMenu?.classList.add('hidden');
+  }
+});
+
+// =========================================================
+// GEOMETRY TOOLS DROPDOWN ACTIVATORS
+// =========================================================
+document.getElementById('btnGeoCompass')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  isCompassVisible = true;
+  compass.x = window.innerWidth / 2;
+  compass.y = window.innerHeight / 2;
+  if (compCanvas) {
+    compCanvas.style.display = 'block';
+    compCanvas.style.pointerEvents = 'auto';
+    resizeCompass();
+    renderCompass();
+  }
+});
+
+document.getElementById('btnGeoProtractor')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  if (protContainer) {
+    protContainer.style.display = 'block';
+    protPosX = window.innerWidth / 2;
+    protPosY = window.innerHeight / 2;
+    protRot = 0;
+    protWidth = Math.min(550, window.innerWidth * 0.8);
+    updateProt();
+    updateArms();
+  }
+});
+
+document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+  
+  rulerVisible = true;
+  if (rW2) {
+    rSt.cm = 15;
+    rSt.angle = 0;
+    rSt.x = Math.round((window.innerWidth - rWpx()) / 2);
+    rSt.y = Math.round((window.innerHeight - RH) / 2);
+    rW2.style.display = 'block';
+    if (typeof window.__redrawRuler === 'function') window.__redrawRuler();
+    rTransform();
+  }
+});
+
+/* ===== OPENX SCREENSHOT-STYLE STYLUS PANEL ===== */

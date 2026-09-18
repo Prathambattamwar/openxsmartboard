@@ -1,170 +1,136 @@
-// --- PROFILE MODAL & DIGITAL CARD POPULATOR ---
 // ============================================================================
-// --- PROFILE MODAL & DIGITAL CARD (NO AUTHENTICATION) ---
+// OPENX NO-AUTH SPLIT RUNTIME
+// No-auth runtime.
+// Chunks preserve original execution order and shared lexical scope.
 // ============================================================================
 
-const btnOpenProfile = document.getElementById('btnOpenProfile');
-const btnAppExit = document.getElementById('btnAppExit');
-const profileModal = document.getElementById('profileModal');
-const closeProfileModal = document.getElementById('closeProfileModal');
-const cardFlipScene = document.getElementById('cardFlipScene');
-const modalLogoutBtn = document.getElementById('modalLogoutBtn');
-const cardProfileNum = document.getElementById('cardProfileNum');
-const cardHolderName = document.getElementById('cardHolderName');
-const cardExpiryDate = document.getElementById('cardExpiryDate');
 
-function getLocalProfile() {
-  const name = localStorage.getItem('openx_profile_name') || 'OpenX User';
-  const id = localStorage.getItem('openx_local_profile_id') || (() => {
-    const raw = (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function')
-      ? globalThis.crypto.randomUUID().replace(/-/g, '')
-      : `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
-    const v = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16).padEnd(16, '0');
-    localStorage.setItem('openx_local_profile_id', v);
-    return v;
-  })();
-  return { name, id };
+// --- GOOGLE HANDWRITING API TEXT PEN OCR ---
+let pendingOCRStrokes = [];
+let ocrTimeout = null;
+let textPenProcessing = false;
+
+async function processTextPen() {
+  if (textPenProcessing || pendingOCRStrokes.length === 0) return;
+
+  const strokesToProcess = pendingOCRStrokes.splice(0);
+  const validStrokes = strokesToProcess.filter(
+    stroke => stroke && Array.isArray(stroke.points) && stroke.points.length > 0
+  );
+  if (!validStrokes.length) return;
+
+  let minX = Infinity, minY = Infinity;
+  let maxX = -Infinity, maxY = -Infinity;
+
+  const ink = validStrokes.map(stroke => {
+    const xs = [], ys = [], ts = [];
+    stroke.points.forEach((point, index) => {
+      const x = Number(point.x);
+      const y = Number(point.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      xs.push(Math.round(x));
+      ys.push(Math.round(y));
+      ts.push(index * 20);
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    });
+    return [xs, ys, ts];
+  }).filter(stroke => stroke[0].length > 0);
+
+  if (!ink.length || !Number.isFinite(minX) || !Number.isFinite(minY)) return;
+
+  const padding = 20;
+  const textX = Math.max(0, minX - padding);
+  const textY = Math.max(0, minY - padding);
+  const width = Math.max(1, maxX - minX + padding * 2);
+  const height = Math.max(1, maxY - minY + padding * 2);
+
+  const payload = {
+    app_version: 0.4,
+    api_level: '537.36',
+    device: navigator.userAgent || 'Mozilla/5.0',
+    input_type: 0,
+    options: 'enable_pre_space',
+    requests: [{
+      writing_guide: {
+        writing_area: {
+          width: Math.max(1, canvas.width),
+          height: Math.max(1, canvas.height)
+        }
+      },
+      pre_context: '',
+      max_num_results: 1,
+      max_completions: 0,
+      language: (() => {
+        const langSelect = document.getElementById('textPenInputLang');
+        return langSelect ? langSelect.value : 'en';
+      })(),
+      ink
+    }]
+  };
+
+  textPenProcessing = true;
+  try {
+    const response = await fetch(
+      'https://www.google.com/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }
+    );
+    if (!response.ok) throw new Error(`Google Handwriting API HTTP ${response.status}`);
+
+    const result = await response.json();
+    const recognizedText = result?.[0] === 'SUCCESS'
+      ? result?.[1]?.[0]?.[1]?.[0]
+      : '';
+
+    if (typeof recognizedText !== 'string' || !recognizedText.trim()) return;
+
+    const text = recognizedText.trim();
+    shapes = shapes.filter(shape => !validStrokes.includes(shape));
+
+    // 1. Original handwriting ka exact area calculate karein
+    const originalWidth = maxX - minX;
+    const originalHeight = Math.max(16, maxY - minY); 
+    
+    // 2. Text ka size exactly aadha (50%) karein
+    const newTextHeight = originalHeight / 2; 
+    const size = newTextHeight / 5; // OpenX font logic
+    
+    // 3. PERFECT POSITION: Text ko exactly handwriting ke andar (inside) laane ka math
+    // X: Wahi se start hoga jahan pen rakha tha
+    // Y: Original box ke vertically center mein set karega
+    const exactInsideX = minX;
+    const exactInsideY = minY + (originalHeight / 4);
+
+    shapes.push({
+      tool: 'text',
+      text,
+      x: exactInsideX, 
+      y: exactInsideY,
+      color: validStrokes[0].color || '#000000',
+      size: size,
+      w: newTextHeight * 3, // rough width
+      h: newTextHeight
+    });
+
+    saveState();
+    redrawBoard();
+} catch (error) {
+    console.error('Smartboard Text Pen recognition failed:', error);
+    // Restore strokes if recognition fails so the user's handwriting is not lost.
+    pendingOCRStrokes.unshift(...validStrokes);
+  } finally {
+    textPenProcessing = false; // <--- YEH LINE ZAROORI HAI, varna text pen dobara nahi chalega
+    if (pendingOCRStrokes.length) {
+      clearTimeout(ocrTimeout);
+      // Timeout increased to 2.5 seconds
+      ocrTimeout = setTimeout(processTextPen, 2500);
+    }
+  }
 }
 
-function populateProfileCard() {
-  const profile = getLocalProfile();
-  if (cardHolderName) cardHolderName.textContent = profile.name;
-  if (cardProfileNum) cardProfileNum.textContent = profile.id.match(/.{1,4}/g).join(' ');
-  if (cardExpiryDate) cardExpiryDate.textContent = 'OPEN';
-}
-
-const openProfileHandler = (e) => {
-  e?.stopPropagation?.();
-  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-  populateProfileCard();
-  if (profileModal) {
-    profileModal.classList.remove('hidden');
-    profileModal.style.display = 'flex';
-  }
-};
-
-btnOpenProfile?.addEventListener('click', openProfileHandler);
-document.getElementById('menuItemProfile')?.addEventListener('click', openProfileHandler);
-closeProfileModal?.addEventListener('click', () => {
-  profileModal?.classList.add('hidden');
-  if (profileModal) profileModal.style.display = 'none';
-});
-cardFlipScene?.addEventListener('click', () => cardFlipScene.classList.toggle('is-flipped'));
-btnAppExit?.addEventListener('click', () => {
-  if (confirm('Are you sure you want to exit the application?')) {
-    try { window.close(); } catch (_) {}
-    window.location.href = 'about:blank';
-  }
-});
-modalLogoutBtn?.addEventListener('click', () => {
-  profileModal?.classList.add('hidden');
-  if (profileModal) profileModal.style.display = 'none';
-});
-
-// ============================================================================
-// --- CANVAS & SMARTBOARD ENGINE ---
-// ============================================================================
-
-let PALM_ERASER_RADIUS = 75; 
-const CLUSTER_PROXIMITY_RADIUS = 75; 
-
-let isMultitouchEnabled = true;
-const multitouchToggle = document.getElementById('multitouchToggle');
-multitouchToggle?.addEventListener('change', (e) => {
-  isMultitouchEnabled = e.target.checked;
-});
-
-const palmSizePicker = document.getElementById('palmSizePicker');
-const palmSizeDisplay = document.getElementById('palmSizeDisplay');
-palmSizePicker?.addEventListener('input', (e) => {
-  PALM_ERASER_RADIUS = parseInt(e.target.value);
-  if (palmSizeDisplay) palmSizeDisplay.textContent = `${PALM_ERASER_RADIUS}px`;
-});
-
-
-const SWIPE_COLORS = ['#000000', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#ffffff'];
-
-let currentTool = 'pen';
-
-const toolColors = {
-  pen: '#000000', marker: '#ef4444', highlighter: '#eab308', eraser: '#ffffff',
-  glitter: '#a855f7', textpen: '#000000', chinese: '#000000',
-  line: '#000000', rect: '#000000', circle: '#000000', text: '#000000',
-  triangle: '#000000', pentagon: '#000000', hexagon: '#000000', heptagon: '#000000', octagon: '#000000',
-  cylinder: '#000000', cube: '#000000', cuboid: '#000000'
-};
-
-const toolMaxSizes = {
-  pen: 30, marker: 60, highlighter: 60, eraser: 100, glitter: 40, textpen: 30, chinese: 40,
-  line: 30, rect: 30, circle: 30, text: 30,
-  triangle: 30, pentagon: 30, hexagon: 30, heptagon: 30, octagon: 30, cylinder: 30, cube: 30, cuboid: 30
-};
-
-const toolSizes = {
-  pen: 3, marker: 6, highlighter: 30, eraser: 40, glitter: 6, textpen: 10, chinese: 6,
-  line: 3, rect: 3, circle: 3, text: 3,
-  triangle: 3, pentagon: 3, hexagon: 3, heptagon: 3, octagon: 3, cylinder: 3, cube: 3, cuboid: 3
-};
-
-let currentSize = toolSizes.pen;
-let currentColor = toolColors.pen;
-let markerManuallyChanged = false;
-
-let currentBgColor = localStorage.getItem('smartboard_bgColor') || '#121212'; 
-let currentBgPattern = localStorage.getItem('smartboard_bgPattern') || 'grid'; 
-
-let shapes = []; 
-let selectedShapes = [];
-let selectedEraserLasso = null; // freehand dotted boundary for Selected Eraser
-let isDragging = false;
-let isResizing = false;
-let resizeShape = null;
-let selectionResizeState = null;
-let dragStartX = 0;
-let dragStartY = 0;
-let lassoBox = null;
-
-let activeGeometryTools = [];
-let draggingGeometryTool = null;
-let unitSystem = localStorage.getItem('smartboard_unit') || 'cm'; 
-
-const activePointers = new Map(); 
-const activeErasers = new Map(); 
-
-let undoStack = [];
-let redoStack = [];
-
-let needsDraftRender = false;
-
-let pagesData = [{ shapes: [], undoStack: [], redoStack: [] }];
-let currentPageIndex = 0;
-
-// --- NEW SELECTION UI (Translate + Delete) ---
-// YAHAN SE MISSING THA: Pehle menu ka div create karna zaroori hai
-const selectionMenu = document.createElement('div');
-selectionMenu.id = 'floatingSelectionMenu';
-selectionMenu.style.position = 'absolute';
-selectionMenu.style.display = 'none';
-selectionMenu.style.zIndex = '10000';
-selectionMenu.style.padding = '8px';
-selectionMenu.style.background = 'linear-gradient(145deg, #0f172a, #1e293b)';
-selectionMenu.style.border = '1px solid #475569';
-selectionMenu.style.borderRadius = '12px';
-selectionMenu.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
-selectionMenu.style.display = 'flex';
-selectionMenu.style.alignItems = 'center';
-
-selectionMenu.innerHTML = `
-  <select id="selTranslateLang" style="background:#0f172a; color:white; border:1px solid #475569; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:600; margin-right:8px; outline:none; cursor:pointer;">
-      <option value="hi">To Hindi</option>
-      <option value="mr">To Marathi</option>
-      <option value="en">To English</option>
-      <option value="gu">To Gujarati</option>
-      <option value="bn">To Bengali</option>
-      <option value="ne">To Nepali </option>
-      <option value="ta">To Tamil</option>
-      <option value="te">To Telugu</option>
-      <option value="kn">To Kannada</option>
-      <option value="ml">To Malayalam</option>
-      <option value="pa">To Punjabi</option>
-      <option value="ur">To Urdu</option>

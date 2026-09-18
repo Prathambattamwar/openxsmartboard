@@ -296,6 +296,54 @@
 </head>
 <body>
 <!-- OpenX intro video temporarily disabled for bandwidth testing. -->
+<!-- ========================================== -->
+<!-- OPENX STYLUS PANEL (METALLIC + NEW PENS) -->
+<!-- ========================================== -->
+<div aria-hidden="true" class="openx-stylus-modal hidden" id="openxStylusModal">
+<div aria-label="Stylus settings" aria-modal="true" class="openx-stylus-panel" role="dialog">
+<div class="openx-stylus-header"><span id="openxStylusTitle">Pen</span><button aria-label="Close stylus panel" id="openxStylusClose" type="button">×</button></div>
+<div class="openx-stylus-body">
+<div class="openx-stylus-left">
+<div class="openx-stylus-controls">
+<input aria-label="Stylus thickness" id="openxStylusSize" max="100" min="1" type="range" value="3"/>
+
+<!-- NEW: Text Pen Language Selector (Matches your dark metallic theme) -->
+<select id="textPenInputLang" style="margin-left: 12px; padding: 6px 10px; border-radius: 8px; background: #202a35; color: #fff; border: 1px solid #68727d; outline: none; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);">
+    <option value="en">English</option>
+    <option value="hi">Hindi (हिन्दी)</option>
+    <option value="mr">Marathi (मराठी)</option>
+    <option value="gu">Gujarati (ગુજરાતી)</option>
+    <option value="bn">Bengali (বাংলা)</option>
+    <option value="ne">Nepali (नेपाली)</option>
+    <option value="ta">Tamil (தமிழ்)</option>
+    <option value="te">Telugu (తెలుగు)</option>
+    <option value="kn">Kannada (ಕನ್ನಡ)</option>
+    <option value="ml">Malayalam (മലയാളം)</option>
+    <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+    <option value="ur">Urdu (اردو)</option>
+    <option value="or">Odia (ଓଡ଼ିଆ)</option>
+    <option value="as">Assamese (অসমীয়া)</option>
+    <option value="sa">Sanskrit (संस्कृतम्)</option>
+    <option value="mai">Maithili (मैथिली)</option>
+    <option value="bho">Bhojpuri (भोजपुरी)</option>
+</select>
+<button aria-label="Current color" class="openx-stylus-color-preview" id="openxStylusColorPreview" type="button"></button>
+</div>
+<div aria-label="Stylus tools" class="openx-stylus-tray" id="openxStylusTray">
+<!-- Exact required order: 1 Pen, 2 Rainbow Pen, 3 Highlighter, 4 Chinese Pen, 5 Text Pen, 6 Magic Pen -->
+<button aria-label="Pen" class="openx-stylus-tool active" data-openx-name="Pen" data-openx-tool="pen" title="Pen" type="button"><span class="openx-tool-art pencil-art"></span></button>
+<button aria-label="Rainbow Pen" class="openx-stylus-tool" data-openx-name="Rainbow Pen" data-openx-tool="marker" title="Rainbow Pen" type="button"><span class="openx-tool-art brush-art"></span></button>
+<button aria-label="Highlighter" class="openx-stylus-tool" data-openx-name="Highlighter" data-openx-tool="highlighter" title="Highlighter" type="button"><span class="openx-tool-art highlighter-art"></span></button>
+<button aria-label="Chinese Pen" class="openx-stylus-tool" data-openx-name="Chinese Pen" data-openx-tool="chinese" title="Chinese Pen" type="button"><span class="openx-tool-art chinese-pen-art"></span></button>
+<button aria-label="Text Pen" class="openx-stylus-tool" data-openx-name="Text Pen" data-openx-tool="textpen" title="Text Pen" type="button"><span class="openx-tool-art textpen-art"></span></button>
+<button aria-label="Magic Pen" class="openx-stylus-tool" data-openx-name="Magic Pen" data-openx-tool="glitter" title="Magic Pen" type="button"><span class="openx-tool-art magic-art"></span></button>
+</div>
+</div>
+<div class="openx-stylus-colors" id="openxStylusColors"></div>
+</div>
+</div>
+</div>
+<!-- ========================================== -->
 <canvas id="board"></canvas>
 <!-- OPENX PULL-DOWN ROUGH PAGE -->
 <div aria-hidden="true" id="roughPagePanel">
@@ -754,14 +802,10 @@
 <button disabled="" id="openxSettingsApplyUpdate" style="flex:1; min-width:170px; background:#94a3b8; color:white; border:0; padding:10px 12px; border-radius:9px; font-weight:700; cursor:not-allowed;" type="button">Update to Latest Version</button>
 </div>
 </div>
-<!-- Modal Footer (Logout Button) -->
-<button id="modalLogoutBtn" style="background: #ef4444; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: filter 0.2s;">
-        Log Out Session
-      </button>
 </div>
 </div>
 <!-- OPENX INSTANT RADIAL MENU -->
-<div id="openxInstant" class="openx-instant-auth-locked" aria-label="Instant tools">
+<div id="openxInstant" class="" aria-label="Instant tools">
   <button id="openxInstantCore" type="button" title="Instant" aria-label="Instant">
   <span class="openx-instant-hub">
     <span class="openx-hub-segment s1"></span>
@@ -776,7 +820,7 @@
   <div id="openxInstantRing" class="openx-instant-ring hidden"></div>
 </div>
 
-<script src="./loader.js"></script>
+<script src="js/app.bundle.js"></script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {
