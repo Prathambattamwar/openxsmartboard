@@ -127,15 +127,14 @@ async function processTextPen() {
   }
 }
 
-
 // ============================================================================
-// --- OPENX NO-AUTH COMPATIBILITY ---
-// Firebase authentication, license validation, login/claim flow, and logout
-// logic are intentionally removed from this build.
+// --- OPENX NO-AUTH MODE ---
+// Authentication, Firebase, license validation, and login UI are disabled.
+// Keep only the compatibility state expected by existing board/profile code.
+// ============================================================================
 let currentUser = null;
 let currentLicenseDoc = null;
 
-// Start the board directly without a login gate.
 function openxNoAuthUnlock() {
   document.body?.classList.add('openx-unlocked');
   const overlay = document.getElementById('authOverlay');
@@ -157,6 +156,7 @@ const btnAppExit = document.getElementById('btnAppExit');
 const profileModal = document.getElementById('profileModal');
 const closeProfileModal = document.getElementById('closeProfileModal');
 const cardFlipScene = document.getElementById('cardFlipScene');
+const modalLogoutBtn = document.getElementById('modalLogoutBtn');
 
 const cardProfileNum = document.getElementById('cardProfileNum');
 const cardHolderName = document.getElementById('cardHolderName');

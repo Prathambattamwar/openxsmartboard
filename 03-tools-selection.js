@@ -1903,4 +1903,3 @@ function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight
   document.body.appendChild(note);
 }
 
-// ============================================================================

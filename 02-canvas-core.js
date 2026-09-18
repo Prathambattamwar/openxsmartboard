@@ -1,3 +1,260 @@
+// ============================================================================
+// --- CANVAS & SMARTBOARD ENGINE ---
+// ============================================================================
+
+let PALM_ERASER_RADIUS = 75; 
+const CLUSTER_PROXIMITY_RADIUS = 75; 
+
+let isMultitouchEnabled = true;
+const multitouchToggle = document.getElementById('multitouchToggle');
+multitouchToggle?.addEventListener('change', (e) => {
+  isMultitouchEnabled = e.target.checked;
+});
+
+const palmSizePicker = document.getElementById('palmSizePicker');
+const palmSizeDisplay = document.getElementById('palmSizeDisplay');
+palmSizePicker?.addEventListener('input', (e) => {
+  PALM_ERASER_RADIUS = parseInt(e.target.value);
+  if (palmSizeDisplay) palmSizeDisplay.textContent = `${PALM_ERASER_RADIUS}px`;
+});
+
+
+const SWIPE_COLORS = ['#000000', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#ffffff'];
+
+let currentTool = 'pen';
+
+const toolColors = {
+  pen: '#000000', marker: '#ef4444', highlighter: '#eab308', eraser: '#ffffff',
+  glitter: '#a855f7', textpen: '#000000', chinese: '#000000',
+  line: '#000000', rect: '#000000', circle: '#000000', text: '#000000',
+  triangle: '#000000', pentagon: '#000000', hexagon: '#000000', heptagon: '#000000', octagon: '#000000',
+  cylinder: '#000000', cube: '#000000', cuboid: '#000000'
+};
+
+const toolMaxSizes = {
+  pen: 30, marker: 60, highlighter: 60, eraser: 100, glitter: 40, textpen: 30, chinese: 40,
+  line: 30, rect: 30, circle: 30, text: 30,
+  triangle: 30, pentagon: 30, hexagon: 30, heptagon: 30, octagon: 30, cylinder: 30, cube: 30, cuboid: 30
+};
+
+const toolSizes = {
+  pen: 3, marker: 6, highlighter: 30, eraser: 40, glitter: 6, textpen: 10, chinese: 6,
+  line: 3, rect: 3, circle: 3, text: 3,
+  triangle: 3, pentagon: 3, hexagon: 3, heptagon: 3, octagon: 3, cylinder: 3, cube: 3, cuboid: 3
+};
+
+let currentSize = toolSizes.pen;
+let currentColor = toolColors.pen;
+let markerManuallyChanged = false;
+
+let currentBgColor = localStorage.getItem('smartboard_bgColor') || '#121212'; 
+let currentBgPattern = localStorage.getItem('smartboard_bgPattern') || 'grid'; 
+
+let shapes = []; 
+let selectedShapes = [];
+let selectedEraserLasso = null; // freehand dotted boundary for Selected Eraser
+let isDragging = false;
+let isResizing = false;
+let resizeShape = null;
+let selectionResizeState = null;
+let dragStartX = 0;
+let dragStartY = 0;
+let lassoBox = null;
+
+let activeGeometryTools = [];
+let draggingGeometryTool = null;
+let unitSystem = localStorage.getItem('smartboard_unit') || 'cm'; 
+
+const activePointers = new Map(); 
+const activeErasers = new Map(); 
+
+let undoStack = [];
+let redoStack = [];
+
+let needsDraftRender = false;
+
+let pagesData = [{ shapes: [], undoStack: [], redoStack: [] }];
+let currentPageIndex = 0;
+
+// --- NEW SELECTION UI (Translate + Delete) ---
+// YAHAN SE MISSING THA: Pehle menu ka div create karna zaroori hai
+const selectionMenu = document.createElement('div');
+selectionMenu.id = 'floatingSelectionMenu';
+selectionMenu.style.position = 'absolute';
+selectionMenu.style.display = 'none';
+selectionMenu.style.zIndex = '10000';
+selectionMenu.style.padding = '8px';
+selectionMenu.style.background = 'linear-gradient(145deg, #0f172a, #1e293b)';
+selectionMenu.style.border = '1px solid #475569';
+selectionMenu.style.borderRadius = '12px';
+selectionMenu.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
+selectionMenu.style.display = 'flex';
+selectionMenu.style.alignItems = 'center';
+
+selectionMenu.innerHTML = `
+  <select id="selTranslateLang" style="background:#0f172a; color:white; border:1px solid #475569; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:600; margin-right:8px; outline:none; cursor:pointer;">
+      <option value="hi">To Hindi</option>
+      <option value="mr">To Marathi</option>
+      <option value="en">To English</option>
+      <option value="gu">To Gujarati</option>
+      <option value="bn">To Bengali</option>
+      <option value="ne">To Nepali </option>
+      <option value="ta">To Tamil</option>
+      <option value="te">To Telugu</option>
+      <option value="kn">To Kannada</option>
+      <option value="ml">To Malayalam</option>
+      <option value="pa">To Punjabi</option>
+      <option value="ur">To Urdu</option>
+      <option value="or">To Odia</option>
+      <option value="as">To Assamese</option>
+      <option value="sa">To Sanskrit</option>
+  </select>
+  <button id="selBtnTranslate" style="background:#3b82f6; color:white; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 2px 4px rgba(0,0,0,0.2); margin-right:8px;">Translate</button>
+  <button id="selBtnDelete" style="background:#ef4444; color:white; border:none; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">Delete</button>
+`;
+document.body.appendChild(selectionMenu);
+
+// --- ROBUST TRANSLATION LOGIC (WITH FALLBACK) ---
+const selBtnTrans = document.getElementById('selBtnTranslate');
+const handleTranslation = async (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  
+  const textShapes = selectedShapes.filter(s => s.tool === 'text');
+  if (textShapes.length === 0) return;
+
+  const targetLang = document.getElementById('selTranslateLang').value;
+  selBtnTrans.innerText = "⏳...";
+
+  try {
+    for (let shape of textShapes) {
+      let translatedText = "";
+      try {
+        // Primary API: Google Translate
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(shape.text)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        translatedText = data[0].map(item => item[0]).join('');
+      } catch (err1) {
+        console.warn("Google API blocked, trying fallback...");
+        // Fallback API: MyMemory (Free & No CORS block)
+        const fbUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(shape.text)}&langpair=Autodetect|${targetLang}`;
+        const fbRes = await fetch(fbUrl);
+        const fbData = await fbRes.json();
+        translatedText = fbData.responseData.translatedText;
+      }
+      
+      if(translatedText) {
+         shape.text = translatedText;
+         // Recalculate Width for exact fit
+         ctx.font = `${Math.max(14, shape.size * 5)}px sans-serif`;
+         shape.w = ctx.measureText(shape.text).width;
+      }
+    }
+    saveState();
+    redrawBoard();
+  } catch (err) {
+    console.error("Translation Failed Completely:", err);
+    alert("Translation failed. Check your internet connection.");
+  } finally {
+    selBtnTrans.innerText = "Translate";
+  }
+};
+
+selBtnTrans.addEventListener('pointerdown', handleTranslation);
+selBtnTrans.addEventListener('click', handleTranslation);
+
+// Tri-Layer Canvas Setup
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+canvas.style.backgroundColor = 'transparent'; 
+canvas.style.zIndex = '1';
+
+const bgCanvas = document.createElement('canvas');
+bgCanvas.id = 'bgBoard';
+bgCanvas.style.position = 'absolute';
+bgCanvas.style.top = '0';
+bgCanvas.style.left = '0';
+bgCanvas.style.zIndex = '0'; 
+bgCanvas.style.touchAction = 'none';
+bgCanvas.style.pointerEvents = 'none';
+canvas.parentNode.insertBefore(bgCanvas, canvas);
+const bgCtx = bgCanvas.getContext('2d');
+
+const draftCanvas = document.createElement('canvas');
+draftCanvas.id = 'draftBoard';
+draftCanvas.style.position = 'absolute';
+draftCanvas.style.top = '0';
+draftCanvas.style.left = '0';
+draftCanvas.style.zIndex = '2'; 
+draftCanvas.style.touchAction = 'none';
+draftCanvas.style.pointerEvents = 'none'; 
+canvas.parentNode.appendChild(draftCanvas);
+
+const draftCtx = draftCanvas.getContext('2d');
+
+// =======================================================
+// OPENX PULL-DOWN ROUGH PAGE
+// Separate off-white working canvas. Main board stays intact.
+// =======================================================
+const roughPanel = document.getElementById('roughPagePanel');
+const roughCanvas = document.getElementById('roughPageCanvas');
+const roughStrip = document.getElementById('roughPageStrip');
+const roughRing = document.getElementById('roughPageRing');
+const roughCtx = roughCanvas ? roughCanvas.getContext('2d') : null;
+
+let roughPanelHeight = 28;
+let roughDragging = false;
+let roughDragPointerId = null;
+let roughDrawStroke = null;
+let roughHistory = [];
+let roughRedoHistory = [];
+
+function resizeRoughPageCanvas() {
+  if (!roughCanvas || !roughCtx) return;
+  const dpr = window.devicePixelRatio || 1;
+  const snapshot = roughCanvas.width ? roughCanvas.toDataURL() : null;
+  roughCanvas.width = Math.round(window.innerWidth * dpr);
+  roughCanvas.height = Math.round(window.innerHeight * dpr);
+  roughCanvas.style.width = `${window.innerWidth}px`;
+  roughCanvas.style.height = `${window.innerHeight}px`;
+  roughCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (snapshot) {
+    const img = new Image();
+    img.onload = () => roughCtx.drawImage(img, 0, 0, window.innerWidth, window.innerHeight);
+    img.src = snapshot;
+  }
+}
+
+function setRoughPanelHeight(distance, animate = false) {
+  if (!roughPanel || !roughRing) return;
+  const position = document.body?.dataset?.roughBoardPosition || 'top';
+  const min = 28;
+  const viewportSize = position === 'top' ? window.innerHeight : window.innerWidth;
+  const max = Math.max(min, viewportSize - 24);
+  roughPanelHeight = Math.max(min, Math.min(max, distance));
+  const openSize = Math.max(0, roughPanelHeight - min);
+  roughPanel.style.transition = animate
+    ? (position === 'top' ? 'height .22s cubic-bezier(.2,.8,.2,1)' : 'width .22s cubic-bezier(.2,.8,.2,1)')
+    : 'none';
+  roughRing.style.transition = animate ? '' : 'none';
+  if (position === 'top') {
+    roughPanel.style.top='28px'; roughPanel.style.bottom='auto'; roughPanel.style.left='0'; roughPanel.style.right='auto';
+    roughPanel.style.width='100vw'; roughPanel.style.height=`${openSize}px`;
+    roughRing.style.left='50%'; roughRing.style.right='auto'; roughRing.style.top=`${roughPanelHeight}px`;
+    roughRing.style.transform='translateX(-50%)';
+  } else if (position === 'left') {
+    roughPanel.style.top='0'; roughPanel.style.bottom='auto'; roughPanel.style.left='28px'; roughPanel.style.right='auto';
+    roughPanel.style.width=`${openSize}px`; roughPanel.style.height='100vh';
+    roughRing.style.left=`${roughPanelHeight}px`; roughRing.style.right='auto'; roughRing.style.top='50%';
+    roughRing.style.transform='translate(-50%, -50%)';
+  } else {
+    roughPanel.style.top='0'; roughPanel.style.bottom='auto'; roughPanel.style.left='auto'; roughPanel.style.right='28px';
+    roughPanel.style.width=`${openSize}px`; roughPanel.style.height='100vh';
+    roughRing.style.left='auto'; roughRing.style.right=`${roughPanelHeight}px`; roughRing.style.top='50%';
+    roughRing.style.transform='translate(50%, -50%)';
+  }
+  roughPanel.classList.toggle('is-open', roughPanelHeight > min + 8);
   roughPanel.setAttribute('aria-hidden', roughPanelHeight <= min + 8 ? 'true' : 'false');
   if (!animate) requestAnimationFrame(() => { if (roughPanel) roughPanel.style.transition=''; if (roughRing) roughRing.style.transition=''; });
 }
@@ -393,7 +650,11 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('mainMenuDropdown')?.classList.add('hidden');
     const profileModal = document.getElementById('profileModal');
     if (profileModal) {
-      populateProfileCard();
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        const namePart = currentUser.displayName || currentUser.email.split('@')[0];
+        const cardHolderName = document.getElementById('cardHolderName');
+        if (cardHolderName) cardHolderName.textContent = namePart;
+      }
       profileModal.classList.remove('hidden');
       profileModal.style.display = 'flex';
     }
@@ -910,271 +1171,3 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// ===== SELECT: direct original behavior (no submenu) =====
-const btnSelect = document.getElementById('btnSelect');
-btnSelect?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  closePopovers();
-  currentTool = 'select';
-  selectedShapes = [];
-  lassoBox = null;
-  // FIX: Saare main toolbar buttons se active state hatao
-  document.querySelectorAll('.toolbar-bottom .tool').forEach(btn => btn.classList.remove('active'));
-  btnSelect.classList.add('active');
-  redrawBoard();
-}, true);
-
-// ===== ERASER TOOL SUITE =====
-const btnEraserMenu = document.getElementById('btnEraserMenu');
-const eraserPopover = document.getElementById('eraser-popover');
-const btnNormalEraser = document.getElementById('btnNormalEraser');
-const btnSelectedEraser = document.getElementById('btnSelectedEraser');
-const btnClearAll = document.getElementById('btnClearAll');
-
-function activateEraserMode(mode) {
-  closePopovers();
-  currentTool = mode;
-  selectedShapes = [];
-  lassoBox = null;
-  selectedEraserLasso = null;
-  // FIX: Saare main toolbar buttons se active state hatao
-  document.querySelectorAll('.toolbar-bottom .tool').forEach(btn => btn.classList.remove('active'));
-  btnEraserMenu?.classList.add('active');
-  [btnNormalEraser, btnSelectedEraser].forEach(btn => btn?.classList.remove('active'));
-  (mode === 'eraser' ? btnNormalEraser : btnSelectedEraser)?.classList.add('active');
-  redrawBoard();
-}
-
-btnEraserMenu?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  closePopovers();
-  eraserPopover?.classList.toggle('hidden');
-}, true);
-
-btnNormalEraser?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  activateEraserMode('eraser');
-}, true);
-
-btnSelectedEraser?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  activateEraserMode('selected-eraser');
-}, true);
-
-btnClearAll?.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  closePopovers();
-  shapes = [];
-  selectedShapes = [];
-  selectedEraserLasso = null;
-  lassoBox = null;
-  isDragging = false;
-  isResizing = false;
-  resizeShape = null;
-  selectionResizeState = null;
-  selectionMenu.style.display = 'none';
-  saveState();
-  syncCurrentPage();
-  redrawBoard();
-}, true);
-
-document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('.openx-eraser-container')) eraserPopover?.classList.add('hidden');
-});
-
-document.querySelectorAll('.tool:not(#btnOpenSimulations):not(#btnOpenProfile):not(#btnAppExit):not(#btnSelect):not(#btnEraserMenu):not(#btnNormalEraser):not(#btnSelectedEraser):not(#btnClearAll)').forEach(button => {
-  button.oncontextmenu = (e) => e.preventDefault();
-
-  button.addEventListener('pointerdown', (e) => {
-    const targetBtn = e.currentTarget; 
-    const selectedTool = targetBtn.dataset.tool;
-    if (!selectedTool) return;
-
-    if (['sticky', 'image', 'text'].includes(selectedTool)) {
-      handleToolAction(selectedTool);
-      return;
-    }
-
-    const isStylusGroup = targetBtn.id === 'btnStylusGroup';
-    const isShapesGroup = targetBtn.id === 'btnShapesGroup';
-    const isSubTool = targetBtn.closest('.horizontal-popover');
-    
-    let toolName = selectedTool;
-
-    if (isStylusGroup || isShapesGroup) {
-        e.stopPropagation();
-        const popoverId = isStylusGroup ? 'stylus-popover' : 'shapes-popover';
-        const otherPopoverId = isStylusGroup ? 'shapes-popover' : 'stylus-popover';
-        
-        tapCounts[toolName] = (tapCounts[toolName] || 0) + 1;
-        clearTimeout(tapTimers[toolName]);
-
-        if (tapCounts[toolName] === 1) {
-            closePopovers();
-            document.getElementById(otherPopoverId)?.classList.add('hidden');
-            document.getElementById(popoverId)?.classList.remove('hidden');
-            document.querySelectorAll('.tool[data-tool]:not(.horizontal-popover .tool)').forEach(btn => btn.classList.remove('active'));
-            targetBtn.classList.add('active');
-        } else if (tapCounts[toolName] === 2) {
-            closePopovers();
-            if (sizePicker && sizePopover) {
-                sizePicker.max = toolMaxSizes[currentTool] || 50;
-                sizePicker.value = toolSizes[currentTool];
-                if (sizeValueDisplay) sizeValueDisplay.textContent = `${toolSizes[currentTool]}px`;
-                updateSizePreview();
-                positionPopover(sizePopover, targetBtn);
-            }
-        } else if (tapCounts[toolName] >= 3) {
-            closePopovers();
-            if (colorPopover) positionPopover(colorPopover, targetBtn);
-            tapCounts[toolName] = 0;
-        }
-
-        tapTimers[toolName] = setTimeout(() => { tapCounts[toolName] = 0; }, 400);
-        return;
-    }
-
-    if (isSubTool) {
-        e.stopPropagation();
-        tapCounts[toolName] = (tapCounts[toolName] || 0) + 1;
-        clearTimeout(tapTimers[toolName]);
-        
-        let groupBtn = null;
-        if (['pen', 'highlighter', 'marker', 'glitter', 'textpen', 'chinese'].includes(toolName)) groupBtn = document.getElementById('btnStylusGroup');
-        if (['line', 'circle', 'rect', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(toolName)) groupBtn = document.getElementById('btnShapesGroup');
-
-        if (tapCounts[toolName] === 1) {
-            closePopovers();
-            document.querySelectorAll('.horizontal-popover .tool').forEach(btn => btn.classList.remove('active'));
-            targetBtn.classList.add('active');
-            
-            if (groupBtn) {
-                // FIX: Yahan se innerHTML wali line hata di gayi hai taaki icon gayab na ho
-                groupBtn.dataset.tool = toolName;
-                document.querySelectorAll('.toolbar-bottom .tool').forEach(btn => btn.classList.remove('active'));
-                groupBtn.classList.add('active');
-            }
-
-            currentTool = toolName;
-            currentColor = toolColors[currentTool] || '#000000';
-            currentSize = toolSizes[currentTool] || 4;
-            if (mainColorPicker) mainColorPicker.value = currentColor;
-            updateSizePreview();
-        } else if (tapCounts[toolName] === 2) {
-            closePopovers();
-            if (sizePicker && sizePopover) {
-                sizePicker.max = toolMaxSizes[currentTool] || 50;
-                sizePicker.value = toolSizes[currentTool];
-                if (sizeValueDisplay) sizeValueDisplay.textContent = `${toolSizes[currentTool]}px`;
-                updateSizePreview();
-                positionPopover(sizePopover, groupBtn || targetBtn);
-            }
-        } else if (tapCounts[toolName] >= 3) {
-            closePopovers();
-            if (colorPopover) positionPopover(colorPopover, groupBtn || targetBtn);
-            tapCounts[toolName] = 0;
-        }
-
-        tapTimers[toolName] = setTimeout(() => { tapCounts[toolName] = 0; }, 400);
-        return;
-    }
-
-    tapCounts[toolName] = (tapCounts[toolName] || 0) + 1;
-    clearTimeout(tapTimers[toolName]);
-
-    if (tapCounts[toolName] === 1) {
-        closePopovers();
-        document.querySelectorAll('.tool[data-tool]:not(.horizontal-popover .tool)').forEach(btn => btn.classList.remove('active'));
-        targetBtn.classList.add('active');
-        currentTool = toolName;
-        currentColor = toolColors[currentTool] || '#000000';
-        currentSize = toolSizes[currentTool] || 4;
-        if (mainColorPicker) mainColorPicker.value = currentColor;
-        updateSizePreview();
-    } else if (tapCounts[toolName] === 2) {
-        closePopovers();
-        if (sizePicker && sizePopover) {
-            sizePicker.max = toolMaxSizes[currentTool] || 50;
-            sizePicker.value = toolSizes[currentTool];
-            if (sizeValueDisplay) sizeValueDisplay.textContent = `${toolSizes[currentTool]}px`;
-            updateSizePreview();
-            positionPopover(sizePopover, targetBtn);
-        }
-    } else if (tapCounts[toolName] >= 3) {
-        closePopovers();
-        if (toolName !== 'eraser' && toolName !== 'select' && colorPopover) {
-            positionPopover(colorPopover, targetBtn);
-        }
-        tapCounts[toolName] = 0;
-    }
-    tapTimers[toolName] = setTimeout(() => { tapCounts[toolName] = 0; }, 400);
-  });
-});
-
-document.getElementById('selBtnDelete').addEventListener('click', () => {
-  deleteSelectedShapes();
-});
-
-const btnMainExport = document.getElementById('btnMainExport');
-const exportDropdownMenu = document.getElementById('exportDropdownMenu');
-
-if (btnMainExport && exportDropdownMenu) {
-  btnMainExport.addEventListener('click', (e) => {
-    e.stopPropagation();
-    exportDropdownMenu.classList.toggle('hidden');
-    document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-    closePopovers();
-  });
-}
-
-const imageInput = document.getElementById('imageInput');
-if (imageInput) {
-  imageInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxWidth = 300;
-        const scale = maxWidth / img.width;
-        shapes.push({
-          tool: 'image',
-          imgObj: img,
-          imgSrc: event.target.result,
-          x: window.innerWidth / 2 - maxWidth / 2,
-          y: window.innerHeight / 2 - (img.height * scale) / 2,
-          w: maxWidth,
-          h: img.height * scale
-        });
-        saveState();
-        redrawBoard();
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-    document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-  });
-}
-
-// --- DYNAMIC CALLIGRAPHIC CHINESE PEN RENDERER ---
-function drawCalligraphicStroke(targetCtx, points, baseSize, color) {
-  if (!points || points.length === 0) return;
-  targetCtx.save();
-  targetCtx.strokeStyle = color;
-  targetCtx.lineCap = 'round';
-  targetCtx.lineJoin = 'round';
-
-  if (points.length === 1) {
-    targetCtx.beginPath();
-    targetCtx.arc(points[0].x, points[0].y, baseSize / 2, 0, Math.PI * 2);
-    targetCtx.fillStyle = color;
-    targetCtx.fill();
-    targetCtx.restore();
-    return;

@@ -1,3 +1,4 @@
+// --- PREMIUM GEOMETRY INSTRUMENTS ENGINE (NODE-BASED & TRACING) ---
 // ============================================================================
 
 const ICONS = {

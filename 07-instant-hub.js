@@ -1,144 +1,3 @@
-// =========================================================
-// OPENX IMPORT / EXPORT / THEME — CLEAN REBUILD
-// Old V3 UI logic removed. Buttons are cloned to remove old listeners.
-// =========================================================
-(() => {
-  const $ = id => document.getElementById(id);
-  function ready(){
-    // Remove old UI if present, then create fresh UI.
-    ['openxMenuFlyout','openxThemeModal','openxCleanFlyout','openxCleanThemeModal'].forEach(id => {
-      const el=$(id); if(el) el.remove();
-    });
-
-    const fly=document.createElement('div');
-    fly.id='openxCleanFlyout'; fly.className='openx-clean-flyout hidden';
-    fly.innerHTML='<div class="openx-clean-head"><span id="openxCleanFlyTitle"></span><button type="button" id="openxCleanFlyClose">×</button></div><div id="openxCleanFlyOptions" class="openx-clean-options"></div>';
-    document.body.appendChild(fly);
-
-    const modal=document.createElement('div');
-    modal.id='openxCleanThemeModal'; modal.className='openx-clean-modal hidden';
-    modal.innerHTML=`<div class="openx-clean-theme-card" role="dialog" aria-modal="true">
-      <div class="openx-clean-theme-head"><b>🎨 Theme</b><button type="button" id="openxCleanThemeClose">×</button></div>
-      <div class="openx-clean-theme-body">
-        <div class="openx-clean-label">Layout</div>
-        <div class="openx-clean-grid" id="openxCleanLayouts">
-          <button type="button" data-layout="plain">Plain</button><button type="button" data-layout="grid">Grid</button><button type="button" data-layout="lines">Lines</button>
-        </div>
-        <div class="openx-clean-label">Background</div>
-        <div class="openx-clean-grid" id="openxCleanColors">
-          <button type="button" data-bg="#ffffff" style="background:#fff;color:#111">White</button><button type="button" data-bg="#f8fafc" style="background:#f8fafc;color:#111">Light</button><button type="button" data-bg="#121212">Dark</button><button type="button" data-bg="#0f172a">Navy</button>
-        </div>
-        <div class="openx-clean-custom"><span>Custom color</span><input id="openxCleanCustomColor" type="color" value="#ffffff"></div>
-      </div>
-      <div class="openx-clean-theme-foot"><button type="button" id="openxCleanThemeCancel">Cancel</button><button type="button" id="openxCleanThemeApply">Apply</button></div>
-    </div>`;
-    document.body.appendChild(modal);
-
-    const title=$('openxCleanFlyTitle'), opts=$('openxCleanFlyOptions');
-    let mode=null, pendingLayout=null, pendingBg=null;
-    const importItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['🎬 Video','video'],['📓 Notebook','notebook']];
-    const exportItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['📝 Editable PDF','editable-pdf']];
-
-    function closeFly(){fly.classList.add('hidden');mode=null;}
-    function openFly(kind,anchor){
-      mode=kind; title.textContent=kind==='import'?'📥 Import':'📤 Export';
-      const list=kind==='import'?importItems:exportItems;
-      opts.innerHTML='';
-      list.forEach(([label,type])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.type=type;opts.appendChild(b);});
-      const r=anchor.getBoundingClientRect();
-      fly.style.left=Math.min(window.innerWidth-260,Math.max(8,r.right+8))+'px';
-      fly.style.top=Math.min(window.innerHeight-300,Math.max(8,r.top))+'px';
-      fly.classList.remove('hidden');
-    }
-    function closeTheme(){modal.classList.add('hidden');}
-    function openTheme(){
-      pendingLayout=localStorage.getItem('smartboard_bgPattern')||'plain';
-      pendingBg=localStorage.getItem('smartboard_bgColor')||'#ffffff';
-      $('openxCleanCustomColor').value=/^#[0-9a-f]{6}$/i.test(pendingBg)?pendingBg:'#ffffff';
-      refreshTheme(); modal.classList.remove('hidden');
-    }
-    function refreshTheme(){
-      document.querySelectorAll('#openxCleanLayouts button').forEach(b=>b.classList.toggle('selected',b.dataset.layout===pendingLayout));
-      document.querySelectorAll('#openxCleanColors button').forEach(b=>b.classList.toggle('selected',b.dataset.bg.toLowerCase()===String(pendingBg).toLowerCase()));
-    }
-
-    // Clone only the three main buttons: this deletes all old click listeners.
-    ['openxImportMenuBtn','openxExportMenuBtn','openxThemeMenuBtn'].forEach(id=>{
-      const old=$(id); if(!old) return;
-      const clean=old.cloneNode(true); old.replaceWith(clean);
-      clean.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
-        if(id==='openxImportMenuBtn') openFly('import',clean);
-        else if(id==='openxExportMenuBtn') openFly('export',clean);
-        else openTheme();
-      });
-    });
-
-    opts.addEventListener('click', e => {
-      const b = e.target.closest('button[data-type]'); 
-      if(!b) return;
-      const type = b.dataset.type;
-      const selectedMode = mode;
-      closeFly();
-
-      if (selectedMode === 'import') {
-        // IMPORT FIX: Directly click the hidden file inputs correctly
-        const map = {
-          image: 'imageInput', 
-          pdf: 'pdfImportInput', 
-          ppt: 'pptImportInput', 
-          video: 'videoImportInput', 
-          notebook: 'projectInput'
-        };
-        const inputId = map[type];
-        if (inputId && document.getElementById(inputId)) {
-            document.getElementById(inputId).click();
-        }
-      } else {
-        // EXPORT FIX: Directly trigger the functions that already exist in your app.js
-        if (type === 'pdf' || type === 'editable-pdf') {
-            document.getElementById('btnExportPDF')?.click();
-        } else if (type === 'image') {
-            if (typeof exportImages === 'function') {
-                exportImages();
-            } else {
-                alert("Export image function is loading, please try again.");
-            }
-        } else if (type === 'ppt') {
-            if (typeof exportPpt === 'function') {
-                exportPpt();
-            } else {
-                alert("PPT Export library is loading.");
-            }
-        }
-      }
-    });
-    
-    $('openxCleanFlyClose').onclick=closeFly;
-    $('openxCleanThemeClose').onclick=closeTheme;
-    $('openxCleanThemeCancel').onclick=closeTheme;
-    modal.addEventListener('click',e=>{if(e.target===modal)closeTheme();});
-    $('openxCleanLayouts').addEventListener('click',e=>{const b=e.target.closest('button[data-layout]');if(b){pendingLayout=b.dataset.layout;refreshTheme();}});
-    $('openxCleanColors').addEventListener('click',e=>{const b=e.target.closest('button[data-bg]');if(b){pendingBg=b.dataset.bg;refreshTheme();}});
-    $('openxCleanCustomColor').addEventListener('input',e=>{pendingBg=e.target.value;refreshTheme();});
-    $('openxCleanThemeApply').onclick=()=>{
-      try{
-        localStorage.setItem('smartboard_bgPattern',pendingLayout||'plain');
-        localStorage.setItem('smartboard_bgColor',pendingBg||'#ffffff');
-        if(typeof currentBgPattern!=='undefined') currentBgPattern=pendingLayout||'plain';
-        if(typeof currentBgColor!=='undefined') currentBgColor=pendingBg||'#ffffff';
-        if(typeof updateTheme==='function') updateTheme(pendingBg||'#ffffff');
-        if(typeof redrawBoard==='function') redrawBoard();
-      }catch(err){console.error('Theme apply error',err);}
-      closeTheme();
-    };
-    document.addEventListener('click',e=>{if(!fly.contains(e.target)&&!e.target.closest('#openxImportMenuBtn,#openxExportMenuBtn'))closeFly();});
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ready,{once:true}); else ready();
-})();
-
-
-
-
 // ================= OPENX INSTANT — FINAL WORKING RADIAL HUB =================
 (() => {
   function initInstant() {
@@ -606,7 +465,7 @@
       bx = c.x;
       by = c.y;
       core.setPointerCapture?.(e.pointerId);
-      closeMenu();
+      // Keep the menu state for the click toggle: first click opens, second click closes.
     });
 
     function moveInstantHub(e) {
@@ -644,10 +503,8 @@
       const c = currentCenter();
       clampPosition(c.x, c.y);
     });
-
-    // Start in the actual center of the Smartboard workspace.
-    // Start the Instant hub at the exact visual center of the Smartboard.
-    clampPosition(window.innerWidth * 0.5, window.innerHeight * 0.5);
+    // Start on the left side; the old center startup position is removed.
+    clampPosition(66, window.innerHeight * 0.5);
   }
 
   if (document.readyState === 'loading') {
@@ -657,3 +514,32 @@
   }
 })();
 
+// ===== GLOBAL ACTION BUTTON HIGHLIGHTER =====
+document.addEventListener("DOMContentLoaded", () => {
+    // Aapke saare tools aur action buttons ki list
+    const allBoardButtons = [
+        'btnOpenProfile', 'btnMainMenu', 'btnAppExit', 
+        'btnSelect', 'btnStylusGroup', 'btnShapesGroup', 'btnEraserMenu', 
+        'btnGeometryTools', 'btnOpenSimulations', 
+        'btnUndo', 'btnRedo', 'btnMainExport', 'btnMore', 
+        'btnPrevPage', 'btnNextPage', 'btnAddPage'
+    ];
+
+    allBoardButtons.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+            // Click (pointerdown) hone par ye logic chalega
+            btn.addEventListener('pointerdown', () => {
+                
+                // 1. Pehle list mein maujood saare buttons se 'active' background hatao
+                allBoardButtons.forEach(btnId => {
+                    const b = document.getElementById(btnId);
+                    if (b) b.classList.remove('active');
+                });
+                
+                // 2. Ab sirf usi button par 'active' lagao jispar aapne click kiya hai
+                btn.classList.add('active');
+            });
+        }
+    });
+});
