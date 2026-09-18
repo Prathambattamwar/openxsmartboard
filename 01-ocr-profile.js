@@ -1,113 +1,162 @@
-
-// --- TESSERACT OCR OPTIMIZATION ---
-let tesseractWorker = null;
-
-// Initialize the worker once when the app loads
-async function initOCR() {
-  if (window.Tesseract) {
-    tesseractWorker = await window.Tesseract.createWorker('eng');
-    console.log("OCR Engine Ready");
-  }
-}
-initOCR();
-
+// --- GOOGLE HANDWRITING API TEXT PEN OCR ---
 let pendingOCRStrokes = [];
 let ocrTimeout = null;
+let textPenProcessing = false;
 
 async function processTextPen() {
-  if (pendingOCRStrokes.length === 0) return;
-  const strokesToProcess = [...pendingOCRStrokes];
-  pendingOCRStrokes = []; // reset
+  if (textPenProcessing || pendingOCRStrokes.length === 0) return;
 
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  strokesToProcess.forEach(s => {
-    s.points.forEach(p => {
-      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
-    });
-  });
+  const strokesToProcess = pendingOCRStrokes.splice(0);
+  const validStrokes = strokesToProcess.filter(
+    stroke => stroke && Array.isArray(stroke.points) && stroke.points.length > 0
+  );
+  if (!validStrokes.length) return;
 
-  const padding = 20;
-  minX -= padding; minY -= padding; maxX += padding; maxY += padding;
-  const w = maxX - minX;
-  const h = maxY - minY;
+  let minX = Infinity, minY = Infinity;
+  let maxX = -Infinity, maxY = -Infinity;
 
-  if (w <= 0 || h <= 0) return;
+  const ink = validStrokes.map(stroke => {
+    const xs = [], ys = [], ts = [];
+    stroke.points.forEach((point, index) => {
+      const x = Number(point.x);
+      const y = Number(point.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      xs.push(Math.round(x));
+      ys.push(Math.round(y));
+      ts.push(index * 20);
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    });
+    return [xs, ys, ts];
+  }).filter(stroke => stroke[0].length > 0);
 
-  const tempCanvas = document.createElement('canvas');
-  tempCanvas.width = w;
-  tempCanvas.height = h;
-  const tCtx = tempCanvas.getContext('2d');
-  
-  tCtx.fillStyle = 'white';
-  tCtx.fillRect(0, 0, w, h);
-  tCtx.strokeStyle = 'black';
-  tCtx.lineCap = 'round';
-  tCtx.lineJoin = 'round';
-  
-  strokesToProcess.forEach(s => {
-    tCtx.lineWidth = s.size;
-    tCtx.beginPath();
-    if (s.points.length > 0) {
-      tCtx.moveTo(s.points[0].x - minX, s.points[0].y - minY);
-      for (let i = 1; i < s.points.length - 1; i++) {
-        const mid = { x: (s.points[i].x + s.points[i+1].x) / 2 - minX, y: (s.points[i].y + s.points[i+1].y) / 2 - minY };
-        tCtx.quadraticCurveTo(s.points[i].x - minX, s.points[i].y - minY, mid.x, mid.y);
-      }
-      tCtx.lineTo(s.points[s.points.length - 1].x - minX, s.points[s.points.length - 1].y - minY);
-    }
-    tCtx.stroke();
-  });
+  if (!ink.length || !Number.isFinite(minX) || !Number.isFinite(minY)) return;
 
-  try {
-    if(!tesseractWorker) {
-       console.error("OCR Engine not ready yet");
-       return;
-    }
-    
-    // Use the persistent worker for massive speed improvements
-    const result = await tesseractWorker.recognize(tempCanvas);
-    const text = result.data.text.trim();
+  const padding = 20;
+  const textX = Math.max(0, minX - padding);
+  const textY = Math.max(0, minY - padding);
+  const width = Math.max(1, maxX - minX + padding * 2);
+  const height = Math.max(1, maxY - minY + padding * 2);
 
-    if (text) {
-      // Find these strokes in the main shapes array and remove them
-      shapes = shapes.filter(s => !strokesToProcess.includes(s));
-      
-      let fontSize = Math.max(16, h * 0.7);
-      let calculatedSize = fontSize / 5;
+  const payload = {
+    app_version: 0.4,
+    api_level: '537.36',
+    device: navigator.userAgent || 'Mozilla/5.0',
+    input_type: 0,
+    options: 'enable_pre_space',
+    requests: [{
+      writing_guide: {
+        writing_area: {
+          width: Math.max(1, canvas.width),
+          height: Math.max(1, canvas.height)
+        }
+      },
+      pre_context: '',
+      max_num_results: 1,
+      max_completions: 0,
+      language: (() => {
+        const langSelect = document.getElementById('textPenInputLang');
+        return langSelect ? langSelect.value : 'en';
+      })(),
+      ink
+    }]
+  };
 
-      shapes.push({
-        tool: 'text',
-        text: text,
-        x: minX + padding,
-        y: minY + padding,
-        color: strokesToProcess[0].color,
-        size: calculatedSize,
-        w: text.length * calculatedSize * 3,
-        h: fontSize
-      });
-      
-      saveState();
-      redrawBoard();
-    }
-  } catch (e) {
-    console.error("OCR Failed:", e);
-  }
+  textPenProcessing = true;
+  try {
+    const response = await fetch(
+      'https://www.google.com/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }
+    );
+    if (!response.ok) throw new Error(`Google Handwriting API HTTP ${response.status}`);
+
+    const result = await response.json();
+    const recognizedText = result?.[0] === 'SUCCESS'
+      ? result?.[1]?.[0]?.[1]?.[0]
+      : '';
+
+    if (typeof recognizedText !== 'string' || !recognizedText.trim()) return;
+
+    const text = recognizedText.trim();
+    shapes = shapes.filter(shape => !validStrokes.includes(shape));
+
+    // 1. Original handwriting ka exact area calculate karein
+    const originalWidth = maxX - minX;
+    const originalHeight = Math.max(16, maxY - minY); 
+    
+    // 2. Text ka size exactly aadha (50%) karein
+    const newTextHeight = originalHeight / 2; 
+    const size = newTextHeight / 5; // OpenX font logic
+    
+    // 3. PERFECT POSITION: Text ko exactly handwriting ke andar (inside) laane ka math
+    // X: Wahi se start hoga jahan pen rakha tha
+    // Y: Original box ke vertically center mein set karega
+    const exactInsideX = minX;
+    const exactInsideY = minY + (originalHeight / 4);
+
+    shapes.push({
+      tool: 'text',
+      text,
+      x: exactInsideX, 
+      y: exactInsideY,
+      color: validStrokes[0].color || '#000000',
+      size: size,
+      w: newTextHeight * 3, // rough width
+      h: newTextHeight
+    });
+
+    saveState();
+    redrawBoard();
+} catch (error) {
+    console.error('Smartboard Text Pen recognition failed:', error);
+    // Restore strokes if recognition fails so the user's handwriting is not lost.
+    pendingOCRStrokes.unshift(...validStrokes);
+  } finally {
+    textPenProcessing = false; // <--- YEH LINE ZAROORI HAI, varna text pen dobara nahi chalega
+    if (pendingOCRStrokes.length) {
+      clearTimeout(ocrTimeout);
+      // Timeout increased to 2.5 seconds
+      ocrTimeout = setTimeout(processTextPen, 2500);
+    }
+  }
 }
 
+
+// ============================================================================
+// --- OPENX NO-AUTH COMPATIBILITY ---
+// Firebase authentication, license validation, login/claim flow, and logout
+// logic are intentionally removed from this build.
+let currentUser = null;
+let currentLicenseDoc = null;
+
+// Start the board directly without a login gate.
+function openxNoAuthUnlock() {
+  document.body?.classList.add('openx-unlocked');
+  const overlay = document.getElementById('authOverlay');
+  if (overlay) {
+    overlay.style.display = 'none';
+    overlay.classList.add('hidden');
+  }
+  if (typeof handleScreenAutoAdjust === 'function') handleScreenAutoAdjust();
+}
+
+openxNoAuthUnlock();
 
 // ============================================================================
 // --- PROFILE MODAL & DIGITAL CARD POPULATOR ---
 // ============================================================================
-
-let currentLicenseDoc = null;
 
 const btnOpenProfile = document.getElementById('btnOpenProfile');
 const btnAppExit = document.getElementById('btnAppExit');
 const profileModal = document.getElementById('profileModal');
 const closeProfileModal = document.getElementById('closeProfileModal');
 const cardFlipScene = document.getElementById('cardFlipScene');
-const modalLogoutBtn = document.getElementById('modalLogoutBtn');
 
 const cardProfileNum = document.getElementById('cardProfileNum');
 const cardHolderName = document.getElementById('cardHolderName');
@@ -115,61 +164,59 @@ const cardExpiryDate = document.getElementById('cardExpiryDate');
 
 // --- PROFILE CARD POPULATOR (UPDATED FOR REAL LICENSE & USER DATA) ---
 function populateProfileCard() {
-  if (currentUser) {
-    const namePart = currentUser.displayName || currentUser.email.split('@')[0];
-    if (cardHolderName) cardHolderName.textContent = namePart;
-  }
+  if (currentUser) {
+    const namePart = currentUser.displayName || currentUser.email.split('@')[0];
+    if (cardHolderName) cardHolderName.textContent = namePart;
+  }
 
-  if (currentLicenseDoc) {
-    if (currentLicenseDoc.activeCode) {
-      let code = currentLicenseDoc.activeCode.replace(/[^A-Z0-9]/g, '');
-      if (code.length >= 16) {
-        if (cardProfileNum) cardProfileNum.textContent = `${code.substr(0,4)} ${code.substr(4,4)} ${code.substr(8,4)} ${code.substr(12,4)}`;
-      } else {
-        if (cardProfileNum) cardProfileNum.textContent = code.padEnd(16, '0').match(/.{1,4}/g).join(' ');
-      }
-    }
+  if (currentLicenseDoc) {
+    if (currentLicenseDoc.activeCode) {
+      let code = currentLicenseDoc.activeCode.replace(/[^A-Z0-9]/g, '');
+      if (code.length >= 16) {
+        if (cardProfileNum) cardProfileNum.textContent = `${code.substr(0,4)} ${code.substr(4,4)} ${code.substr(8,4)} ${code.substr(12,4)}`;
+      } else {
+        if (cardProfileNum) cardProfileNum.textContent = code.padEnd(16, '0').match(/.{1,4}/g).join(' ');
+      }
+    }
 
-    if (currentLicenseDoc.expiresAt) {
-      const expDate = new Date(currentLicenseDoc.expiresAt);
-      const mm = String(expDate.getMonth() + 1).padStart(2, '0');
-      const yy = String(expDate.getFullYear()).slice(-2);
-      if (cardExpiryDate) cardExpiryDate.textContent = `${mm}/${yy}`;
-    }
-  } else {
-    if (cardProfileNum) cardProfileNum.textContent = "OX92 4112 0098 7654";
-    if (cardExpiryDate) cardExpiryDate.textContent = "12/28";
-  }
+    if (currentLicenseDoc.expiresAt) {
+      const expDate = new Date(currentLicenseDoc.expiresAt);
+      const mm = String(expDate.getMonth() + 1).padStart(2, '0');
+      const yy = String(expDate.getFullYear()).slice(-2);
+      if (cardExpiryDate) cardExpiryDate.textContent = `${mm}/${yy}`;
+    }
+  } else {
+    if (cardProfileNum) cardProfileNum.textContent = "OX92 4112 0098 7654";
+    if (cardExpiryDate) cardExpiryDate.textContent = "12/28";
+  }
 }
 
 const openProfileHandler = (e) => {
-  e.stopPropagation();
-  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-  populateProfileCard();
-  if (profileModal) {
-    profileModal.classList.remove('hidden');
-    profileModal.style.display = 'flex';
-  }
+  e.stopPropagation();
+  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+  populateProfileCard();
+  if (profileModal) {
+    profileModal.classList.remove('hidden');
+    profileModal.style.display = 'flex';
+  }
 };
 
 btnOpenProfile?.addEventListener('click', openProfileHandler);
 document.getElementById('menuItemProfile')?.addEventListener('click', openProfileHandler);
 
 closeProfileModal?.addEventListener('click', () => {
-  profileModal.classList.add('hidden');
-  profileModal.style.display = 'none';
+  profileModal.classList.add('hidden');
+  profileModal.style.display = 'none';
 });
 
 cardFlipScene?.addEventListener('click', () => {
-  cardFlipScene.classList.toggle('is-flipped');
+  cardFlipScene.classList.toggle('is-flipped');
 });
 
 btnAppExit?.addEventListener('click', () => {
-  if (confirm("Are you sure you want to exit the application?")) {
-    window.close();
-    window.location.href = "about:blank";
-  }
+  if (confirm("Are you sure you want to exit the application?")) {
+    window.close();
+    window.location.href = "about:blank";
+  }
 });
 
-
-// ============================================================================
