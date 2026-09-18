@@ -1,5 +1,5 @@
 // ============================================================================
-// --- LOCAL PROFILE MODAL & DIGITAL CARD (NO AUTHENTICATION) ---
+// --- PROFILE MODAL & DIGITAL CARD POPULATOR ---
 // ============================================================================
 
 const btnOpenProfile = document.getElementById('btnOpenProfile');
@@ -12,67 +12,42 @@ const cardProfileNum = document.getElementById('cardProfileNum');
 const cardHolderName = document.getElementById('cardHolderName');
 const cardExpiryDate = document.getElementById('cardExpiryDate');
 
-function getLocalProfileId() {
-  const storageKey = 'openx_local_profile_id';
-  let id = localStorage.getItem(storageKey);
-
-  if (!id) {
-    const source =
-      (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function')
-        ? globalThis.crypto.randomUUID().replace(/-/g, '')
-        : `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
-
-    id = source.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16).padEnd(16, '0');
-    localStorage.setItem(storageKey, id);
-  }
-
-  return id;
-}
-
+// --- PROFILE CARD POPULATOR (NO-AUTH LOCAL PROFILE) ---
 function populateProfileCard() {
-  const localName = localStorage.getItem('openx_profile_name') || 'OPENX USER';
-  const profileId = getLocalProfileId();
-
-  if (cardHolderName) {
-    cardHolderName.textContent = localName.slice(0, 32).toUpperCase();
-  }
-
-  if (cardProfileNum) {
-    cardProfileNum.textContent = profileId.match(/.{1,4}/g).join(' ');
-  }
-
-  if (cardExpiryDate) {
-    cardExpiryDate.textContent = 'LOCAL';
-  }
+  const namePart = localStorage.getItem('openx_profile_name') || 'OpenX User';
+  if (cardHolderName) cardHolderName.textContent = namePart;
+  if (cardProfileNum) cardProfileNum.textContent = '8920 4112 0098 7654';
+  if (cardExpiryDate) cardExpiryDate.textContent = '12/28';
 }
 
 const openProfileHandler = (e) => {
-  e?.stopPropagation?.();
-  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-  populateProfileCard();
-
-  if (profileModal) {
-    profileModal.classList.remove('hidden');
-    profileModal.style.display = 'flex';
-  }
+  e.stopPropagation();
+  document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+  populateProfileCard();
+  if (profileModal) {
+    profileModal.classList.remove('hidden');
+    profileModal.style.display = 'flex';
+  }
 };
 
 btnOpenProfile?.addEventListener('click', openProfileHandler);
 document.getElementById('menuItemProfile')?.addEventListener('click', openProfileHandler);
 
 closeProfileModal?.addEventListener('click', () => {
-  profileModal?.classList.add('hidden');
-  if (profileModal) profileModal.style.display = 'none';
+  profileModal.classList.add('hidden');
+  profileModal.style.display = 'none';
 });
 
 cardFlipScene?.addEventListener('click', () => {
-  cardFlipScene.classList.toggle('is-flipped');
+  cardFlipScene.classList.toggle('is-flipped');
 });
 
 btnAppExit?.addEventListener('click', () => {
-  if (confirm("Are you sure you want to exit the application?")) {
-    window.close();
-    window.location.href = "about:blank";
-  }
+  if (confirm("Are you sure you want to exit the application?")) {
+    window.close();
+    window.location.href = "about:blank";
+  }
 });
+
+
 
