@@ -299,14 +299,14 @@
 <!-- ========================================== -->
 <!-- AUTHENTICATION & LICENSE OVERLAY           -->
 <!-- ========================================== -->
-<div id="authOverlay" style="position: fixed; inset: 0; background: #0f172a; z-index: 9999999; display: flex; align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+<!-- <div id="authOverlay" style="position: fixed; inset: 0; background: #0f172a; z-index: 9999999; display: flex; align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
 <div style="background: rgba(255, 255, 255, 0.03); padding: 40px 20px; border-radius: 24px; text-align: center; max-width: 600px; width: 95%; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 20px 40px rgba(0,0,0,0.5); backdrop-filter: blur(16px); animation: fadeIn 0.3s ease-out;">
-<!-- Step 1: Google Login -->
+ Step 1: Google Login
 <div id="authStepLogin">
 <img alt="OpenX Smartboard" src="./icon.png" style="width: 76px; height: 76px; object-fit: contain; border-radius: 18px; display: block; margin: 0 auto 20px auto;"/>
 <h2 style="color: white; margin-bottom: 8px; font-size: 24px; font-weight: 700;">Welcome to OpenX</h2>
 <p style="color: #94a3b8; margin-bottom: 32px; font-size: 15px;">Sign in to access your smartboard canvas.</p>
-<button id="btnGoogleLogin" style="background: white; color: #0f172a; border: none; padding: 14px 24px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; box-shadow: 0 4px 12px rgba(255,255,255,0.1); transition: transform 0.1s;">
+<button id="btnGoogleLogin" style="background: white; color: #0f172a; border: none; padding: 14px 24px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content： center; gap: 12px; width: 100%; box-shadow： 0 4px 12px rgba(255,255,255,0.1); transition： transform 0.1s;">
 <svg style="width: 22px; height: 22px;" viewbox="0 0 24 24">
 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
@@ -315,9 +315,9 @@
 </svg>
       Sign in with Google
     </button>
-</div>
+</div> -->
 <!-- Step 2: License Key Input -->
-<div class="hidden" id="authStepKey" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+<!-- <div class="hidden" id="authStepKey" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
 <div class="orbit-container" id="orbitContainer" style="margin-bottom: 20px; width: 120px; height: 120px; position: relative; display: flex; align-items: center; justify-content: center;">
 <div class="orbit" id="orbitArea" style="position: relative; width: 120px; height: 120px;">
 <svg class="orbit__ring" style="width: 120px; height: 120px; display: block;" viewbox="0 0 120 120">
@@ -348,15 +348,15 @@
 <span class="btn-text">Unlock Smartboard</span>
 </button>
 </form>
-</div>
+</div> -->
 <!-- Loading State -->
-<div class="hidden" id="authLoading" style="color: #94a3b8; font-size: 15px; margin-top: 24px;">
+<!-- <div class="hidden" id="authLoading" style="color: #94a3b8; font-size: 15px; margin-top: 24px;">
 <svg fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="animation: spin 1s linear infinite; margin: 0 auto 12px auto; display: block;" viewbox="0 0 24 24" width="28"><line x1="12" x2="12" y1="2" y2="6"></line><line x1="12" x2="12" y1="18" y2="22"></line><line x1="4.93" x2="7.76" y1="4.93" y2="7.76"></line><line x1="16.24" x2="19.07" y1="16.24" y2="19.07"></line><line x1="2" x2="6" y1="12" y2="12"></line><line x1="18" x2="22" y1="12" y2="12"></line><line x1="4.93" x2="7.76" y1="19.07" y2="16.24"></line><line x1="16.24" x2="19.07" y1="7.76" y2="4.93"></line></svg>
 <span id="authLoadingText">Authenticating...</span>
 </div>
 <button class="hidden" id="btnLogout" style="background: transparent; color: #64748b; border: none; font-size: 13px; cursor: pointer; margin-top: 24px; transition: color 0.2s;">Sign out &amp; Use different account</button>
-</div>
-</div>
+</div> 
+</div>-->
 <!-- ========================================== -->
 <!-- OPENX STYLUS PANEL (METALLIC + NEW PENS) -->
 <!-- ========================================== -->
