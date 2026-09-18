@@ -7,6 +7,12 @@
     if (!host || !core || !ring || host.dataset.ready === '1') return;
     host.dataset.ready = '1';
 
+    // FIX: keep Instant visible even when an older stylesheet/auth gate hides it.
+    // This affects only the Instant hub itself.
+    host.style.setProperty('display', 'block', 'important');
+    host.style.setProperty('visibility', 'visible', 'important');
+    host.style.setProperty('pointer-events', 'auto', 'important');
+
     const menus = {
       root: [
         ['✏️','Stylus Tools','stylus'],

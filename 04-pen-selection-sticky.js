@@ -1533,7 +1533,7 @@ function handlePointerEnd(e) {
       stroke.points.push({ x: stroke.points[0].x, y: stroke.points[0].y });
     }
 
-    if (['pen', 'marker', 'highlighter', 'glitter', 'textpen', 'chinese'].includes(stroke.tool) && stroke.points.length >= 2) {
+    if (['pen', 'marker', 'highlighter', 'glitter', 'chinese'].includes(stroke.tool) && stroke.points.length >= 2) {
       const newShape = {
         tool: stroke.tool,
         points: [...stroke.points],
@@ -1581,6 +1581,23 @@ function handlePointerEnd(e) {
       }
       redrawBoard(); 
     }
+  }
+
+  // FIX: commit exactly one final Text Pen stroke on pointer release.
+  // This also handles a single tap/dot, which may never produce a second move event.
+  if (stroke && !stroke.isInvalidated && stroke.tool === 'textpen' && stroke.points?.length) {
+    const finalTextPenStroke = {
+      tool: 'textpen',
+      points: [...stroke.points],
+      color: stroke.color,
+      size: stroke.size,
+      isPalm: false
+    };
+    shapes.push(finalTextPenStroke);
+    redrawBoard();
+    pendingOCRStrokes.push(finalTextPenStroke);
+    clearTimeout(ocrTimeout);
+    ocrTimeout = setTimeout(processTextPen, 2500);
   }
 
   activePointers.delete(e.pointerId);
