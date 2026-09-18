@@ -843,24 +843,29 @@ function redrawBoard() {
         
         ctx.beginPath();
         const pts = stroke.points;
-        if (pts && pts.length > 0) {
+        if (pts && pts.length === 1) {
+          // Explicit single-tap rendering: always produce a visible round dot.
+          ctx.arc(pts[0].x, pts[0].y, Math.max(1.5, ctx.lineWidth / 2), 0, Math.PI * 2);
+          ctx.fillStyle = stroke.color || '#000000';
+          ctx.fill();
+        } else if (pts && pts.length > 1) {
           ctx.moveTo(pts[0].x, pts[0].y);
           for (let i = 1; i < pts.length - 1; i++) {
             const mid = { x: (pts[i].x + pts[i+1].x) / 2, y: (pts[i].y + pts[i+1].y) / 2 };
             ctx.quadraticCurveTo(pts[i].x, pts[i].y, mid.x, mid.y);
           }
           ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
-        }
-        if (stroke.tool === 'glitter') {
+          if (stroke.tool === 'glitter') {
             ctx.lineWidth = stroke.size; ctx.stroke();
             ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
             ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
-        } else if (stroke.tool === 'marker') {
+          } else if (stroke.tool === 'marker') {
             drawRainbowStroke(ctx, stroke.points, stroke.size);
-        } else {
+          } else {
             ctx.stroke();
+          }
         }
-      }
+      }
       ctx.restore();
     }
   });
@@ -1613,7 +1618,6 @@ function handlePointerEnd(e) {
 
 canvas.addEventListener('pointerup', handlePointerEnd);
 canvas.addEventListener('pointercancel', handlePointerEnd);
-canvas.addEventListener('pointerout', handlePointerEnd);
 
 function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight / 2 - 90) {
   const note = document.createElement('div');
