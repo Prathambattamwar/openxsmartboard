@@ -1,34 +1,35 @@
-// Loads feature modules in the original execution order.
-// Uses a dynamic loader with async=false so classic scripts execute in
-// insertion order. document.write is not safe from a module script and
-// would clear the document.
+```javascript
+// OpenX Smartboard — Single Folder No-Auth Loader
+//
+// IMPORTANT:
+// Load this file as a normal classic <script>.
+// Do NOT use type="module", defer, or async.
+//
+// All split JavaScript files are in the SAME folder as this loader.
+// Files are loaded synchronously in the required source order.
 
-(function loadOpenXModules() {
-  const modules = [
-   '01-text-pen.js',
-   '02-profile.js',
-   '03-canvas-engine.js',
-   '04-import-export-ui.js',
-   '05-tools-eraser.js',
-   '06-render-export.js',
-   '07-selection-erase-engine.js',
-   '08-simulations.js',
-   '09-geometry-instruments.js',
-   '10-stylus-more-menu.js',
-   '11-ui-integrations.js',
-   '12-periodic-interface.js',
-   '13-instant-hub.js'
-  ];
+const __openxBase = new URL('./', document.currentScript.src).href;
 
-  let i = 0;
-  function loadNext() {
-    if (i >= modules.length) return;
-    const s = document.createElement('script');
-    s.src = modules[i++];
-    s.async = false;                 // classic scripts execute in insertion order
-    s.onload = loadNext;
-    s.onerror = () => console.error('OpenX: failed to load', s.src);
-    document.head.appendChild(s);
-  }
-  loadNext();
-})();
+const __openxParts = [
+    '00-runtime-no-auth.js',
+    '01-text-pen-ocr.js',
+    '02-profile-digital-card.js',
+    '03-canvas-board-import-export.js',
+    '04-selection-eraser-calligraphy-multitouch.js',
+    '05-simulations.js',
+    '06-geometry-and-stylus.js',
+    '07-more-menu-and-floating-utilities.js',
+    '08-mind-map.js',
+    '09-ai-chat.js',
+    '10-import-export-theme.js',
+    '11-instant-hub.js',
+    '12-global-button-highlighter.js',
+    '99-no-auth-startup.js'
+];
+
+for (const __part of __openxParts) {
+    document.write(
+        '<script src="' + __openxBase + __part + '"><\\/script>'
+    );
+}
+```
