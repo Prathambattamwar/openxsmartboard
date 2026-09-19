@@ -872,7 +872,8 @@ function redrawBoard() {
           ctx.arc(pts[0].x, pts[0].y, Math.max(1.5, ctx.lineWidth / 2), 0, Math.PI * 2);
           ctx.fillStyle = stroke.color || '#000000';
           ctx.fill();
-        } else if (pts && pts.length > 1) {
+        }
+ else if (pts && pts.length > 1) {
           ctx.moveTo(pts[0].x, pts[0].y);
           for (let i = 1; i < pts.length - 1; i++) {
             const mid = { x: (pts[i].x + pts[i+1].x) / 2, y: (pts[i].y + pts[i+1].y) / 2 };
@@ -1550,86 +1551,83 @@ function handlePointerEnd(e) {
   if (!activePointers.has(e.pointerId)) return;
 
   const stroke = activePointers.get(e.pointerId);
-
+// new code block
  if (!stroke.isInvalidated) {
-    if (stroke.tool === 'eraser') {
-      hideNormalEraserCursor();
-      redrawBoard();
-    }
-    
-    // YEH FIX HAI: Agar sirf ek dot/tap hai, toh usi point ko duplicate kar do
-    if (stroke.points.length === 1) {
-      stroke.points.push({ x: stroke.points[0].x, y: stroke.points[0].y });
-    }
+    if (stroke.tool === 'eraser') {
+      hideNormalEraserCursor();
+      redrawBoard();
+    }
+    
+    // Single-tap dot: duplicate the point so both freehand and textpen
+    // always produce a visible stroke.
+    if (stroke.points.length === 1) {
+      stroke.points.push({ x: stroke.points[0].x, y: stroke.points[0].y });
+    }
 
-    if (['pen', 'marker', 'highlighter', 'glitter', 'chinese'].includes(stroke.tool) && stroke.points.length >= 1) {
-      const newShape = {
-        tool: stroke.tool,
-        points: [...stroke.points],
-        color: stroke.color,
-        size: stroke.size,
-        isPalm: false 
-      };
-      shapes.push(newShape);
-      redrawBoard();
-      
-     if (stroke.tool === 'textpen') {
-       pendingOCRStrokes.push(newShape);
-       clearTimeout(ocrTimeout);
-       // Timeout increased to 2.5 seconds
-       ocrTimeout = setTimeout(processTextPen, 2500);
-    }
-    }
+    // Regular freehand tools — textpen handled separately below.
+    if (['pen', 'marker', 'highlighter', 'glitter', 'chinese'].includes(stroke.tool)) {
+      const newShape = {
+        tool: stroke.tool,
+        points: [...stroke.points],
+        color: stroke.color,
+        size: stroke.size,
+        isPalm: false
+      };
+      shapes.push(newShape);
+      redrawBoard();
+    }
 
-    if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
-      const pts = stroke.points;
-      if (pts.length >= 2) {
-        const start = pts[0];
-        const curr = pts[pts.length - 1];
-        
-        if (stroke.tool === 'line') {
-          shapes.push({ tool: 'line', x1: start.x, y1: start.y, x2: curr.x, y2: curr.y, color: stroke.color, size: stroke.size });
-        } else if (stroke.tool === 'rect') {
-          shapes.push({ tool: 'rect', x: Math.min(start.x, curr.x), y: Math.min(start.y, curr.y), w: Math.abs(curr.x - start.x), h: Math.abs(curr.y - start.y), color: stroke.color, size: stroke.size });
-        } else if (stroke.tool === 'circle') {
-          const cx = (start.x + curr.x) / 2;
-          const cy = (start.y + curr.y) / 2;
-          const radius = Math.max(Math.abs(curr.x - start.x), Math.abs(curr.y - start.y)) / 2;
-          shapes.push({ tool: 'circle', x: cx, y: cy, radius: radius, color: stroke.color, size: stroke.size });
-        } else {
-          shapes.push({ 
-            tool: stroke.tool, 
-            x: Math.min(start.x, curr.x), 
-            y: Math.min(start.y, curr.y), 
-            w: Math.abs(curr.x - start.x), 
-            h: Math.abs(curr.y - start.y), 
-            color: stroke.color, 
-            size: stroke.size 
-          });
-        }
-      }
-      redrawBoard(); 
-    }
-  }
+    // Geometry shapes
+    if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+      const pts = stroke.points;
+      if (pts.length >= 2) {
+        const start = pts[0];
+        const curr = pts[pts.length - 1];
+        
+        if (stroke.tool === 'line') {
+          shapes.push({ tool: 'line', x1: start.x, y1: start.y, x2: curr.x, y2: curr.y, color: stroke.color, size: stroke.size });
+        } else if (stroke.tool === 'rect') {
+          shapes.push({ tool: 'rect', x: Math.min(start.x, curr.x), y: Math.min(start.y, curr.y), w: Math.abs(curr.x - start.x), h: Math.abs(curr.y - start.y), color: stroke.color, size: stroke.size });
+        } else if (stroke.tool === 'circle') {
+          const cx = (start.x + curr.x) / 2;
+          const cy = (start.y + curr.y) / 2;
+          const radius = Math.max(Math.abs(curr.x - start.x), Math.abs(curr.y - start.y)) / 2;
+          shapes.push({ tool: 'circle', x: cx, y: cy, radius: radius, color: stroke.color, size: stroke.size });
+        } else {
+          shapes.push({ 
+            tool: stroke.tool, 
+            x: Math.min(start.x, curr.x), 
+            y: Math.min(start.y, curr.y), 
+            w: Math.abs(curr.x - start.x), 
+            h: Math.abs(curr.y - start.y), 
+            color: stroke.color, 
+            size: stroke.size 
+          });
+        }
+      }
+      redrawBoard(); 
+    }
+  }
 
-  // FIX: commit exactly one final Text Pen stroke on pointer release.
-  // This also handles a single tap/dot, which may never produce a second move event.
-  if (stroke && !stroke.isInvalidated && stroke.tool === 'textpen' && stroke.points?.length) {
-    const finalTextPenStroke = {
-      tool: 'textpen',
-      points: [...stroke.points],
-      color: stroke.color,
-      size: stroke.size,
-      isPalm: false
-    };
-    shapes.push(finalTextPenStroke);
-    redrawBoard();
-    pendingOCRStrokes.push(finalTextPenStroke);
-    clearTimeout(ocrTimeout);
-    ocrTimeout = setTimeout(processTextPen, 2500);
-  }
+  // Commit exactly one Text Pen stroke on pointer release.
+  // Handles both single-tap dots and multi-point strokes.
+  if (stroke && !stroke.isInvalidated && stroke.tool === 'textpen' && stroke.points?.length) {
+    const finalTextPenStroke = {
+      tool: 'textpen',
+      points: [...stroke.points],
+      color: stroke.color,
+      size: stroke.size,
+      isPalm: false
+    };
+    shapes.push(finalTextPenStroke);
+    redrawBoard();
+    pendingOCRStrokes.push(finalTextPenStroke);
+    clearTimeout(ocrTimeout);
+    ocrTimeout = setTimeout(processTextPen, 2500);
+  }
 
-  activePointers.delete(e.pointerId);
+  activePointers.delete(e.pointerId);
+
   if (stroke.tool === 'eraser') hideNormalEraserCursor();
   processEraserClusters();
   needsDraftRender = true; 
