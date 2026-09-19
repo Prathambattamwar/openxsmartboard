@@ -258,8 +258,7 @@
 
 /* ═══════════════════════════════════════════════════════════════
    EDUCATIONAL 3D GLOBE — pure canvas, no WebGL, no textures.
-   Orthographic projection onto the unit sphere with per-polygon
-   Lambert shading, graticule overlay, and continent colouring.
+   Orthographic projection + manual screen-space hit testing.
    ═══════════════════════════════════════════════════════════════ */
 
 var DEG = Math.PI / 180;
@@ -267,7 +266,6 @@ var GEOJSON_URL = 'https://raw.githubusercontent.com/vasturiano/react-globe.gl/m
 var GEOJSON_KEY = 'openx-world-edu-v2';
 var RC_CACHE_KEY = 'openx-restcountries-v1';
 
-/* ── Continent colour palette (dark-ocean friendly) ── */
 var CONTINENT_COLORS = {
   'Asia':               '#b8863e',
   'Europe':             '#3d7ab8',
@@ -279,30 +277,26 @@ var CONTINENT_COLORS = {
   'Seven seas (open ocean)': '#4a5568'
 };
 var DEFAULT_COLOR = '#4a5568';
-var HOVER_BOOST = { r: 60, g: 60, b: 60 };     // brightness added on hover
 var BORDER_COLOR = 'rgba(180,210,255,0.32)';
 var GRATICULE_COLOR = 'rgba(140,180,230,0.16)';
 var EQUATOR_COLOR = 'rgba(255,210,120,0.55)';
 var PRIME_COLOR = 'rgba(255,180,140,0.45)';
 var TROPIC_COLOR = 'rgba(200,200,255,0.28)';
 
-/* ── Sun direction in screen-space (fixed). Slight tilt gives realistic
-     day/night terminator across the visible hemisphere. ── */
 var SUN = (function () {
   var x = -0.5, y = 0.45, z = 0.74;
   var n = Math.sqrt(x*x + y*y + z*z);
   return { x: x/n, y: y/n, z: z/n };
 })();
 
-/* ── Camera / globe state ── */
 var canvas = document.getElementById('globe');
 var ctx = canvas.getContext('2d');
 var W = 0, H = 0, cx = 0, cy = 0, radius = 0;
 var rotLat = 22, rotLng = 0;
 var rotLatVel = 0, rotLngVel = 0;
 
-var countries = [];         // parsed
-var hitPaths = [];          // for pointer hit-testing
+var countries = [];
+var hitPaths = [];       // { country, path, rings: [[{x,y},...], ...] }
 var hovered = null;
 var selected = null;
 
@@ -340,17 +334,17 @@ var activePointerId = null;
 function vertex(lng, lat) {
   var p = lat * DEG, l = lng * DEG;
   return {
-    vp:  Math.sin(p),           // sin(lat)
-    vcp: Math.cos(p),           // cos(lat)
-    vl:  Math.sin(l),           // sin(lng)
-    vcl: Math.cos(l)            // cos(lng)
+    vp:  Math.sin(p),
+    vcp: Math.cos(p),
+    vl:  Math.sin(l),
+    vcl: Math.cos(l)
   };
 }
 
 function parseCountry(feature) {
   var props = feature.properties || {};
   var name = props.ADMIN || props.NAME || props.name || 'Unknown';
-  var official = props.NAME_LONG || props.FORMAL_EN || props.NAME_LONG || '';
+  var official = props.NAME_LONG || props.FORMAL_EN || '';
   var iso2 = (props.ISO_A2 || props.ISO_A2_EH || props.iso_a2 || '').toUpperCase();
   if (iso2 === '-99') iso2 = '';
   var continent = props.CONTINENT || props.REGION_UN || props.continent || '';
@@ -386,20 +380,18 @@ function parseCountry(feature) {
     pop: pop, gdp: gdp, economy: economy, income: income,
     color: CONTINENT_COLORS[continent] || DEFAULT_COLOR,
     rings: rings,
-    centre: null   // computed on demand
+    centre: null
   };
 }
 
-/* ── Orthographic projection with rotation baked into constants ── */
 function project(v, sp0, cp0, sl0, cl0, out) {
-  var sdl = v.vl * cl0 - v.vcl * sl0;   // sin(lng - rotLng)
-  var cdl = v.vl * sl0 + v.vcl * cl0;   // cos(lng - rotLng)
+  var sdl = v.vl * cl0 - v.vcl * sl0;
+  var cdl = v.vl * sl0 + v.vcl * cl0;
   out.X = v.vcp * sdl;
   out.Y = v.vp * cp0 - v.vcp * cdl * sp0;
   out.Z = v.vp * sp0 + v.vcp * cdl * cp0;
 }
 
-/* ── Sutherland–Hodgman clip against Z = 0 (visible hemisphere) ── */
 function clipHorizon(pts) {
   var out = [];
   var n = pts.length;
@@ -415,7 +407,6 @@ function clipHorizon(pts) {
   return out;
 }
 
-/* ── Fast hex → shaded rgb string ── */
 function shadeHex(hex, lum) {
   var r = parseInt(hex.slice(1, 3), 16);
   var g = parseInt(hex.slice(3, 5), 16);
@@ -436,35 +427,31 @@ function lightenHex(hex, boost) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Graticule (lat/lng grid + special circles)
+   Graticule
    ═══════════════════════════════════════════════════════════════ */
 var GRAT_MERIDIANS = [];
 var GRAT_PARALLELS = [];
-var GRAT_SPECIAL = [];   // { lat or lng, color, width }
+var GRAT_SPECIAL = [];
 
 (function buildGraticule() {
-  // Meridians every 30°
   for (var lng = -180; lng < 180; lng += 30) {
     var pts = [];
     for (var lat = -90; lat <= 90; lat += 2) pts.push(vertex(lng, lat));
     GRAT_MERIDIANS.push(pts);
   }
-  // Parallels every 30°
   for (var lat = -60; lat <= 60; lat += 30) {
     var pts2 = [];
     for (var lng = -180; lng <= 180; lng += 2) pts2.push(vertex(lng, lat));
     GRAT_PARALLELS.push(pts2);
   }
-  // Special circles (lat only here; meridians for prime are handled below)
-  GRAT_SPECIAL.push({ type: 'lat', value:  0,     color: EQUATOR_COLOR, w: 1.6 });   // Equator
-  GRAT_SPECIAL.push({ type: 'lat', value:  23.44, color: TROPIC_COLOR,  w: 1.1 });   // Tropic of Cancer
-  GRAT_SPECIAL.push({ type: 'lat', value: -23.44, color: TROPIC_COLOR,  w: 1.1 });   // Tropic of Capricorn
-  GRAT_SPECIAL.push({ type: 'lat', value:  66.56, color: TROPIC_COLOR,  w: 1.1 });   // Arctic Circle
-  GRAT_SPECIAL.push({ type: 'lat', value: -66.56, color: TROPIC_COLOR,  w: 1.1 });   // Antarctic Circle
-  GRAT_SPECIAL.push({ type: 'lng', value: 0,      color: PRIME_COLOR,   w: 1.4 });   // Prime Meridian
+  GRAT_SPECIAL.push({ type: 'lat', value:  0,     color: EQUATOR_COLOR, w: 1.6 });
+  GRAT_SPECIAL.push({ type: 'lat', value:  23.44, color: TROPIC_COLOR,  w: 1.1 });
+  GRAT_SPECIAL.push({ type: 'lat', value: -23.44, color: TROPIC_COLOR,  w: 1.1 });
+  GRAT_SPECIAL.push({ type: 'lat', value:  66.56, color: TROPIC_COLOR,  w: 1.1 });
+  GRAT_SPECIAL.push({ type: 'lat', value: -66.56, color: TROPIC_COLOR,  w: 1.1 });
+  GRAT_SPECIAL.push({ type: 'lng', value: 0,      color: PRIME_COLOR,   w: 1.4 });
 })();
 
-/* Render a graticule polyline in world coords, honouring the horizon. */
 function drawGraticulePath(pts, color, width, closed) {
   var sp0 = Math.sin(rotLat * DEG), cp0 = Math.cos(rotLat * DEG);
   var sl0 = Math.sin(rotLng * DEG), cl0 = Math.cos(rotLng * DEG);
@@ -496,7 +483,7 @@ function drawGraticulePath(pts, color, width, closed) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Main render — orthographic projection + Lambert shading
+   Main render
    ═══════════════════════════════════════════════════════════════ */
 function render() {
   ctx.clearRect(0, 0, W, H);
@@ -504,7 +491,6 @@ function render() {
   var sp0 = Math.sin(rotLat * DEG), cp0 = Math.cos(rotLat * DEG);
   var sl0 = Math.sin(rotLng * DEG), cl0 = Math.cos(rotLng * DEG);
 
-  /* ── Ocean sphere with rich radial gradient ── */
   var ocean = ctx.createRadialGradient(
     cx - radius * 0.4, cy - radius * 0.4, radius * 0.06,
     cx, cy, radius
@@ -518,19 +504,16 @@ function render() {
   ctx.fillStyle = ocean;
   ctx.fill();
 
-  /* ── Clip all country/graticule drawing to the sphere ── */
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
 
-  /* ── Graticule (behind countries) ── */
   for (var i = 0; i < GRAT_MERIDIANS.length; i++)
     drawGraticulePath(GRAT_MERIDIANS[i], GRATICULE_COLOR, 0.6, false);
   for (var i = 0; i < GRAT_PARALLELS.length; i++)
     drawGraticulePath(GRAT_PARALLELS[i], GRATICULE_COLOR, 0.6, false);
 
-  /* ── Countries with per-polygon Lambert shading ── */
   hitPaths = [];
 
   for (var c = 0; c < countries.length; c++) {
@@ -538,7 +521,6 @@ function render() {
     var isHovered = hovered === country;
     var isSelected = selected === country;
 
-    /* First pass: project every ring + compute polygon centroid (for lighting) */
     var projectedRings = [];
     var anyVisible = false;
     var sumX = 0, sumY = 0, sumZ = 0, nSamples = 0;
@@ -564,31 +546,32 @@ function render() {
 
     if (!anyVisible || nSamples === 0) continue;
 
-    /* Centroid normal on the sphere → Lambert shading vs. sun */
     var cX = sumX / nSamples, cY = sumY / nSamples, cZ = sumZ / nSamples;
     var cl2 = Math.sqrt(cX*cX + cY*cY + cZ*cZ) || 1;
     cX /= cl2; cY /= cl2; cZ /= cl2;
     var ndotl = cX * SUN.x + cY * SUN.y + cZ * SUN.z;
     if (ndotl < 0) ndotl = 0;
-    // Map [0,1] → [0.42, 1.20] so the unlit limb stays legible
     var lum = 0.42 + ndotl * 0.78;
 
-    /* Build the visible path */
+    /* Build the visible path AND screen-space rings for hit testing */
     var path = new Path2D();
+    var screenRings = [];
     for (var pr = 0; pr < projectedRings.length; pr++) {
       var clipped = clipHorizon(projectedRings[pr]);
       if (clipped.length < 3) continue;
+      var ring2 = new Array(clipped.length);
       for (var kk = 0; kk < clipped.length; kk++) {
         var q = clipped[kk];
         var sx = cx + radius * q.X;
         var sy = cy - radius * q.Y;
+        ring2[kk] = { x: sx, y: sy };
         if (kk === 0) path.moveTo(sx, sy);
         else path.lineTo(sx, sy);
       }
       path.closePath();
+      screenRings.push(ring2);
     }
 
-    /* Fill with the shaded continent colour */
     var baseColor = country.color;
     var fillColor = shadeHex(baseColor, lum);
     if (isHovered || isSelected) fillColor = lightenHex(fillColor, 55);
@@ -596,17 +579,15 @@ function render() {
     ctx.fillStyle = fillColor;
     ctx.fill(path);
 
-    /* Border */
     ctx.strokeStyle = (isHovered || isSelected)
       ? 'rgba(255,255,255,0.85)'
       : BORDER_COLOR;
     ctx.lineWidth = (isHovered || isSelected) ? 1.4 : 0.7;
     ctx.stroke(path);
 
-    hitPaths.push({ country: country, path: path });
+    hitPaths.push({ country: country, path: path, rings: screenRings });
   }
 
-  /* ── Special graticule (equator, prime meridian, tropics) — drawn on top ── */
   for (var s = 0; s < GRAT_SPECIAL.length; s++) {
     var spec = GRAT_SPECIAL[s];
     var pts = [];
@@ -618,7 +599,6 @@ function render() {
     drawGraticulePath(pts, spec.color, spec.w, false);
   }
 
-  /* ── Atmospheric rim light ── */
   var rim = ctx.createRadialGradient(cx, cy, radius * 0.82, cx, cy, radius);
   rim.addColorStop(0, 'rgba(96,165,250,0)');
   rim.addColorStop(0.85, 'rgba(96,165,250,0.10)');
@@ -630,7 +610,6 @@ function render() {
 
   ctx.restore();
 
-  /* ── Soft outer glow ring ── */
   ctx.beginPath();
   ctx.arc(cx, cy, radius + 2, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(96,180,255,0.5)';
@@ -640,7 +619,6 @@ function render() {
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  /* ── Optional country labels ── */
   if (labelsOn) drawLabels(sp0, cp0, sl0, cl0);
 }
 
@@ -660,9 +638,7 @@ function drawLabels(sp0, cp0, sl0, cl0) {
 
     var p = { X: 0, Y: 0, Z: 0 };
     project(vertex(centre.lng, centre.lat), sp0, cp0, sl0, cl0, p);
-    if (p.Z < 0.18) continue;   // hide labels near/below the limb
-
-    // Hide label if the country's typical screen span would be too small
+    if (p.Z < 0.18) continue;
     if (country.rings[0].length < 8) continue;
 
     var sx = cx + radius * p.X;
@@ -694,7 +670,63 @@ function computeCentre(country) {
   return n ? { lat: latSum / n, lng: lngSum / n } : null;
 }
 
-/* ── rAF-scheduled render (drag can never queue more than 1 frame) ── */
+/* ═══════════════════════════════════════════════════════════════
+   Hit testing — manual screen-space point-in-polygon.
+   Independent of canvas transform / clip / DPR state.
+   ═══════════════════════════════════════════════════════════════ */
+function pointInRing(px, py, ring) {
+  var inside = false;
+  var n = ring.length;
+  for (var i = 0, j = n - 1; i < n; j = i++) {
+    var xi = ring[i].x, yi = ring[i].y;
+    var xj = ring[j].x, yj = ring[j].y;
+    var intersect = ((yi > py) !== (yj > py)) &&
+      (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function countryAtPoint(x, y) {
+  for (var i = hitPaths.length - 1; i >= 0; i--) {
+    var rings = hitPaths[i].rings;
+    if (!rings) continue;
+    for (var r = 0; r < rings.length; r++) {
+      if (pointInRing(x, y, rings[r])) return hitPaths[i].country;
+    }
+  }
+  return null;
+}
+
+function nearestCountry(x, y, maxDist) {
+  var best = null, bestD2 = maxDist * maxDist;
+  for (var i = 0; i < hitPaths.length; i++) {
+    var rings = hitPaths[i].rings;
+    if (!rings) continue;
+    for (var r = 0; r < rings.length; r++) {
+      var ring = rings[r];
+      var step = Math.max(1, Math.floor(ring.length / 32));
+      for (var k = 0; k < ring.length; k += step) {
+        var dx = ring[k].x - x, dy = ring[k].y - y;
+        var d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) { bestD2 = d2; best = hitPaths[i].country; }
+      }
+    }
+  }
+  return best;
+}
+
+function pointerToCanvas(e) {
+  var rect = canvas.getBoundingClientRect();
+  var sx = rect.width  > 0 ? W / rect.width  : 1;
+  var sy = rect.height > 0 ? H / rect.height : 1;
+  return {
+    x: (e.clientX - rect.left) * sx,
+    y: (e.clientY - rect.top)  * sy
+  };
+}
+
+/* ── rAF-scheduled render ── */
 var pendingRender = false;
 function scheduleRender() {
   if (pendingRender) return;
@@ -705,7 +737,7 @@ function scheduleRender() {
   });
 }
 
-/* ── Smooth continuous frame loop (for velocity + auto-rotate) ── */
+/* ── Continuous frame loop for momentum + auto-rotate ── */
 function frameLoop(now) {
   if (!dragging) {
     rotLat += rotLatVel;
@@ -731,9 +763,7 @@ function frameLoop(now) {
 }
 requestAnimationFrame(frameLoop);
 
-/* ═══════════════════════════════════════════════════════════════
-   Canvas sizing
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Canvas sizing ── */
 function resize() {
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth;
@@ -753,7 +783,7 @@ window.addEventListener('orientationchange', resize);
 resize();
 
 /* ═══════════════════════════════════════════════════════════════
-   Interaction — drag, wheel, hover, click
+   Interaction
    ═══════════════════════════════════════════════════════════════ */
 function markInteraction() { lastInteractionAt = performance.now(); }
 
@@ -771,7 +801,7 @@ canvas.addEventListener('pointerdown', function (e) {
 });
 
 canvas.addEventListener('pointermove', function (e) {
-  if (e.pointerId !== activePointerId && dragging) return;
+  if (dragging && e.pointerId !== activePointerId) return;
 
   if (dragging) {
     var dx = e.clientX - lastX;
@@ -785,7 +815,6 @@ canvas.addEventListener('pointermove', function (e) {
     if (rotLat < -90) rotLat = -90;
     if (rotLng > 180) rotLng -= 360;
     if (rotLng < -180) rotLng += 360;
-    // Momentum
     rotLngVel = -dx * 0.045;
     rotLatVel = dy * 0.045;
     markInteraction();
@@ -793,33 +822,22 @@ canvas.addEventListener('pointermove', function (e) {
     return;
   }
 
-  /* Hover detection */
-  var rect = canvas.getBoundingClientRect();
-  var x = e.clientX - rect.left;
-  var y = e.clientY - rect.top;
-  var found = null;
-  for (var i = hitPaths.length - 1; i >= 0; i--) {
-    if (ctx.isPointInPath(hitPaths[i].path, x, y)) {
-      found = hitPaths[i].country;
-      break;
-    }
-  }
+  /* Hover — recompute from the current frame's screen rings */
+  var p = pointerToCanvas(e);
+  var found = countryAtPoint(p.x, p.y) || nearestCountry(p.x, p.y, 8);
+
+  var tip = document.getElementById('tooltip');
   if (found !== hovered) {
     hovered = found;
-    var tip = document.getElementById('tooltip');
-    if (found) {
-      tip.textContent = found.name;
-      tip.style.left = e.clientX + 'px';
-      tip.style.top = e.clientY + 'px';
-      tip.classList.add('show');
-    } else {
-      tip.classList.remove('show');
-    }
     scheduleRender();
-  } else if (found) {
-    var tip2 = document.getElementById('tooltip');
-    tip2.style.left = e.clientX + 'px';
-    tip2.style.top = e.clientY + 'px';
+  }
+  if (found) {
+    tip.textContent = found.name;
+    tip.style.left = e.clientX + 'px';
+    tip.style.top  = e.clientY + 'px';
+    tip.classList.add('show');
+  } else {
+    tip.classList.remove('show');
   }
 });
 
@@ -830,24 +848,30 @@ canvas.addEventListener('pointerup', function (e) {
   try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
   if (didDrag) return;
 
-  var rect = canvas.getBoundingClientRect();
-  var x = e.clientX - rect.left;
-  var y = e.clientY - rect.top;
-  for (var i = hitPaths.length - 1; i >= 0; i--) {
-    if (ctx.isPointInPath(hitPaths[i].path, x, y)) {
-      selectCountry(hitPaths[i].country);
-      return;
-    }
+  var p = pointerToCanvas(e);
+  var hit = countryAtPoint(p.x, p.y) || nearestCountry(p.x, p.y, 8);
+
+  if (hit) {
+    selectCountry(hit);
+  } else {
+    selected = null;
+    hideInfo();
+    scheduleRender();
   }
-  // Empty space — deselect
-  selected = null;
-  hideInfo();
-  scheduleRender();
 });
 
 canvas.addEventListener('pointercancel', function () {
   dragging = false;
   activePointerId = null;
+  document.getElementById('tooltip').classList.remove('show');
+});
+
+canvas.addEventListener('pointerleave', function () {
+  if (hovered) {
+    hovered = null;
+    document.getElementById('tooltip').classList.remove('show');
+    scheduleRender();
+  }
 });
 
 canvas.addEventListener('wheel', function (e) {
@@ -908,7 +932,6 @@ function selectCountry(country) {
   hovered = country;
   render();
 
-  // Fly to centre
   if (!country.centre) country.centre = computeCentre(country);
   if (country.centre) flyTo(country.centre.lat, country.centre.lng, 700);
 
@@ -922,7 +945,6 @@ function flyTo(lat, lng, duration) {
   var dLng = lng - startLng;
   while (dLng > 180) dLng -= 360;
   while (dLng < -180) dLng += 360;
-  // Don't fly straight over the pole for tiny changes — subtle nicety
   var t0 = performance.now();
   autoRotate = false;
   document.getElementById('btnRotate').classList.remove('active');
@@ -976,7 +998,6 @@ function showInfo(country) {
   contEl.style.border = '1px solid ' + contColor + '80';
   contEl.style.display = country.continent ? 'inline-flex' : 'none';
 
-  /* Flag (from flagcdn, ISO 3166-1 alpha-2) */
   if (country.iso2 && country.iso2.length === 2) {
     flagWrap.innerHTML = '<img src="https://flagcdn.com/w160/' +
       country.iso2.toLowerCase() + '.png" alt="' +
@@ -985,9 +1006,8 @@ function showInfo(country) {
     flagWrap.innerHTML = '<span class="placeholder">FLAG UNAVAILABLE</span>';
   }
 
-  /* Instant stats from the GeoJSON properties */
   setStat('sPop',  country.pop  ? fmtNum(country.pop)                 : '—');
-  setStat('sArea', null);  // filled by restcountries below
+  setStat('sArea', null);
   setStat('sCapital', null);
   setStat('sGDP',   country.gdp  ? '$' + fmtNum(country.gdp * 1e6)    : '—');
   setStat('sRegion', country.subregion || country.continent || '—');
@@ -1003,7 +1023,6 @@ function showInfo(country) {
     if (country.centre) openDetailedMap(country.name, country.centre.lat, country.centre.lng);
   };
 
-  /* Async: fetch capital/languages/currencies/timezones from restcountries */
   if (country.iso2 && country.iso2.length === 2) {
     fetchRestCountries(country).then(function (data) {
       if (!data || selected !== country) return;
@@ -1262,7 +1281,7 @@ function fetchStateDetails(lat, lng) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Fade the bottom hint after 5 s
+   Fade the bottom hint
    ═══════════════════════════════════════════════════════════════ */
 setTimeout(function () {
   var hint = document.getElementById('hint');
