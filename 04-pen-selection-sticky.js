@@ -1538,7 +1538,7 @@ function handlePointerEnd(e) {
       stroke.points.push({ x: stroke.points[0].x, y: stroke.points[0].y });
     }
 
-    if (['pen', 'marker', 'highlighter', 'glitter', 'chinese'].includes(stroke.tool) && stroke.points.length >= 2) {
+    if (['pen', 'marker', 'highlighter', 'glitter', 'chinese'].includes(stroke.tool) && stroke.points.length >= 1) {
       const newShape = {
         tool: stroke.tool,
         points: [...stroke.points],
