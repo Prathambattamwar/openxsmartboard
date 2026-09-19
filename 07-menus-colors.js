@@ -260,9 +260,8 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
 
     // Point the iframe at 3D World.html. Use encodeURI so touch browsers
     // that are strict about spaces in URLs still resolve the file.
-    if (frame.getAttribute('src') !== './3D World.html' &&
-        frame.getAttribute('src') !== './3D%20World.html') {
-      frame.setAttribute('src', './3D World.html');
+     if (frame.getAttribute('src') !== './3d-world.html') {
+      frame.setAttribute('src', './3d-world.html');
     }
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
