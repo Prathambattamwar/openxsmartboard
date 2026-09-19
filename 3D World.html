@@ -19,6 +19,7 @@
   #globe{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
   #globe:active{cursor:grabbing}
 
+  /* ─────────── top bar ─────────── */
   #topbar{position:fixed;top:0;left:0;right:0;z-index:20;padding:12px 16px;
     display:flex;align-items:center;gap:12px;pointer-events:none;
     background:linear-gradient(to bottom,rgba(2,6,13,.85),transparent 70%)}
@@ -30,7 +31,8 @@
   #search{flex:1;max-width:340px;position:relative}
   #search input{width:100%;height:38px;padding:0 14px 0 38px;border-radius:10px;
     background:rgba(15,23,42,.85);border:1px solid rgba(94,197,255,.28);
-    color:#f1f5f9;font-size:13px;font-weight:600;outline:none;backdrop-filter:blur(12px)}
+    color:#f1f5f9;font-size:13px;font-weight:600;outline:none;
+    backdrop-filter:blur(12px)}
   #search input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.18)}
   #search::before{content:"🔍";position:absolute;left:12px;top:50%;
     transform:translateY(-50%);font-size:14px;opacity:.75}
@@ -45,21 +47,15 @@
   .search-hit small{color:#94a3b8;font-size:11px}
 
   #zoom{display:flex;gap:6px;margin-left:auto}
-  .round-btn{position:relative;width:38px;height:38px;border-radius:10px;
+  .round-btn{width:38px;height:38px;border-radius:10px;
     background:rgba(15,23,42,.85);border:1px solid rgba(94,197,255,.28);
-    color:#e0f2fe;font-size:17px;font-weight:800;cursor:pointer;
-    backdrop-filter:blur(12px);transition:all .15s;display:flex;
-    align-items:center;justify-content:center}
+    color:#e0f2fe;font-size:18px;font-weight:800;cursor:pointer;
+    backdrop-filter:blur(12px);transition:all .15s}
   .round-btn:hover{background:rgba(56,189,248,.2);border-color:#38bdf8}
   .round-btn.active{background:linear-gradient(135deg,#38bdf8,#0284c7);
     border-color:#38bdf8;color:#fff}
-  .round-btn.loading{cursor:wait;opacity:.85}
-  .round-btn.loading .icon{display:none}
-  .round-btn.loading::after{content:'';position:absolute;inset:7px;
-    border:2px solid rgba(148,163,184,.3);border-top-color:#38bdf8;
-    border-radius:50%;animation:sat-spin .8s linear infinite}
-  @keyframes sat-spin{to{transform:rotate(360deg)}}
 
+  /* ─────────── continent quick-jump ─────────── */
   #continents{position:fixed;left:16px;top:64px;z-index:15;
     display:flex;flex-direction:column;gap:5px;pointer-events:auto}
   .continent-btn{padding:6px 11px;border-radius:8px;font-size:11px;font-weight:800;
@@ -71,16 +67,16 @@
     border-color:rgba(56,189,248,.5);transform:translateX(3px)}
   .continent-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
 
+  /* ─────────── legend ─────────── */
   #legend{position:fixed;right:16px;bottom:16px;z-index:15;
     background:rgba(15,23,42,.82);border:1px solid rgba(94,197,255,.22);
     border-radius:10px;padding:9px 12px;backdrop-filter:blur(12px);
     display:grid;grid-template-columns:repeat(2,auto);gap:5px 14px;
-    font-size:10.5px;font-weight:700;letter-spacing:.2px;color:#cbd5e1;
-    transition:opacity .3s ease}
-  #legend.satellite-hidden{opacity:.25}
+    font-size:10.5px;font-weight:700;letter-spacing:.2px;color:#cbd5e1}
   .legend-row{display:flex;align-items:center;gap:6px;cursor:pointer}
   .legend-dot{width:9px;height:9px;border-radius:2px;flex:0 0 9px}
 
+  /* ─────────── info panel ─────────── */
   #info{position:fixed;top:0;right:0;width:340px;max-width:92vw;height:100%;
     z-index:25;background:linear-gradient(180deg,rgba(11,18,32,.97),rgba(6,11,22,.99));
     border-left:1px solid rgba(94,197,255,.28);backdrop-filter:blur(20px);
@@ -118,15 +114,18 @@
     text-transform:uppercase;font-weight:700;flex:0 0 auto}
   .stat strong{font-size:13.5px;color:#e2e8f0;text-align:right;
     font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+  .stat.loading strong{color:#64748b;font-style:italic;font-weight:500}
   .stat.empty{display:none}
 
   #exploreMap{width:100%;margin-top:auto;padding:13px;border-radius:11px;
     background:linear-gradient(135deg,#0ea5e9,#0369a1);color:#fff;
     border:0;font-weight:800;font-size:13px;letter-spacing:.5px;
-    cursor:pointer;box-shadow:0 8px 20px rgba(14,165,233,.35);transition:all .2s}
+    cursor:pointer;box-shadow:0 8px 20px rgba(14,165,233,.35);
+    transition:all .2s}
   #exploreMap:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(14,165,233,.5)}
   #exploreMap:active{transform:translateY(0)}
 
+  /* ─────────── hover tooltip ─────────── */
   #tooltip{position:fixed;z-index:30;pointer-events:none;
     padding:7px 14px;border-radius:999px;background:rgba(15,23,42,.94);
     border:1px solid rgba(56,189,248,.6);color:#e0f2fe;font-size:13px;
@@ -134,6 +133,7 @@
     display:none;white-space:nowrap;transform:translate(-50%,-160%)}
   #tooltip.show{display:block}
 
+  /* ─────────── bottom hint ─────────── */
   #hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:15;
     padding:7px 16px;border-radius:999px;background:rgba(15,23,42,.8);
     border:1px solid rgba(94,197,255,.2);color:#cbd5e1;font-size:11.5px;
@@ -141,6 +141,7 @@
     transition:opacity .5s ease,transform .5s ease}
   #hint.fade{opacity:0;transform:translateX(-50%) translateY(10px)}
 
+  /* ─────────── detailed map modal ─────────── */
   #modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;
     justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
   #modal.open{display:flex}
@@ -200,7 +201,6 @@
     <button class="round-btn" id="btnZoomIn" title="Zoom in">+</button>
     <button class="round-btn" id="btnRotate" title="Toggle auto-rotate">⟳</button>
     <button class="round-btn" id="btnLabels" title="Toggle country labels">🏷</button>
-    <button class="round-btn" id="btnSatellite" title="Toggle satellite view"><span class="icon">🛰️</span></button>
   </div>
 </div>
 
@@ -257,30 +257,32 @@
 'use strict';
 
 /* ═══════════════════════════════════════════════════════════════
-   EDUCATIONAL 3D GLOBE — pure canvas, no WebGL.
-   Now with optional NASA satellite imagery (lazy-loaded).
+   EDUCATIONAL 3D GLOBE — pure canvas, no WebGL, no textures.
+   Orthographic projection + manual screen-space hit testing.
    ═══════════════════════════════════════════════════════════════ */
 
 var DEG = Math.PI / 180;
 var GEOJSON_URL = 'https://raw.githubusercontent.com/vasturiano/react-globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson';
 var GEOJSON_KEY = 'openx-world-edu-v2';
 var RC_CACHE_KEY = 'openx-restcountries-v1';
-var SAT_URL = 'https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg';
 
 var CONTINENT_COLORS = {
-  'Asia':'#b8863e','Europe':'#3d7ab8','Africa':'#c4663f','North America':'#4ea674',
-  'South America':'#8ab958','Oceania':'#9d6fc4','Antarctica':'#a8bfd4',
-  'Seven seas (open ocean)':'#4a5568'
+  'Asia':               '#b8863e',
+  'Europe':             '#3d7ab8',
+  'Africa':             '#c4663f',
+  'North America':      '#4ea674',
+  'South America':      '#8ab958',
+  'Oceania':            '#9d6fc4',
+  'Antarctica':         '#a8bfd4',
+  'Seven seas (open ocean)': '#4a5568'
 };
 var DEFAULT_COLOR = '#4a5568';
 var BORDER_COLOR = 'rgba(180,210,255,0.32)';
 var GRATICULE_COLOR = 'rgba(140,180,230,0.16)';
-var GRATICULE_SAT_COLOR = 'rgba(190,225,255,0.20)';
 var EQUATOR_COLOR = 'rgba(255,210,120,0.55)';
 var PRIME_COLOR = 'rgba(255,180,140,0.45)';
 var TROPIC_COLOR = 'rgba(200,200,255,0.28)';
 
-/* Fixed sun direction (screen space) for Lambert shading */
 var SUN = (function () {
   var x = -0.5, y = 0.45, z = 0.74;
   var n = Math.sqrt(x*x + y*y + z*z);
@@ -294,29 +296,19 @@ var rotLat = 22, rotLng = 0;
 var rotLatVel = 0, rotLngVel = 0;
 
 var countries = [];
-var hitPaths = [];   // { country, path, rings: [[{x,y},...], ...] }
+var hitPaths = [];       // { country, path, rings: [[{x,y},...], ...] }
 var hovered = null;
 var selected = null;
 
 var autoRotate = true;
 var labelsOn = false;
-var satelliteMode = false;
 var lastInteractionAt = 0;
 var AUTO_RESUME_MS = 6000;
 
 var dragging = false, didDrag = false, lastX = 0, lastY = 0;
 var activePointerId = null;
 
-/* ── Satellite texture state ── */
-var satImgData = null;       // ImageData of the downscaled equirectangular source
-var satTexW = 0, satTexH = 0;
-var satCanvas = null;         // offscreen canvas used for the sphere render
-var satCtx = null;
-var satImgOut = null;         // reusable ImageData for the sphere
-var satImgOutSize = 0;
-var satLoading = false;
-
-/* ── Starfield background (SVG data URI, 0 bytes over wire) ── */
+/* ── Instant starfield background (SVG data URI, 0 bytes over wire) ── */
 (function paintStarfield() {
   var dots = [];
   for (var i = 0; i < 260; i++) {
@@ -336,11 +328,17 @@ var satLoading = false;
 })();
 
 /* ═══════════════════════════════════════════════════════════════
-   Geometry — precompute per-vertex trig once
+   Geometry: precompute per-vertex trig so the render loop is
+   pure arithmetic (no trig calls) — this is what keeps it fast.
    ═══════════════════════════════════════════════════════════════ */
 function vertex(lng, lat) {
   var p = lat * DEG, l = lng * DEG;
-  return { vp: Math.sin(p), vcp: Math.cos(p), vl: Math.sin(l), vcl: Math.cos(l) };
+  return {
+    vp:  Math.sin(p),
+    vcp: Math.cos(p),
+    vl:  Math.sin(l),
+    vcl: Math.cos(l)
+  };
 }
 
 function parseCountry(feature) {
@@ -360,7 +358,8 @@ function parseCountry(feature) {
   var geom = feature.geometry;
   if (!geom) return null;
   var polys = geom.type === 'MultiPolygon' ? geom.coordinates
-           : geom.type === 'Polygon' ? [geom.coordinates] : null;
+           : geom.type === 'Polygon' ? [geom.coordinates]
+           : null;
   if (!polys) return null;
 
   var rings = [];
@@ -368,7 +367,9 @@ function parseCountry(feature) {
     var outer = polys[i][0];
     if (!outer || outer.length < 3) continue;
     var verts = new Array(outer.length);
-    for (var j = 0; j < outer.length; j++) verts[j] = vertex(outer[j][0], outer[j][1]);
+    for (var j = 0; j < outer.length; j++) {
+      verts[j] = vertex(outer[j][0], outer[j][1]);
+    }
     rings.push(verts);
   }
   if (!rings.length) return null;
@@ -378,7 +379,8 @@ function parseCountry(feature) {
     continent: continent, subregion: subregion,
     pop: pop, gdp: gdp, economy: economy, income: income,
     color: CONTINENT_COLORS[continent] || DEFAULT_COLOR,
-    rings: rings, centre: null
+    rings: rings,
+    centre: null
   };
 }
 
@@ -406,22 +408,30 @@ function clipHorizon(pts) {
 }
 
 function shadeHex(hex, lum) {
-  var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
   r = Math.max(0, Math.min(255, Math.round(r * lum)));
   g = Math.max(0, Math.min(255, Math.round(g * lum)));
   b = Math.max(0, Math.min(255, Math.round(b * lum)));
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 function lightenHex(hex, boost) {
-  var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
-  r = Math.min(255, r + boost); g = Math.min(255, g + boost); b = Math.min(255, b + boost);
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
+  r = Math.min(255, r + boost);
+  g = Math.min(255, g + boost);
+  b = Math.min(255, b + boost);
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 
 /* ═══════════════════════════════════════════════════════════════
    Graticule
    ═══════════════════════════════════════════════════════════════ */
-var GRAT_MERIDIANS = [], GRAT_PARALLELS = [], GRAT_SPECIAL = [];
+var GRAT_MERIDIANS = [];
+var GRAT_PARALLELS = [];
+var GRAT_SPECIAL = [];
 
 (function buildGraticule() {
   for (var lng = -180; lng < 180; lng += 30) {
@@ -434,23 +444,25 @@ var GRAT_MERIDIANS = [], GRAT_PARALLELS = [], GRAT_SPECIAL = [];
     for (var lng = -180; lng <= 180; lng += 2) pts2.push(vertex(lng, lat));
     GRAT_PARALLELS.push(pts2);
   }
-  GRAT_SPECIAL.push({ type:'lat', value: 0,     color:EQUATOR_COLOR, w:1.6 });
-  GRAT_SPECIAL.push({ type:'lat', value: 23.44, color:TROPIC_COLOR,  w:1.1 });
-  GRAT_SPECIAL.push({ type:'lat', value:-23.44, color:TROPIC_COLOR,  w:1.1 });
-  GRAT_SPECIAL.push({ type:'lat', value: 66.56, color:TROPIC_COLOR,  w:1.1 });
-  GRAT_SPECIAL.push({ type:'lat', value:-66.56, color:TROPIC_COLOR,  w:1.1 });
-  GRAT_SPECIAL.push({ type:'lng', value: 0,     color:PRIME_COLOR,   w:1.4 });
+  GRAT_SPECIAL.push({ type: 'lat', value:  0,     color: EQUATOR_COLOR, w: 1.6 });
+  GRAT_SPECIAL.push({ type: 'lat', value:  23.44, color: TROPIC_COLOR,  w: 1.1 });
+  GRAT_SPECIAL.push({ type: 'lat', value: -23.44, color: TROPIC_COLOR,  w: 1.1 });
+  GRAT_SPECIAL.push({ type: 'lat', value:  66.56, color: TROPIC_COLOR,  w: 1.1 });
+  GRAT_SPECIAL.push({ type: 'lat', value: -66.56, color: TROPIC_COLOR,  w: 1.1 });
+  GRAT_SPECIAL.push({ type: 'lng', value: 0,      color: PRIME_COLOR,   w: 1.4 });
 })();
 
-function drawGraticulePath(pts, color, width) {
+function drawGraticulePath(pts, color, width, closed) {
   var sp0 = Math.sin(rotLat * DEG), cp0 = Math.cos(rotLat * DEG);
   var sl0 = Math.sin(rotLng * DEG), cl0 = Math.cos(rotLng * DEG);
+
   var projected = new Array(pts.length);
   for (var i = 0; i < pts.length; i++) {
-    var p = { X:0, Y:0, Z:0 };
+    var p = { X: 0, Y: 0, Z: 0 };
     project(pts[i], sp0, cp0, sl0, cl0, p);
     projected[i] = p;
   }
+
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.beginPath();
@@ -461,166 +473,13 @@ function drawGraticulePath(pts, color, width) {
       var sx = cx + radius * q.X;
       var sy = cy - radius * q.Y;
       if (!inSeg) { ctx.moveTo(sx, sy); inSeg = true; }
-      else ctx.lineTo(sx, sy);
-    } else inSeg = false;
-  }
-  ctx.stroke();
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   Satellite texture — lazy-loaded, downscaled once
-   ═══════════════════════════════════════════════════════════════ */
-function loadSatelliteTexture() {
-  if (satImgData) return Promise.resolve(true);
-  if (satLoading) return Promise.resolve(false);
-  satLoading = true;
-
-  return new Promise(function (resolve) {
-    var img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.decoding = 'async';
-    img.onload = function () {
-      try {
-        /* Downscale to 1024 wide (plenty for a small globe) */
-        var maxW = 1024;
-        var dw = Math.min(maxW, img.naturalWidth || img.width);
-        var dh = Math.round(dw * ((img.naturalHeight || img.height) / (img.naturalWidth || img.width)));
-        var c = document.createElement('canvas');
-        c.width = dw; c.height = dh;
-        var cc = c.getContext('2d', { willReadFrequently: true });
-        cc.drawImage(img, 0, 0, dw, dh);
-        satImgData = cc.getImageData(0, 0, dw, dh);
-        satTexW = dw; satTexH = dh;
-        satLoading = false;
-        resolve(true);
-      } catch (e) {
-        console.error('Satellite texture could not be read (CORS?):', e);
-        satImgData = null;
-        satLoading = false;
-        resolve(false);
-      }
-    };
-    img.onerror = function () {
-      console.error('Satellite texture failed to load:', SAT_URL);
-      satLoading = false;
-      resolve(false);
-    };
-    img.src = SAT_URL;
-  });
-}
-
-/* Render the satellite sphere to an offscreen canvas, per-pixel.
-   Uses inverse orthographic projection to map screen pixel → lat/lng
-   → source texel. Lambert-shaded with the fixed SUN. */
-function renderSatelliteSphere() {
-  if (!satImgData) return null;
-
-  /* Adaptive resolution: lower while interacting */
-  var lowRes = 0.5;
-  var active = dragging || Math.abs(rotLatVel) > 0.05 || Math.abs(rotLngVel) > 0.05 ||
-               (autoRotate && (performance.now() - lastInteractionAt > AUTO_RESUME_MS));
-  if (active) lowRes = 0.35;
-
-  var size = Math.max(48, Math.round(radius * 2 * lowRes));
-
-  if (!satCanvas) {
-    satCanvas = document.createElement('canvas');
-    satCtx = satCanvas.getContext('2d');
-  }
-  if (satCanvas.width !== size) {
-    satCanvas.width = size;
-    satCanvas.height = size;
-    satImgOut = null;   // force realloc
-  }
-  if (!satImgOut || satImgOutSize !== size) {
-    satImgOut = satCtx.createImageData(size, size);
-    satImgOutSize = size;
-  } else {
-    satImgOut.data.fill(0);
-  }
-
-  var out = satImgOut.data;
-  var src = satImgData.data;
-  var sw = satTexW, sh = satTexH;
-  var half = size / 2;
-
-  var latRad = rotLat * DEG;
-  var lngRad = rotLng * DEG;
-  var sp0 = Math.sin(latRad), cp0 = Math.cos(latRad);
-
-  var SUNx = SUN.x, SUNy = SUN.y, SUNz = SUN.z;
-  var TWO_PI_INV = 1 / (2 * Math.PI);
-  var PI_INV = 1 / Math.PI;
-
-  for (var py = 0; py < size; py++) {
-    var Ylocal = (half - py - 0.5) / half;
-    var rowBase = py * size * 4;
-    var Y2 = Ylocal * Ylocal;
-
-    for (var px = 0; px < size; px++) {
-      var Xlocal = (px - half + 0.5) / half;
-      var r2 = Xlocal * Xlocal + Y2;
-      if (r2 > 1) continue;
-
-      var Zlocal = Math.sqrt(1 - r2);
-
-      /* Invert the rotation: local (X,Y,Z) → world (lat,lng) */
-      var vp = Ylocal * cp0 + Zlocal * sp0;
-      var vcpSin = Xlocal;
-      var vcpCos = -Ylocal * sp0 + Zlocal * cp0;
-      var vcp = Math.sqrt(vcpSin * vcpSin + vcpCos * vcpCos);
-      if (vcp < 1e-9) vcp = 1e-9;
-
-      var lat = Math.asin(vp > 1 ? 1 : vp < -1 ? -1 : vp);
-      var lng = lngRad + Math.atan2(vcpSin, vcpCos);
-      if (lng > Math.PI) lng -= 2 * Math.PI;
-      else if (lng < -Math.PI) lng += 2 * Math.PI;
-
-      var sx = ((lng + Math.PI) * TWO_PI_INV * sw) | 0;
-      var sy = ((Math.PI / 2 - lat) * PI_INV * sh) | 0;
-      if (sx < 0) sx = 0; else if (sx >= sw) sx = sw - 1;
-      if (sy < 0) sy = 0; else if (sy >= sh) sy = sh - 1;
-
-      var srcIdx = (sy * sw + sx) * 4;
-      var outIdx = rowBase + px * 4;
-
-      /* Lambert shading with the fixed sun */
-      var ndotl = Xlocal * SUNx + Ylocal * SUNy + Zlocal * SUNz;
-      if (ndotl < 0) ndotl = 0;
-      var lum = 0.55 + ndotl * 0.45;
-
-      var r = src[srcIdx]     * lum; if (r > 255) r = 255;
-      var g = src[srcIdx + 1] * lum; if (g > 255) g = 255;
-      var b = src[srcIdx + 2] * lum; if (b > 255) b = 255;
-
-      out[outIdx]     = r;
-      out[outIdx + 1] = g;
-      out[outIdx + 2] = b;
-
-      /* Soft anti-aliased rim */
-      if (r2 > 0.982) {
-        var t = (1 - r2) / 0.018;
-        out[outIdx + 3] = (t * 255) | 0;
-      } else {
-        out[outIdx + 3] = 255;
-      }
+      else { ctx.lineTo(sx, sy); }
+    } else {
+      inSeg = false;
     }
   }
-
-  satCtx.putImageData(satImgOut, 0, 0);
-  return { canvas: satCanvas, size: size };
-}
-
-function drawSatelliteBase() {
-  var sat = renderSatelliteSphere();
-  if (!sat) return false;
-  ctx.save();
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(sat.canvas, 0, 0, sat.size, sat.size,
-                cx - radius, cy - radius, radius * 2, radius * 2);
-  ctx.restore();
-  return true;
+  if (closed && inSeg) ctx.closePath();
+  ctx.stroke();
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -632,37 +491,29 @@ function render() {
   var sp0 = Math.sin(rotLat * DEG), cp0 = Math.cos(rotLat * DEG);
   var sl0 = Math.sin(rotLng * DEG), cl0 = Math.cos(rotLng * DEG);
 
-  var satOK = false;
-  if (satelliteMode && satImgData) satOK = drawSatelliteBase();
+  var ocean = ctx.createRadialGradient(
+    cx - radius * 0.4, cy - radius * 0.4, radius * 0.06,
+    cx, cy, radius
+  );
+  ocean.addColorStop(0,   '#1a4873');
+  ocean.addColorStop(0.35,'#123a63');
+  ocean.addColorStop(0.75,'#0a2542');
+  ocean.addColorStop(1,   '#04101f');
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = ocean;
+  ctx.fill();
 
-  if (!satOK) {
-    /* Political mode ocean */
-    var ocean = ctx.createRadialGradient(
-      cx - radius * 0.4, cy - radius * 0.4, radius * 0.06,
-      cx, cy, radius
-    );
-    ocean.addColorStop(0,   '#1a4873');
-    ocean.addColorStop(0.35,'#123a63');
-    ocean.addColorStop(0.75,'#0a2542');
-    ocean.addColorStop(1,   '#04101f');
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fillStyle = ocean;
-    ctx.fill();
-  }
-
-  /* Clip to sphere for graticule + countries */
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
 
-  /* Graticule */
-  var gratColor = satOK ? GRATICULE_SAT_COLOR : GRATICULE_COLOR;
-  for (var i = 0; i < GRAT_MERIDIANS.length; i++) drawGraticulePath(GRAT_MERIDIANS[i], gratColor, 0.6);
-  for (var i = 0; i < GRAT_PARALLELS.length; i++) drawGraticulePath(GRAT_PARALLELS[i], gratColor, 0.6);
+  for (var i = 0; i < GRAT_MERIDIANS.length; i++)
+    drawGraticulePath(GRAT_MERIDIANS[i], GRATICULE_COLOR, 0.6, false);
+  for (var i = 0; i < GRAT_PARALLELS.length; i++)
+    drawGraticulePath(GRAT_PARALLELS[i], GRATICULE_COLOR, 0.6, false);
 
-  /* Countries */
   hitPaths = [];
 
   for (var c = 0; c < countries.length; c++) {
@@ -679,12 +530,18 @@ function render() {
       var proj = new Array(ring.length);
       var ringVisible = false;
       for (var k = 0; k < ring.length; k++) {
-        var p = { X:0, Y:0, Z:0 };
+        var p = { X: 0, Y: 0, Z: 0 };
         project(ring[k], sp0, cp0, sl0, cl0, p);
         proj[k] = p;
-        if (p.Z > 0) { ringVisible = true; sumX += p.X; sumY += p.Y; sumZ += p.Z; nSamples++; }
+        if (p.Z > 0) {
+          ringVisible = true;
+          sumX += p.X; sumY += p.Y; sumZ += p.Z; nSamples++;
+        }
       }
-      if (ringVisible) { anyVisible = true; projectedRings.push(proj); }
+      if (ringVisible) {
+        anyVisible = true;
+        projectedRings.push(proj);
+      }
     }
 
     if (!anyVisible || nSamples === 0) continue;
@@ -696,54 +553,41 @@ function render() {
     if (ndotl < 0) ndotl = 0;
     var lum = 0.42 + ndotl * 0.78;
 
-    /* Build screen-space path + rings for hit testing */
+    /* Build the visible path AND screen-space rings for hit testing */
     var path = new Path2D();
     var screenRings = [];
     for (var pr = 0; pr < projectedRings.length; pr++) {
       var clipped = clipHorizon(projectedRings[pr]);
       if (clipped.length < 3) continue;
-      var sring = new Array(clipped.length);
+      var ring2 = new Array(clipped.length);
       for (var kk = 0; kk < clipped.length; kk++) {
         var q = clipped[kk];
         var sx = cx + radius * q.X;
         var sy = cy - radius * q.Y;
-        sring[kk] = { x: sx, y: sy };
+        ring2[kk] = { x: sx, y: sy };
         if (kk === 0) path.moveTo(sx, sy);
         else path.lineTo(sx, sy);
       }
       path.closePath();
-      screenRings.push(sring);
+      screenRings.push(ring2);
     }
 
-    /* Fill: political vs satellite overlay */
-    if (satOK) {
-      /* Satellite: translucent overlay only, mostly on hover/selected */
-      if (isHovered)      { ctx.fillStyle = 'rgba(255,240,180,0.30)'; ctx.fill(path); }
-      else if (isSelected){ ctx.fillStyle = 'rgba(120,200,255,0.30)'; ctx.fill(path); }
-    } else {
-      var fillColor = shadeHex(country.color, lum);
-      if (isHovered || isSelected) fillColor = lightenHex(fillColor, 55);
-      ctx.fillStyle = fillColor;
-      ctx.fill(path);
-    }
+    var baseColor = country.color;
+    var fillColor = shadeHex(baseColor, lum);
+    if (isHovered || isSelected) fillColor = lightenHex(fillColor, 55);
 
-    /* Borders */
-    if (satOK) {
-      ctx.strokeStyle = (isHovered || isSelected)
-        ? 'rgba(255,255,255,0.95)'
-        : 'rgba(230,240,255,0.42)';
-      ctx.lineWidth = (isHovered || isSelected) ? 1.5 : 0.65;
-    } else {
-      ctx.strokeStyle = (isHovered || isSelected)
-        ? 'rgba(255,255,255,0.85)' : BORDER_COLOR;
-      ctx.lineWidth = (isHovered || isSelected) ? 1.4 : 0.7;
-    }
+    ctx.fillStyle = fillColor;
+    ctx.fill(path);
+
+    ctx.strokeStyle = (isHovered || isSelected)
+      ? 'rgba(255,255,255,0.85)'
+      : BORDER_COLOR;
+    ctx.lineWidth = (isHovered || isSelected) ? 1.4 : 0.7;
     ctx.stroke(path);
 
     hitPaths.push({ country: country, path: path, rings: screenRings });
   }
 
-  /* Special graticule on top */
   for (var s = 0; s < GRAT_SPECIAL.length; s++) {
     var spec = GRAT_SPECIAL[s];
     var pts = [];
@@ -752,10 +596,9 @@ function render() {
     } else {
       for (var lat = -90; lat <= 90; lat += 2) pts.push(vertex(spec.value, lat));
     }
-    drawGraticulePath(pts, spec.color, spec.w);
+    drawGraticulePath(pts, spec.color, spec.w, false);
   }
 
-  /* Atmospheric rim */
   var rim = ctx.createRadialGradient(cx, cy, radius * 0.82, cx, cy, radius);
   rim.addColorStop(0, 'rgba(96,165,250,0)');
   rim.addColorStop(0.85, 'rgba(96,165,250,0.10)');
@@ -767,12 +610,11 @@ function render() {
 
   ctx.restore();
 
-  /* Outer glow */
   ctx.beginPath();
   ctx.arc(cx, cy, radius + 2, 0, Math.PI * 2);
-  ctx.strokeStyle = satOK ? 'rgba(120,200,255,0.6)' : 'rgba(96,180,255,0.5)';
+  ctx.strokeStyle = 'rgba(96,180,255,0.5)';
   ctx.lineWidth = 2;
-  ctx.shadowColor = satOK ? 'rgba(120,200,255,0.8)' : 'rgba(96,180,255,0.7)';
+  ctx.shadowColor = 'rgba(96,180,255,0.7)';
   ctx.shadowBlur = 12;
   ctx.stroke();
   ctx.shadowBlur = 0;
@@ -794,7 +636,7 @@ function drawLabels(sp0, cp0, sl0, cl0) {
     var centre = country.centre;
     if (!centre) continue;
 
-    var p = { X:0, Y:0, Z:0 };
+    var p = { X: 0, Y: 0, Z: 0 };
     project(vertex(centre.lng, centre.lat), sp0, cp0, sl0, cl0, p);
     if (p.Z < 0.18) continue;
     if (country.rings[0].length < 8) continue;
@@ -829,7 +671,8 @@ function computeCentre(country) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Hit testing — manual screen-space point-in-polygon
+   Hit testing — manual screen-space point-in-polygon.
+   Independent of canvas transform / clip / DPR state.
    ═══════════════════════════════════════════════════════════════ */
 function pointInRing(px, py, ring) {
   var inside = false;
@@ -837,10 +680,9 @@ function pointInRing(px, py, ring) {
   for (var i = 0, j = n - 1; i < n; j = i++) {
     var xi = ring[i].x, yi = ring[i].y;
     var xj = ring[j].x, yj = ring[j].y;
-    if (((yi > py) !== (yj > py)) &&
-        (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi)) {
-      inside = !inside;
-    }
+    var intersect = ((yi > py) !== (yj > py)) &&
+      (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
+    if (intersect) inside = !inside;
   }
   return inside;
 }
@@ -878,18 +720,24 @@ function pointerToCanvas(e) {
   var rect = canvas.getBoundingClientRect();
   var sx = rect.width  > 0 ? W / rect.width  : 1;
   var sy = rect.height > 0 ? H / rect.height : 1;
-  return { x: (e.clientX - rect.left) * sx, y: (e.clientY - rect.top) * sy };
+  return {
+    x: (e.clientX - rect.left) * sx,
+    y: (e.clientY - rect.top)  * sy
+  };
 }
 
-/* ── rAF render scheduler ── */
+/* ── rAF-scheduled render ── */
 var pendingRender = false;
 function scheduleRender() {
   if (pendingRender) return;
   pendingRender = true;
-  requestAnimationFrame(function () { pendingRender = false; render(); });
+  requestAnimationFrame(function () {
+    pendingRender = false;
+    render();
+  });
 }
 
-/* ── Continuous loop for momentum + auto-rotate ── */
+/* ── Continuous frame loop for momentum + auto-rotate ── */
 function frameLoop(now) {
   if (!dragging) {
     rotLat += rotLatVel;
@@ -905,8 +753,10 @@ function frameLoop(now) {
     if (rotLng < -180) rotLng += 360;
 
     var idle = now - lastInteractionAt > AUTO_RESUME_MS;
-    if (autoRotate && idle) { rotLng += 0.08; if (rotLng > 180) rotLng -= 360; }
-
+    if (autoRotate && idle) {
+      rotLng += 0.08;
+      if (rotLng > 180) rotLng -= 360;
+    }
     if (rotLatVel || rotLngVel || (autoRotate && idle)) render();
   }
   requestAnimationFrame(frameLoop);
@@ -923,7 +773,8 @@ function resize() {
   canvas.style.width = W + 'px';
   canvas.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  cx = W / 2; cy = H / 2;
+  cx = W / 2;
+  cy = H / 2;
   radius = Math.min(W, H) * 0.42;
   render();
 }
@@ -938,9 +789,13 @@ function markInteraction() { lastInteractionAt = performance.now(); }
 
 canvas.addEventListener('pointerdown', function (e) {
   if (e.button !== undefined && e.button !== 0) return;
-  dragging = true; didDrag = false; activePointerId = e.pointerId;
-  lastX = e.clientX; lastY = e.clientY;
-  rotLatVel = 0; rotLngVel = 0;
+  dragging = true;
+  didDrag = false;
+  activePointerId = e.pointerId;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  rotLatVel = 0;
+  rotLngVel = 0;
   canvas.setPointerCapture(e.pointerId);
   markInteraction();
 });
@@ -949,9 +804,11 @@ canvas.addEventListener('pointermove', function (e) {
   if (dragging && e.pointerId !== activePointerId) return;
 
   if (dragging) {
-    var dx = e.clientX - lastX, dy = e.clientY - lastY;
+    var dx = e.clientX - lastX;
+    var dy = e.clientY - lastY;
     if (Math.abs(dx) + Math.abs(dy) > 2) didDrag = true;
-    lastX = e.clientX; lastY = e.clientY;
+    lastX = e.clientX;
+    lastY = e.clientY;
     rotLng -= dx * 0.45;
     rotLat += dy * 0.45;
     if (rotLat > 90) rotLat = 90;
@@ -965,11 +822,15 @@ canvas.addEventListener('pointermove', function (e) {
     return;
   }
 
+  /* Hover — recompute from the current frame's screen rings */
   var p = pointerToCanvas(e);
   var found = countryAtPoint(p.x, p.y) || nearestCountry(p.x, p.y, 8);
 
   var tip = document.getElementById('tooltip');
-  if (found !== hovered) { hovered = found; scheduleRender(); }
+  if (found !== hovered) {
+    hovered = found;
+    scheduleRender();
+  }
   if (found) {
     tip.textContent = found.name;
     tip.style.left = e.clientX + 'px';
@@ -982,18 +843,26 @@ canvas.addEventListener('pointermove', function (e) {
 
 canvas.addEventListener('pointerup', function (e) {
   if (!dragging || e.pointerId !== activePointerId) return;
-  dragging = false; activePointerId = null;
+  dragging = false;
+  activePointerId = null;
   try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
   if (didDrag) return;
 
   var p = pointerToCanvas(e);
   var hit = countryAtPoint(p.x, p.y) || nearestCountry(p.x, p.y, 8);
-  if (hit) selectCountry(hit);
-  else { selected = null; hideInfo(); scheduleRender(); }
+
+  if (hit) {
+    selectCountry(hit);
+  } else {
+    selected = null;
+    hideInfo();
+    scheduleRender();
+  }
 });
 
 canvas.addEventListener('pointercancel', function () {
-  dragging = false; activePointerId = null;
+  dragging = false;
+  activePointerId = null;
   document.getElementById('tooltip').classList.remove('show');
 });
 
@@ -1017,7 +886,7 @@ canvas.addEventListener('wheel', function (e) {
   scheduleRender();
 }, { passive: false });
 
-/* Touch pinch */
+/* ── Touch pinch ── */
 var pinchStart = null;
 canvas.addEventListener('touchstart', function (e) {
   if (e.touches.length === 2) {
@@ -1049,8 +918,10 @@ var info = document.getElementById('info');
 var rcCache = loadRestCountriesCache();
 
 function loadRestCountriesCache() {
-  try { var s = localStorage.getItem(RC_CACHE_KEY); return s ? JSON.parse(s) : {}; }
-  catch (_) { return {}; }
+  try {
+    var s = localStorage.getItem(RC_CACHE_KEY);
+    return s ? JSON.parse(s) : {};
+  } catch (_) { return {}; }
 }
 function saveRestCountriesCache() {
   try { localStorage.setItem(RC_CACHE_KEY, JSON.stringify(rcCache)); } catch (_) {}
@@ -1102,8 +973,12 @@ function fmtNum(n, suffix) {
 function setStat(id, value, isEmpty) {
   var el = document.getElementById(id);
   var row = el.parentElement;
-  if (isEmpty || !value || value === '—') row.classList.add('empty');
-  else { row.classList.remove('empty'); el.textContent = value; }
+  if (isEmpty || !value || value === '—') {
+    row.classList.add('empty');
+  } else {
+    row.classList.remove('empty');
+    el.textContent = value;
+  }
 }
 
 function showInfo(country) {
@@ -1113,7 +988,7 @@ function showInfo(country) {
   var contEl = document.getElementById('countryContinent');
 
   nameEl.textContent = country.name;
-  officialEl.textContent = (country.official && country.official !== country.name)
+  officialEl.textContent = country.official && country.official !== country.name
     ? country.official : '';
 
   var contColor = country.color;
@@ -1125,15 +1000,16 @@ function showInfo(country) {
 
   if (country.iso2 && country.iso2.length === 2) {
     flagWrap.innerHTML = '<img src="https://flagcdn.com/w160/' +
-      country.iso2.toLowerCase() + '.png" alt="' + country.name + ' flag" loading="lazy">';
+      country.iso2.toLowerCase() + '.png" alt="' +
+      country.name + ' flag" loading="lazy">';
   } else {
     flagWrap.innerHTML = '<span class="placeholder">FLAG UNAVAILABLE</span>';
   }
 
-  setStat('sPop',  country.pop  ? fmtNum(country.pop)              : '—');
+  setStat('sPop',  country.pop  ? fmtNum(country.pop)                 : '—');
   setStat('sArea', null);
   setStat('sCapital', null);
-  setStat('sGDP',   country.gdp  ? '$' + fmtNum(country.gdp * 1e6) : '—');
+  setStat('sGDP',   country.gdp  ? '$' + fmtNum(country.gdp * 1e6)    : '—');
   setStat('sRegion', country.subregion || country.continent || '—');
   setStat('sIncome', country.income || '—');
   setStat('sEconomy', country.economy || '—');
@@ -1200,21 +1076,24 @@ function speak(text) {
   try {
     window.speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-IN'; u.rate = 0.9;
+    u.lang = 'en-IN';
+    u.rate = 0.9;
     window.speechSynthesis.speak(u);
   } catch (_) {}
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Zoom / auto-rotate / labels / satellite controls
+   Zoom / auto-rotate / labels controls
    ═══════════════════════════════════════════════════════════════ */
 document.getElementById('btnZoomIn').addEventListener('click', function () {
   radius = Math.min(Math.min(W, H) * 1.15, radius * 1.15);
-  markInteraction(); scheduleRender();
+  markInteraction();
+  scheduleRender();
 });
 document.getElementById('btnZoomOut').addEventListener('click', function () {
   radius = Math.max(Math.min(W, H) * 0.20, radius * 0.87);
-  markInteraction(); scheduleRender();
+  markInteraction();
+  scheduleRender();
 });
 var btnRotate = document.getElementById('btnRotate');
 btnRotate.classList.add('active');
@@ -1230,41 +1109,6 @@ btnLabels.addEventListener('click', function () {
   render();
 });
 
-/* ── Satellite toggle ── */
-var btnSatellite = document.getElementById('btnSatellite');
-var legend = document.getElementById('legend');
-
-btnSatellite.addEventListener('click', function () {
-  /* If already loaded: instant toggle */
-  if (satImgData) {
-    satelliteMode = !satelliteMode;
-    btnSatellite.classList.toggle('active', satelliteMode);
-    legend.classList.toggle('satellite-hidden', satelliteMode);
-    markInteraction();
-    render();
-    return;
-  }
-  /* If loading: ignore extra clicks */
-  if (satLoading) return;
-
-  /* First time: start download, show spinner */
-  btnSatellite.classList.add('loading');
-  loadSatelliteTexture().then(function (ok) {
-    btnSatellite.classList.remove('loading');
-    if (!ok) {
-      /* Graceful failure */
-      btnSatellite.style.opacity = '0.4';
-      btnSatellite.title = 'Satellite view unavailable';
-      return;
-    }
-    satelliteMode = true;
-    btnSatellite.classList.add('active');
-    legend.classList.add('satellite-hidden');
-    markInteraction();
-    render();
-  });
-});
-
 /* ═══════════════════════════════════════════════════════════════
    Search
    ═══════════════════════════════════════════════════════════════ */
@@ -1273,7 +1117,10 @@ var searchResults = document.getElementById('searchResults');
 
 searchInput.addEventListener('input', function () {
   var q = searchInput.value.trim().toLowerCase();
-  if (!q) { searchResults.classList.remove('open'); return; }
+  if (!q || q.length < 1) {
+    searchResults.classList.remove('open');
+    return;
+  }
   var hits = [];
   for (var i = 0; i < countries.length; i++) {
     var c = countries[i];
@@ -1391,8 +1238,8 @@ function openDetailedMap(name, lat, lng) {
     if (!mapInstance) {
       mapInstance = L.map('leafletMap').setView([lat, lng], 5);
       L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 18, attribution: 'Satellite © Esri' }
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        { maxZoom: 18 }
       ).addTo(mapInstance);
       mapInstance.on('click', function (e) {
         fetchStateDetails(e.latlng.lat, e.latlng.lng);
@@ -1434,7 +1281,7 @@ function fetchStateDetails(lat, lng) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Fade hint
+   Fade the bottom hint
    ═══════════════════════════════════════════════════════════════ */
 setTimeout(function () {
   var hint = document.getElementById('hint');
@@ -1442,7 +1289,7 @@ setTimeout(function () {
 }, 5200);
 
 /* ═══════════════════════════════════════════════════════════════
-   Boot
+   Boot — load countries from cache (instant) or network (first visit)
    ═══════════════════════════════════════════════════════════════ */
 (function boot() {
   function useData(data) {
@@ -1454,17 +1301,21 @@ setTimeout(function () {
     countries = parsed;
     render();
   }
+
   try {
     var cached = localStorage.getItem(GEOJSON_KEY);
     if (cached) { useData(JSON.parse(cached)); return; }
   } catch (_) {}
+
   fetch(GEOJSON_URL, { cache: 'force-cache' })
     .then(function (r) { return r.json(); })
     .then(function (data) {
       try { localStorage.setItem(GEOJSON_KEY, JSON.stringify(data)); } catch (_) {}
       useData(data);
     })
-    .catch(function (err) { console.error('Failed to load countries:', err); });
+    .catch(function (err) {
+      console.error('Failed to load countries:', err);
+    });
 })();
 
 })();
