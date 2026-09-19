@@ -889,6 +889,10 @@ canvas.addEventListener('wheel', function (e) {
 /* ── Touch pinch ── */
 var pinchStart = null;
 canvas.addEventListener('touchstart', function (e) {
+  if (e.touches.length === 1) {
+    // Prevent the parent page from treating a one-finger drag as scroll.
+    e.preventDefault();
+  }
   if (e.touches.length === 2) {
     pinchStart = {
       d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
@@ -897,7 +901,8 @@ canvas.addEventListener('touchstart', function (e) {
     };
     dragging = false;
   }
-}, { passive: true });
+}, { passive: false });
+
 canvas.addEventListener('touchmove', function (e) {
   if (pinchStart && e.touches.length === 2) {
     e.preventDefault();
