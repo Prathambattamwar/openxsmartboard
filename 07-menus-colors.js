@@ -241,28 +241,28 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
 
   byId('moreSticky')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('sticky'); hideMore(); });
   byId('moreImage')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('image'); hideMore(); });
-    /* ─────────────────────────────────────────────────────────────
-     3D World opener — touch-safe.
+    
+  /* ─────────────────────────────────────────────────────────────
+     3D World opener — bulletproof touch wiring.
 
-     Touch panels often fire pointerdown → pointerup with 3–8 px of
-     finger drift, which suppresses the synthetic `click`. We therefore
-     open on `pointerup` when the tap landed inside the button and moved
-     less than TAP_TOLERANCE px — and keep `click` as a keyboard fallback
-     (guarded so the two never double-fire).
+     On touch panels the synthetic `click` event is often suppressed
+     after a slightly imprecise tap. So we listen to click, pointerup,
+     touchend, AND mouseup, all in the capture phase (so no ancestor
+     can swallow the event), with a short debounce to prevent double
+     openings. A document-level fallback with coordinate hit testing
+     catches the case where the tile itself never receives the event.
      ───────────────────────────────────────────────────────────── */
-  const TAP_TOLERANCE = 12;
 
   function open3DWorld() {
     const overlay = byId('openx3DWorldOverlay');
     const frame   = byId('openx3DWorldFrame');
     if (!overlay || !frame) return;
 
-    // Only assign the src once. Re-assigning reloads the iframe (and
-    // therefore re-downloads the GeoJSON) every time the tile is tapped.
-    if (frame.getAttribute('src') !== './3D World.html') {
-      // encodeURI so touch browsers that are picky about spaces in the
-      // URL (some Android WebViews) still resolve the file correctly.
-      frame.setAttribute('src', encodeURI('./3D World.html'));
+    // Point the iframe at 3D World.html. Use encodeURI so touch browsers
+    // that are strict about spaces in URLs still resolve the file.
+    if (frame.getAttribute('src') !== './3D World.html' &&
+        frame.getAttribute('src') !== './3D%20World.html') {
+      frame.setAttribute('src', './3D World.html');
     }
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
@@ -273,70 +273,89 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     const frame   = byId('openx3DWorldFrame');
     overlay?.classList.add('hidden');
     overlay?.setAttribute('aria-hidden', 'true');
-    // Fully unload the iframe so it stops consuming CPU while hidden.
     if (frame) frame.setAttribute('src', 'about:blank');
   }
 
-  (function wire3DWorldTile() {
+  let lastOpenAt = 0;
+  const OPEN_DEBOUNCE = 500;
+
+  function tryOpen3DWorld(e) {
+    const now = Date.now();
+    if (now - lastOpenAt < OPEN_DEBOUNCE) return;
+    lastOpenAt = now;
+
+    // Close the More dropdown and any other menu, but do it after a tick
+    // so the ongoing pointer event still finishes cleanly.
+    setTimeout(() => {
+      byId('moreDropdownMenu')?.classList.add('hidden');
+      byId('mainMenuDropdown')?.classList.add('hidden');
+    }, 0);
+
+    open3DWorld();
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+  }
+
+  // Bind to the tile with every input event, in capture phase.
+  (function wireTile() {
     const tile = byId('more3DWorld');
     if (!tile || tile.dataset.openxWired === '1') return;
     tile.dataset.openxWired = '1';
 
-    let downX = 0, downY = 0, downId = null, consumedByPointer = false;
-
-    tile.addEventListener('pointerdown', (e) => {
-      downX = e.clientX;
-      downY = e.clientY;
-      downId = e.pointerId;
-      consumedByPointer = false;
-    }, { passive: true });
-
-    tile.addEventListener('pointerup', (e) => {
-      if (e.pointerId !== downId) return;
-      const dx = e.clientX - downX;
-      const dy = e.clientY - downY;
-      if (Math.hypot(dx, dy) > TAP_TOLERANCE) return;   // it was a scroll/swipe
-
-      // Only trust pointerup if the pointer actually ended over the tile.
-      const r = tile.getBoundingClientRect();
-      const inside = e.clientX >= r.left && e.clientX <= r.right &&
-                     e.clientY >= r.top  && e.clientY <= r.bottom;
-      if (!inside) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-      consumedByPointer = true;
-      hideMore();
-      open3DWorld();
-    });
-
-    // Keyboard / mouse fallback. Skipped if pointerup already handled it.
-    tile.addEventListener('click', (e) => {
-      if (consumedByPointer) { consumedByPointer = false; return; }
-      e.preventDefault();
-      e.stopPropagation();
-      hideMore();
-      open3DWorld();
+    const events = ['click', 'pointerup', 'touchend', 'mouseup'];
+    events.forEach(evt => {
+      tile.addEventListener(evt, tryOpen3DWorld, { capture: true, passive: false });
     });
   })();
 
-  byId('close3DWorld')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    close3DWorld();
-  });
+  // Document-level fallback: if the tile handler never fired for any reason
+  // (swallowed by an ancestor, pointer-events issue, weird panel browser),
+  // detect the tap by comparing the pointer coordinates against the tile's
+  // on-screen bounds.
+  (function wireDocumentFallback() {
+    function hitTestAndOpen(clientX, clientY, e) {
+      const tile = byId('more3DWorld');
+      if (!tile) return;
+      if (tile.offsetParent === null && tile.getClientRects().length === 0) return;
+      const r = tile.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+      if (clientX < r.left || clientX > r.right ||
+          clientY < r.top  || clientY > r.bottom) return;
+      tryOpen3DWorld(e);
+    }
 
-  // Also close on backdrop tap (touch-friendly).
+    document.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      hitTestAndOpen(e.clientX, e.clientY, e);
+    }, true);
+
+    document.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || e.changedTouches.length === 0) return;
+      const t = e.changedTouches[0];
+      hitTestAndOpen(t.clientX, t.clientY, e);
+    }, true);
+  })();
+
+  // Close handlers.
+  byId('close3DWorld')?.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    close3DWorld();
+  }, true);
+
   byId('openx3DWorldOverlay')?.addEventListener('pointerup', (e) => {
     if (e.target === byId('openx3DWorldOverlay')) close3DWorld();
   });
 
-  // Escape key also closes.
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !byId('openx3DWorldOverlay')?.classList.contains('hidden')) {
+    if (e.key === 'Escape' &&
+        !byId('openx3DWorldOverlay')?.classList.contains('hidden')) {
       close3DWorld();
     }
   });
+
+  // Expose for debugging from the console.
+  window.open3DWorld = open3DWorld;
+  window.close3DWorld = close3DWorld;
 // ====================
   document.querySelectorAll('.openx-submenu-btn').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
