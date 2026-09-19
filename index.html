@@ -1967,5 +1967,39 @@
   </div>
 </div>
 
+<script>
+// OpenX auth-gate bypass.
+// The auth overlay is commented out in index.html, so nothing adds the
+// "openx-unlocked" body class that #openxInstant depends on.
+(function () {
+  function forceInstantVisible() {
+    if (!document.body.classList.contains('openx-unlocked')) {
+      document.body.classList.add('openx-unlocked');
+    }
+    var host = document.getElementById('openxInstant');
+    if (host) {
+      host.style.setProperty('display', 'block', 'important');
+      host.style.setProperty('visibility', 'visible', 'important');
+      host.style.setProperty('pointer-events', 'auto', 'important');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', forceInstantVisible, { once: true });
+  } else {
+    forceInstantVisible();
+  }
+
+  // The Firebase auth-state callback removes the class on first fire.
+  // Re-apply whenever body's class list changes.
+  new MutationObserver(forceInstantVisible).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
+  // Belt-and-braces reapply after Firebase resolves.
+  [300, 1200, 3000, 6000].forEach(function (t) { setTimeout(forceInstantVisible, t); });
+})();
+</script>
 </body>
 </html>
