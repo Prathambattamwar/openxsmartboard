@@ -476,9 +476,33 @@ function getClusters(pointersMap, radius) {
 }
 
 function processEraserClusters() {
-  if (activePointers.size === 0 && activeErasers.size === 0) return;
-  const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
-  const currentEraserIds = new Set();
+  if (activePointers.size === 0 && activeErasers.size === 0) return;
+
+  // FIX: Text Pen (handwriting OCR) के दौरान Palm Eraser को कभी activate
+  // नहीं होने दें। लिखते समय हथेली या दूसरी उंगली touch हो सकती है, जिससे
+  // handwriting invalidate हो जाती थी और Palm Eraser pop up हो जाता था।
+  const textPenActive = currentTool === 'textpen' ||
+    Array.from(activePointers.values()).some(p => p.tool === 'textpen');
+
+  if (textPenActive) {
+    // अगर कोई पुराना palm eraser अटका हुआ है तो उसे flush करें।
+    if (activeErasers.size) {
+      for (const [eId, eStroke] of activeErasers.entries()) {
+        if (eStroke.points.length > 0) {
+          shapes.push({
+            tool: 'eraser', isPalm: true,
+            points: [...eStroke.points],
+            color: '#000000', size: 4
+          });
+        }
+        activeErasers.delete(eId);
+      }
+    }
+    return;
+  }
+
+  const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
+  const currentEraserIds = new Set();
 
   clusters.forEach(cluster => {
     if (cluster.length >= 2) {
