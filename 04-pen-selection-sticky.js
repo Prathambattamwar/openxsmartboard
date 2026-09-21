@@ -476,28 +476,19 @@ function getClusters(pointersMap, radius) {
 }
 
 function processEraserClusters() {
+
   if (activePointers.size === 0 && activeErasers.size === 0) return;
 
-  // FIX: Text Pen (handwriting OCR) के दौरान Palm Eraser को कभी activate
-  // नहीं होने दें। लिखते समय हथेली या दूसरी उंगली touch हो सकती है, जिससे
-  // handwriting invalidate हो जाती थी और Palm Eraser pop up हो जाता था।
+  // Text Pen must never participate in palm-eraser detection.
+  // A second touch/contact while writing is allowed, but it must not turn
+  // into a palm-eraser cluster or invalidate the Text Pen stroke.
   const textPenActive = currentTool === 'textpen' ||
     Array.from(activePointers.values()).some(p => p.tool === 'textpen');
 
   if (textPenActive) {
-    // अगर कोई पुराना palm eraser अटका हुआ है तो उसे flush करें।
-    if (activeErasers.size) {
-      for (const [eId, eStroke] of activeErasers.entries()) {
-        if (eStroke.points.length > 0) {
-          shapes.push({
-            tool: 'eraser', isPalm: true,
-            points: [...eStroke.points],
-            color: '#000000', size: 4
-          });
-        }
-        activeErasers.delete(eId);
-      }
-    }
+    // Drop stale palm-eraser state without committing it as an eraser shape.
+    // Committing it here was causing an unexpected erase on the next contact.
+    activeErasers.clear();
     return;
   }
 
@@ -505,13 +496,17 @@ function processEraserClusters() {
   const currentEraserIds = new Set();
 
   clusters.forEach(cluster => {
-    if (cluster.length >= 2) {
+    // A cluster containing a Text Pen pointer is never a palm-eraser gesture.
+    if (cluster.length >= 2 && !cluster.some(p => p.data?.tool === 'textpen')) {
       const cx = cluster.reduce((sum, p) => sum + p.x, 0) / cluster.length;
       const cy = cluster.reduce((sum, p) => sum + p.y, 0) / cluster.length;
       const clusterId = cluster.map(p => p.id).sort().join('_');
       currentEraserIds.add(clusterId);
 
-      cluster.forEach(p => p.data.isInvalidated = true);
+      cluster.forEach(p => {
+        // Text Pen strokes are excluded from palm-erasure invalidation.
+        if (p.data.tool !== 'textpen') p.data.isInvalidated = true;
+      });
 
       let eStroke = activeErasers.get(clusterId);
       if (!eStroke) {
@@ -1323,7 +1318,13 @@ canvas.addEventListener('pointerdown', (e) => {
     isInvalidated: false
   });
 
-  processEraserClusters();
+  // Never start palm-erasing from a Text Pen contact.
+  // Discard any stale palm state instead of turning it into an eraser shape.
+  if (tool === 'textpen') {
+    activeErasers.clear();
+  } else {
+    processEraserClusters();
+  }
 
   const stroke = activePointers.get(e.pointerId);
   if (stroke && !stroke.isInvalidated && tool === 'eraser') {
@@ -1408,9 +1409,10 @@ canvas.addEventListener('pointermove', (e) => {
     stroke.points.push(getCoordinates(events[i].clientX, events[i].clientY));
   }
 
-  if (activePointers.size >= 2 || activeErasers.size > 0) {
-    processEraserClusters();
-  }
+  // Text Pen strokes must not be converted into palm-eraser clusters.
+  if (stroke.tool !== 'textpen' && activePointers.size >= 2) {
+    processEraserClusters();
+  }
 
   if (!stroke.isInvalidated) {
     if (stroke.tool === 'eraser') {
@@ -1551,6 +1553,7 @@ function handlePointerEnd(e) {
   if (!activePointers.has(e.pointerId)) return;
 
   const stroke = activePointers.get(e.pointerId);
+  const wasTextPenStroke = stroke?.tool === 'textpen';
 // new code block
  if (!stroke.isInvalidated) {
     if (stroke.tool === 'eraser') {
@@ -1629,7 +1632,14 @@ function handlePointerEnd(e) {
   activePointers.delete(e.pointerId);
 
   if (stroke.tool === 'eraser') hideNormalEraserCursor();
-  processEraserClusters();
+  // Never run palm-eraser detection as a Text Pen contact ends.
+  // Another finger may still be touching the board, but that contact must not
+  // retroactively turn the just-finished Text Pen stroke into a palm gesture.
+  if (wasTextPenStroke || currentTool === 'textpen') {
+    activeErasers.clear();
+  } else {
+    processEraserClusters();
+  }
   needsDraftRender = true; 
 
   if (activePointers.size === 0) {
