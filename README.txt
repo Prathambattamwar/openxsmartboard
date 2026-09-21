@@ -1,10 +1,16 @@
-OPENX SMARTBOARD — CORRECTED SPLIT BUILD
+OPENX SMARTBOARD — FINAL SPLIT PACKAGE
 
-All files in this folder belong together.
+Use:
+  index.html
 
-Run index.html through a local web server (for example VS Code Live Server). Keep
-all numbered JavaScript files beside app.js and do not load them separately.
+Run through a local web server (for example VS Code Live Server), not file://.
 
-app.js reconstructs the numbered source fragments into the same single ES-module
-scope used by the original app.js, so cross-section variables/functions keep the
-original behavior.
+Runtime:
+  app.js -> statically imports app-runtime.js
+
+The numbered files (01-17) are the logical split of the original app.js and
+are retained in the same folder. app-runtime.js is kept as the exact executable
+runtime so the original shared module scope, declaration order, and startup
+timing remain unchanged.
+
+Do not rename or remove app-runtime.js.
