@@ -694,4 +694,4 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('mainMenuDropdown')?.classList.add('hidden');
     document.getElementById('btnSaveAll')?.click();
   });
-
+});
