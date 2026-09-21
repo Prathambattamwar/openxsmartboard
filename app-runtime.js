@@ -2869,11 +2869,24 @@ function processEraserClusters() {
     return;
   }
 
-  const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
+  // Palm eraser uses only genuine touch contacts. A pen/stylus pointer
+  // can never participate in the palm cluster. Require a small physical
+  // separation so duplicate Android touch events at the same coordinate
+  // cannot create a false palm eraser.
+  const touchOnlyPointers = new Map(
+    Array.from(activePointers.entries()).filter(([, data]) => data?.pointerType === 'touch')
+  );
+  const clusters = getClusters(touchOnlyPointers, CLUSTER_PROXIMITY_RADIUS);
   const currentEraserIds = new Set();
 
   clusters.forEach(cluster => {
-    if (cluster.length >= 2) {
+    let maxSpan = 0;
+    for (let i = 0; i < cluster.length; i++) {
+      for (let j = i + 1; j < cluster.length; j++) {
+        maxSpan = Math.max(maxSpan, Math.hypot(cluster[i].x - cluster[j].x, cluster[i].y - cluster[j].y));
+      }
+    }
+    if (cluster.length >= 2 && maxSpan >= 16) {
       const cx = cluster.reduce((sum, p) => sum + p.x, 0) / cluster.length;
       const cy = cluster.reduce((sum, p) => sum + p.y, 0) / cluster.length;
       const clusterId = cluster.map(p => p.id).sort().join('_');
@@ -3678,6 +3691,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
   activePointers.set(e.pointerId, {
     tool: tool,
+    pointerType: e.pointerType || 'mouse',
     color: toolColors[tool] || '#000000',
     size: toolSizes[tool] || 4,
     points: [coords],
