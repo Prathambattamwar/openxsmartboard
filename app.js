@@ -28,46 +28,10 @@
             return response.text();
         }));
 
-        /* ------------------------------------------------------------------
-           FIX: DOMContentLoaded replay shim.
+        const combinedSource = responses.join('\n');
 
-           app.js is a deferred module. Its dynamic `import(blobUrl)` only
-           resolves after the browser has already fired DOMContentLoaded.
-           Any part that uses `document.addEventListener('DOMContentLoaded',
-           fn)` would register into a dead event and never run — this is what
-           was breaking the More button (#btnMore) and the Shapes button
-           (#btnShapesGroup), whose handlers live in 03-import-export-engine.js
-           inside exactly such a listener.
-
-           The shim intercepts those registrations and, if the DOM is already
-           past the loading state, replays the callback on the next tick.
-           Synchronous parts (07, 08, 09, 10, 11) that already use
-           `document.readyState === 'loading'` are unaffected.
-        ------------------------------------------------------------------ */
-        const domReadyShim = `(function () {
-            var _add = document.addEventListener.bind(document);
-            document.addEventListener = function (type, listener, options) {
-                if (type === 'DOMContentLoaded' && document.readyState !== 'loading') {
-                    setTimeout(function () {
-                        try {
-                            var evt = new Event('DOMContentLoaded');
-                            if (typeof listener === 'function') {
-                                listener.call(document, evt);
-                            } else if (listener && typeof listener.handleEvent === 'function') {
-                                listener.handleEvent(evt);
-                            }
-                        } catch (e) {
-                            console.error('DOMContentLoaded replay failed:', e);
-                        }
-                    }, 0);
-                    return;
-                }
-                return _add(type, listener, options);
-            };
-        })();\n`;
-
-        const combinedSource = domReadyShim + responses.join('\n');
-
+        // Execute the reconstructed source as one module so all original
+        // top-level let/const/function bindings retain their original scope.
         const blob = new Blob([combinedSource], { type: 'text/javascript' });
         const blobUrl = URL.createObjectURL(blob);
 
