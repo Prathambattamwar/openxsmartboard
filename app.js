@@ -30,8 +30,41 @@
 
         const combinedSource = responses.join('\n');
 
-        // Execute the reconstructed source as one module so all original
-        // top-level let/const/function bindings retain their original scope.
+        // =============================================================
+        // SPLIT-LOADER DOMContentLoaded SHIM
+        //
+        // Because the split parts are fetched asynchronously, the
+        // combined module runs AFTER the browser has already fired
+        // DOMContentLoaded. Any document.addEventListener('DOMContentLoaded',
+        // fn) inside the parts would therefore never run, which breaks the
+        // whole tool / popover / import-export / theme initialization in
+        // 02-canvas-translate.js and 03-import-export-engine.js.
+        //
+        // This shim redirects DOMContentLoaded registrations to fire on
+        // the next microtask, so the split build behaves EXACTLY like the
+        // original un-split build.
+        // =============================================================
+        if (document.readyState !== 'loading') {
+            const nativeAddEventListener = document.addEventListener.bind(document);
+            document.addEventListener = function (type, listener, options) {
+                if (type !== 'DOMContentLoaded') {
+                    return nativeAddEventListener(type, listener, options);
+                }
+                Promise.resolve().then(() => {
+                    try {
+                        if (typeof listener === 'function') {
+                            listener.call(document, new Event('DOMContentLoaded'));
+                        } else if (listener && typeof listener.handleEvent === 'function') {
+                            listener.handleEvent(new Event('DOMContentLoaded'));
+                        }
+                    } catch (err) {
+                        console.error('DOMContentLoaded shim listener failed:', err);
+                    }
+                });
+            };
+        }
+        // =============================================================
+
         const blob = new Blob([combinedSource], { type: 'text/javascript' });
         const blobUrl = URL.createObjectURL(blob);
 
