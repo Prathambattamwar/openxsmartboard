@@ -1116,8 +1116,12 @@ selBtnTrans.addEventListener('click', handleTranslation);
 // Tri-Layer Canvas Setup
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
-canvas.style.backgroundColor = 'transparent'; 
+canvas.style.backgroundColor = 'transparent';
 canvas.style.zIndex = '1';
+// OpenX touch-panel hardening.
+canvas.style.touchAction = 'none';
+canvas.style.pointerEvents = 'auto';
+canvas.style.webkitUserSelect = 'none';
 
 const bgCanvas = document.createElement('canvas');
 bgCanvas.id = 'bgBoard';
@@ -3614,10 +3618,16 @@ function eraseNormalAlongPath(from, to, size) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  // --- MULTITOUCH TOGGLE FIX ---
-  if (!isMultitouchEnabled && !e.isPrimary) {
-    return;
-  }
+  // --- MULTITOUCH / TEXT PEN TOUCH FIX ---
+  // On interactive flat panels the writing contact can be accompanied by a palm/secondary touch.
+  // Text Pen must only consume the primary touch so palm eraser logic cannot kill the OCR stroke.
+  if (currentTool === 'textpen' && e.pointerType === 'touch' && e.isPrimary === false) {
+    e.preventDefault();
+    return;
+  }
+  if (!isMultitouchEnabled && !e.isPrimary) {
+    return;
+  }
   
   e.preventDefault();
   closePopovers();
@@ -3770,9 +3780,9 @@ canvas.addEventListener('pointermove', (e) => {
     stroke.points.push(getCoordinates(events[i].clientX, events[i].clientY));
   }
 
-  if (activePointers.size >= 2 || activeErasers.size > 0) {
-    processEraserClusters();
-  }
+  if (stroke.tool !== 'textpen' && (activePointers.size >= 2 || activeErasers.size > 0)) {
+    processEraserClusters();
+  }
 
   if (!stroke.isInvalidated) {
     if (stroke.tool === 'eraser') {
@@ -3845,7 +3855,13 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 function handlePointerEnd(e) {
-  e.preventDefault();
+  // Pointer capture keeps Text Pen touch drawing alive; pointerout is not a logical end.
+  if (e.type === 'pointerout') {
+    const activeStroke = activePointers.get(e.pointerId);
+    if (activeStroke?.tool === 'textpen') return;
+  }
+
+  e.preventDefault();
   
   try { canvas.releasePointerCapture(e.pointerId); } catch(err) {}
 
@@ -3976,9 +3992,9 @@ function handlePointerEnd(e) {
   }
 
   activePointers.delete(e.pointerId);
-  if (stroke.tool === 'eraser') hideNormalEraserCursor();
-  processEraserClusters();
-  needsDraftRender = true; 
+  if (stroke.tool === 'eraser') hideNormalEraserCursor();
+  if (stroke.tool !== 'textpen') processEraserClusters();
+  needsDraftRender = true; 
 
   if (activePointers.size === 0) {
     saveState();
@@ -5638,13 +5654,23 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
   closeBtn?.addEventListener('click', close);
   modal.addEventListener('pointerdown', e => { if (e.target === modal) close(); });
   
-  tray.addEventListener('click', e => {
+  const selectStylusTool = (e) => {
     const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
-    currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
+    e.preventDefault();
+    e.stopPropagation();
+    currentTool = b.dataset.openxTool;
+    currentColor = toolColors[currentTool] || '#000000';
+    currentSize = toolSizes[currentTool] || 4;
     tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
     document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
+    if (currentTool === 'textpen') {
+      activeErasers.clear();
+      needsDraftRender = true;
+    }
     refresh();
-  });
+  };
+
+  tray.addEventListener('pointerdown', selectStylusTool, true);
 
   // Jaise hi canvas par first touch hoga, panel band ho jayega
   document.getElementById('board').addEventListener('pointerdown', () => {
