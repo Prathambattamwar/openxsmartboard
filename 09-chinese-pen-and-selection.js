@@ -1222,14 +1222,10 @@ function eraseNormalAlongPath(from, to, size) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  // --- MULTITOUCH / TEXT PEN TOUCH FIX ---
-  if (currentTool === 'textpen' && e.pointerType === 'touch' && e.isPrimary === false) {
-    e.preventDefault();
-    return;
-  }
-  if (!isMultitouchEnabled && !e.isPrimary) {
-    return;
-  }
+  // --- MULTITOUCH TOGGLE FIX ---
+  if (!isMultitouchEnabled && !e.isPrimary) {
+    return;
+  }
   
   e.preventDefault();
   closePopovers();
@@ -1382,9 +1378,9 @@ canvas.addEventListener('pointermove', (e) => {
     stroke.points.push(getCoordinates(events[i].clientX, events[i].clientY));
   }
 
-  if (stroke.tool !== 'textpen' && (activePointers.size >= 2 || activeErasers.size > 0)) {
-    processEraserClusters();
-  }
+  if (activePointers.size >= 2 || activeErasers.size > 0) {
+    processEraserClusters();
+  }
 
   if (!stroke.isInvalidated) {
     if (stroke.tool === 'eraser') {
@@ -1457,12 +1453,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 function handlePointerEnd(e) {
-  if (e.type === 'pointerout') {
-    const activeStroke = activePointers.get(e.pointerId);
-    if (activeStroke?.tool === 'textpen') return;
-  }
-
-  e.preventDefault();
+  e.preventDefault();
   
   try { canvas.releasePointerCapture(e.pointerId); } catch(err) {}
 
@@ -1593,9 +1584,9 @@ function handlePointerEnd(e) {
   }
 
   activePointers.delete(e.pointerId);
-  if (stroke.tool === 'eraser') hideNormalEraserCursor();
-  if (stroke.tool !== 'textpen') processEraserClusters();
-  needsDraftRender = true; 
+  if (stroke.tool === 'eraser') hideNormalEraserCursor();
+  processEraserClusters();
+  needsDraftRender = true; 
 
   if (activePointers.size === 0) {
     saveState();

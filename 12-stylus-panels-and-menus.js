@@ -132,23 +132,13 @@
   closeBtn?.addEventListener('click', close);
   modal.addEventListener('pointerdown', e => { if (e.target === modal) close(); });
   
-  const selectStylusTool = (e) => {
+  tray.addEventListener('click', e => {
     const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
-    e.preventDefault();
-    e.stopPropagation();
-    currentTool = b.dataset.openxTool;
-    currentColor = toolColors[currentTool] || '#000000';
-    currentSize = toolSizes[currentTool] || 4;
+    currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
     tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
     document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
-    if (currentTool === 'textpen') {
-      activeErasers.clear();
-      needsDraftRender = true;
-    }
     refresh();
-  };
-
-  tray.addEventListener('pointerdown', selectStylusTool, true);
+  });
 
   // Jaise hi canvas par first touch hoga, panel band ho jayega
   document.getElementById('board').addEventListener('pointerdown', () => {

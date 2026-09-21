@@ -14,6 +14,3 @@ runtime so the original shared module scope, declaration order, and startup
 timing remain unchanged.
 
 Do not rename or remove app-runtime.js.
-
-
-Text Pen touch-panel hardening: primary touch only, pointerdown-based stylus selection, no palm cluster eraser during Text Pen, and no pointerout completion for Text Pen strokes.
