@@ -890,6 +890,77 @@
 </div>
 
 <script src="./app.js" type="module"></script>
+<script>
+/* OPENX TEXT PEN / PALM ERASER INPUT GUARD
+   --------------------------------------------------------------
+   Do not change the drawing engine. This guard only prevents a
+   secondary touch/pointer from reaching the existing canvas
+   palm-eraser detector while Text Pen is the selected tool.
+   The first Text Pen pointer is left completely untouched.
+*/
+(() => {
+  const board = document.getElementById('board');
+  if (!board) return;
+
+  const guardedPointers = new Set();
+
+  function isTextPenSelected() {
+    return !!document.querySelector(
+      '.openx-stylus-tool[data-openx-tool="textpen"].active,' +
+      '.horizontal-popover .tool[data-tool="textpen"].active,' +
+      '.tool[data-tool="textpen"].active'
+    );
+  }
+
+  function stopSecondaryTextPenContact(e) {
+    if (!isTextPenSelected()) return false;
+    if (guardedPointers.size === 0) return false;
+
+    // Let the original Text Pen pointer continue normally.
+    if (guardedPointers.has(e.pointerId)) return false;
+
+    // Any additional contact while Text Pen is active is NOT allowed to
+    // reach the existing canvas pointer handlers. In particular, it can
+    // never become the second pointer that creates a palm-eraser cluster.
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return true;
+  }
+
+  // Capture phase runs before the existing canvas bubble listeners.
+  board.addEventListener('pointerdown', (e) => {
+    if (!isTextPenSelected()) return;
+
+    // First contact: register it and let the original Text Pen code run.
+    if (guardedPointers.size === 0) {
+      guardedPointers.add(e.pointerId);
+      return;
+    }
+
+    // Second / subsequent contact: completely block it.
+    stopSecondaryTextPenContact(e);
+  }, true);
+
+  board.addEventListener('pointermove', (e) => {
+    if (!isTextPenSelected()) return;
+    stopSecondaryTextPenContact(e);
+  }, true);
+
+  board.addEventListener('pointerup', (e) => {
+    guardedPointers.delete(e.pointerId);
+  }, true);
+
+  board.addEventListener('pointercancel', (e) => {
+    guardedPointers.delete(e.pointerId);
+  }, true);
+
+  board.addEventListener('lostpointercapture', (e) => {
+    guardedPointers.delete(e.pointerId);
+  }, true);
+
+  window.addEventListener('blur', () => guardedPointers.clear());
+})();
+</script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {
@@ -1967,39 +2038,6 @@
   </div>
 </div>
 
-<script>
-// OpenX auth-gate bypass.
-// The auth overlay is commented out in index.html, so nothing adds the
-// "openx-unlocked" body class that #openxInstant depends on.
-(function () {
-  function forceInstantVisible() {
-    if (!document.body.classList.contains('openx-unlocked')) {
-      document.body.classList.add('openx-unlocked');
-    }
-    var host = document.getElementById('openxInstant');
-    if (host) {
-      host.style.setProperty('display', 'block', 'important');
-      host.style.setProperty('visibility', 'visible', 'important');
-      host.style.setProperty('pointer-events', 'auto', 'important');
-    }
-  }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', forceInstantVisible, { once: true });
-  } else {
-    forceInstantVisible();
-  }
-
-  // The Firebase auth-state callback removes the class on first fire.
-  // Re-apply whenever body's class list changes.
-  new MutationObserver(forceInstantVisible).observe(document.body, {
-    attributes: true,
-    attributeFilter: ['class']
-  });
-
-  // Belt-and-braces reapply after Firebase resolves.
-  [300, 1200, 3000, 6000].forEach(function (t) { setTimeout(forceInstantVisible, t); });
-})();
-</script>
 </body>
 </html>
