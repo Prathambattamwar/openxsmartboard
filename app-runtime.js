@@ -1337,7 +1337,9 @@ roughCanvas?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   e.stopPropagation();
 
-  const tool = e.pointerType === 'eraser' ? 'eraser' : currentTool;
+const PEN_TOOLS = ['pen', 'marker', 'highlighter', 'glitter', 'textpen', 'chinese'];
+const isPenTool = PEN_TOOLS.includes(currentTool);
+const tool = (e.pointerType === 'eraser' && !isPenTool) ? 'eraser' : currentTool;
   // The rough board is a dedicated scratch canvas. Select belongs to the main
   // board, so fall back to a normal pen here instead of entering main-board
   // selection state with invalid coordinates.

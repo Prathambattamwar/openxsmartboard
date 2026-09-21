@@ -10,6 +10,12 @@
   let lastNativeTouchPointerAt = 0;
   let nativeClickObservedAt = 0;
 
+  let forceBridge = false;
+  try {
+    const ua = navigator.userAgent || '';
+    const hasTouch = ('ontouchstart' in window) || Number(navigator.maxTouchPoints || 0) > 0;
+    forceBridge = hasTouch && (/android/i.test(ua) || window.innerWidth >= 1024);
+  } catch (_) {}
 
   const isCanvasTarget = (node) => {
     const el = node instanceof Element ? node : null;
@@ -37,9 +43,19 @@
   document.addEventListener('pointercancel', rememberNativePointer, true);
   document.addEventListener('click', () => { nativeClickObservedAt = Date.now(); }, true);
 
+  if (forceBridge) {
+    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(type => {
+      document.addEventListener(type, (e) => {
+        if (e.pointerType === 'touch' && !e.__openxSynthetic) {
+          e.stopImmediatePropagation();
+          e.stopPropagation();
+        }
+      }, true);
+    });
+  }
+
   function shouldBridge() {
-    // The fallback is intended only for touch-capable environments that are not
-    // currently producing native touch PointerEvents.
+    if (forceBridge) return true;
     if (nativeTouchPointerSeen) return false;
     if ('ontouchstart' in window) return true;
     return Number(navigator.maxTouchPoints || 0) > 0;
@@ -76,16 +92,19 @@
       twist: 0
     };
 
+      let ev;
     if (typeof PointerEvent === 'function') {
-      return new PointerEvent(type, init);
+      ev = new PointerEvent(type, init);
+    } else {
+      ev = new Event(type, { bubbles: true, cancelable: true });
+      Object.keys(init).forEach((key) => {
+        try { Object.defineProperty(ev, key, { value: init[key], enumerable: true }); } catch (_) {}
+      });
     }
-
-    const ev = new Event(type, { bubbles: true, cancelable: true });
-    Object.keys(init).forEach((key) => {
-      try { Object.defineProperty(ev, key, { value: init[key], enumerable: true }); } catch (_) {}
-    });
+    try { Object.defineProperty(ev, '__openxSynthetic', { value: true, enumerable: false }); }
+    catch (_) { ev.__openxSynthetic = true; }
     return ev;
-  }
+  }   
 
   function firstTouch(list) {
     return list && list.length ? list[0] : null;
