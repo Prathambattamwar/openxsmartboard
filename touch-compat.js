@@ -37,20 +37,13 @@
   document.addEventListener('pointercancel', rememberNativePointer, true);
   document.addEventListener('click', () => { nativeClickObservedAt = Date.now(); }, true);
 
- function shouldBridge() {
-    // Android-based IFPs and most large touch panels deliver pointerdown
-    // but drop pointermove for finger touches. Force the bridge on there.
-    const ua = navigator.userAgent || '';
-    if (/android/i.test(ua)) return true;
-
-    const isLargeTouch = window.innerWidth >= 1280 &&
-      (('ontouchstart' in window) || Number(navigator.maxTouchPoints || 0) > 0);
-    if (isLargeTouch) return true;
-
+  function shouldBridge() {
+    // The fallback is intended only for touch-capable environments that are not
+    // currently producing native touch PointerEvents.
     if (nativeTouchPointerSeen) return false;
     if ('ontouchstart' in window) return true;
     return Number(navigator.maxTouchPoints || 0) > 0;
-}
+  }
 
   function createPointerEvent(type, touch, identifier, primary, target) {
     const init = {
