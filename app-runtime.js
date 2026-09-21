@@ -4,132 +4,241 @@ import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signO
 import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 // --- GOOGLE HANDWRITING API TEXT PEN OCR ---
+// --- TEXT PEN OCR (Google API with Tesseract.js fallback) ---
 let pendingOCRStrokes = [];
 let ocrTimeout = null;
 let textPenProcessing = false;
 
+// User-facing toast so the user knows OCR is running / failed
+function showTextPenToast(message, isError = false) {
+  let toast = document.getElementById('textPenToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'textPenToast';
+    toast.style.cssText = 'position:fixed;bottom:110px;left:50%;transform:translateX(-50%);'
+      + 'padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;'
+      + 'z-index:999999;box-shadow:0 10px 30px rgba(0,0,0,0.4);'
+      + 'transition:opacity .25s;pointer-events:none;color:#fff;';
+    document.body.appendChild(toast);
+  }
+  toast.style.background = isError ? 'rgba(239,68,68,.95)' : 'rgba(15,23,42,.95)';
+  toast.textContent = message;
+  toast.style.opacity = '1';
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+}
+
+// Render handwriting strokes to a clean white canvas for Tesseract
+function strokesToOcrCanvas(validStrokes, minX, minY, maxX, maxY) {
+  const padding = 40;
+  const scale = 2; // higher resolution improves recognition
+  const w = Math.max(50, Math.round((maxX - minX + padding * 2) * scale));
+  const h = Math.max(50, Math.round((maxY - minY + padding * 2) * scale));
+
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const t = c.getContext('2d');
+
+  t.fillStyle = '#ffffff';
+  t.fillRect(0, 0, w, h);
+
+  t.save();
+  t.scale(scale, scale);
+  t.translate(-minX + padding, -minY + padding);
+  t.strokeStyle = '#000000';
+  t.fillStyle = '#000000';
+  t.lineCap = 'round';
+  t.lineJoin = 'round';
+
+  validStrokes.forEach(stroke => {
+    const pts = stroke.points || [];
+    const lw = Math.max(4, stroke.size || 4);
+    t.lineWidth = lw;
+    if (pts.length === 1) {
+      t.beginPath();
+      t.arc(pts[0].x, pts[0].y, lw / 2, 0, Math.PI * 2);
+      t.fill();
+      return;
+    }
+    t.beginPath();
+    t.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2;
+      const my = (pts[i].y + pts[i + 1].y) / 2;
+      t.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    t.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    t.stroke();
+  });
+  t.restore();
+  return c;
+}
+
+// Language code map (OpenX <select> value -> Tesseract traineddata code)
+const OCR_LANG_MAP = {
+  en: 'eng', hi: 'hin', mr: 'mar', gu: 'guj', bn: 'ben', ne: 'nep',
+  ta: 'tam', te: 'tel', kn: 'kan', ml: 'mal', pa: 'pan', ur: 'urd',
+  or: 'ori', as: 'asm', sa: 'san', mai: 'mai', bho: 'bho'
+};
+
+async function recognizeWithTesseract(validStrokes, minX, minY, maxX, maxY, language) {
+  if (typeof Tesseract === 'undefined') {
+    throw new Error('Tesseract.js not available');
+  }
+  const ocrCanvas = strokesToOcrCanvas(validStrokes, minX, minY, maxX, maxY);
+  const tessLang = OCR_LANG_MAP[language] || 'eng';
+
+  const { data } = await Tesseract.recognize(ocrCanvas, tessLang, {
+    // Page segmentation mode 7 = treat image as a single text line
+    tessedit_pageseg_mode: '7'
+  });
+  return (data?.text || '').replace(/\s+/g, ' ').trim();
+}
+
 async function processTextPen() {
-  if (textPenProcessing || pendingOCRStrokes.length === 0) return;
+  if (textPenProcessing || pendingOCRStrokes.length === 0) return;
 
-  const strokesToProcess = pendingOCRStrokes.splice(0);
-  const validStrokes = strokesToProcess.filter(
-    stroke => stroke && Array.isArray(stroke.points) && stroke.points.length > 0
-  );
-  if (!validStrokes.length) return;
+  const strokesToProcess = pendingOCRStrokes.splice(0);
+  const validStrokes = strokesToProcess.filter(
+    stroke => stroke && Array.isArray(stroke.points) && stroke.points.length > 0
+  );
+  if (!validStrokes.length) return;
 
-  let minX = Infinity, minY = Infinity;
-  let maxX = -Infinity, maxY = -Infinity;
+  // Bounding box
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  validStrokes.forEach(stroke => {
+    stroke.points.forEach(p => {
+      const x = Number(p.x), y = Number(p.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      minX = Math.min(minX, x); minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    });
+  });
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return;
 
-  const ink = validStrokes.map(stroke => {
-    const xs = [], ys = [], ts = [];
-    stroke.points.forEach((point, index) => {
-      const x = Number(point.x);
-      const y = Number(point.y);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      xs.push(Math.round(x));
-      ys.push(Math.round(y));
-      ts.push(index * 20);
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-    });
-    return [xs, ys, ts];
-  }).filter(stroke => stroke[0].length > 0);
+  const langSelect = document.getElementById('textPenInputLang');
+  const language = langSelect ? langSelect.value : 'en';
 
-  if (!ink.length || !Number.isFinite(minX) || !Number.isFinite(minY)) return;
+  textPenProcessing = true;
+  showTextPenToast('Recognizing handwriting…');
 
-  const padding = 20;
-  const textX = Math.max(0, minX - padding);
-  const textY = Math.max(0, minY - padding);
-  const width = Math.max(1, maxX - minX + padding * 2);
-  const height = Math.max(1, maxY - minY + padding * 2);
+  let recognizedText = '';
 
-  const payload = {
-    app_version: 0.4,
-    api_level: '537.36',
-    device: navigator.userAgent || 'Mozilla/5.0',
-    input_type: 0,
-    options: 'enable_pre_space',
-    requests: [{
-      writing_guide: {
-        writing_area: {
-          width: Math.max(1, canvas.width),
-          height: Math.max(1, canvas.height)
-        }
-      },
-      pre_context: '',
-      max_num_results: 1,
-      max_completions: 0,
-      language: (() => {
-        const langSelect = document.getElementById('textPenInputLang');
-        return langSelect ? langSelect.value : 'en';
-      })(),
-      ink
-    }]
-  };
+  try {
+    // 1) Try Google Handwriting API first (kept for regions where it may still respond)
+    try {
+      const ink = validStrokes.map(stroke => {
+        const xs = [], ys = [], ts = [];
+        stroke.points.forEach((p, i) => {
+          const x = Number(p.x), y = Number(p.y);
+          if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+          xs.push(Math.round(x));
+          ys.push(Math.round(y));
+          ts.push(i * 20);
+        });
+        return [xs, ys, ts];
+      }).filter(s => s[0].length > 0);
 
-  textPenProcessing = true;
-  try {
-    const response = await fetch(
-      'https://www.google.com/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }
-    );
-    if (!response.ok) throw new Error(`Google Handwriting API HTTP ${response.status}`);
+      if (ink.length) {
+        const payload = {
+          app_version: 0.4,
+          api_level: '537.36',
+          device: navigator.userAgent || 'Mozilla/5.0',
+          input_type: 0,
+          options: 'enable_pre_space',
+          requests: [{
+            writing_guide: {
+              writing_area: {
+                width: Math.max(1, canvas.width),
+                height: Math.max(1, canvas.height)
+              }
+            },
+            pre_context: '',
+            max_num_results: 1,
+            max_completions: 0,
+            language,
+            ink
+          }]
+        };
 
-    const result = await response.json();
-    const recognizedText = result?.[0] === 'SUCCESS'
-      ? result?.[1]?.[0]?.[1]?.[0]
-      : '';
+        const controller = new AbortController();
+        const tId = setTimeout(() => controller.abort(), 4000);
+        const res = await fetch(
+          'https://www.google.com/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          }
+        );
+        clearTimeout(tId);
 
-    if (typeof recognizedText !== 'string' || !recognizedText.trim()) return;
+        if (res.ok) {
+          const result = await res.json();
+          const text = result?.[0] === 'SUCCESS' ? result?.[1]?.[0]?.[1]?.[0] : '';
+          if (typeof text === 'string' && text.trim()) recognizedText = text.trim();
+        }
+      }
+    } catch (apiErr) {
+      console.warn('[TextPen] Google API unavailable, using local OCR:', apiErr.message);
+    }
 
-    const text = recognizedText.trim();
-    shapes = shapes.filter(shape => !validStrokes.includes(shape));
+    // 2) Local fallback (Tesseract.js)
+    if (!recognizedText) {
+      showTextPenToast('Using local OCR (this may take a few seconds)…');
+      try {
+        recognizedText = await recognizeWithTesseract(
+          validStrokes, minX, minY, maxX, maxY, language
+        );
+      } catch (tessErr) {
+        console.warn('[TextPen] Tesseract failed:', tessErr);
+      }
+    }
 
-    // 1. Original handwriting ka exact area calculate karein
-    const originalWidth = maxX - minX;
-    const originalHeight = Math.max(16, maxY - minY); 
-    
-    // 2. Text ka size exactly aadha (50%) karein
-    const newTextHeight = originalHeight / 2; 
-    const size = newTextHeight / 5; // OpenX font logic
-    
-    // 3. PERFECT POSITION: Text ko exactly handwriting ke andar (inside) laane ka math
-    // X: Wahi se start hoga jahan pen rakha tha
-    // Y: Original box ke vertically center mein set karega
-    const exactInsideX = minX;
-    const exactInsideY = minY + (originalHeight / 4);
+    // 3) If still nothing, keep the handwriting and tell the user (no infinite retry)
+    if (!recognizedText) {
+      showTextPenToast('Could not recognize. Try writing more clearly.', true);
+      return;
+    }
 
-    shapes.push({
-      tool: 'text',
-      text,
-      x: exactInsideX, 
-      y: exactInsideY,
-      color: validStrokes[0].color || '#000000',
-      size: size,
-      w: newTextHeight * 3, // rough width
-      h: newTextHeight
-    });
+    // Success: replace handwriting with the recognized text
+    shapes = shapes.filter(shape => !validStrokes.includes(shape));
 
-    saveState();
-    redrawBoard();
-} catch (error) {
-    console.error('Smartboard Text Pen recognition failed:', error);
-    // Restore strokes if recognition fails so the user's handwriting is not lost.
-    pendingOCRStrokes.unshift(...validStrokes);
-  } finally {
-    textPenProcessing = false; // <--- YEH LINE ZAROORI HAI, varna text pen dobara nahi chalega
-    if (pendingOCRStrokes.length) {
-      clearTimeout(ocrTimeout);
-      // Timeout increased to 2.5 seconds
-      ocrTimeout = setTimeout(processTextPen, 2500);
-    }
-  }
+    const originalHeight = Math.max(16, maxY - minY);
+    const newTextHeight = originalHeight / 2;
+    const size = Math.max(3, newTextHeight / 5);
+    const exactInsideX = minX;
+    const exactInsideY = minY + (originalHeight / 4);
+
+    shapes.push({
+      tool: 'text',
+      text: recognizedText,
+      x: exactInsideX,
+      y: exactInsideY,
+      color: validStrokes[0].color || '#000000',
+      size,
+      w: newTextHeight * 3,
+      h: newTextHeight
+    });
+
+    saveState();
+    redrawBoard();
+    showTextPenToast('Added: "' + recognizedText.slice(0, 48) + '"');
+
+  } catch (error) {
+    console.error('[TextPen] Recognition failed:', error);
+    showTextPenToast('Recognition failed. Please try again.', true);
+  } finally {
+    textPenProcessing = false;
+    // Only keep retrying if new strokes arrived while we were busy — never
+    // re-queue the same strokes (which caused the old infinite loop).
+    if (pendingOCRStrokes.length) {
+      clearTimeout(ocrTimeout);
+      ocrTimeout = setTimeout(processTextPen, 800);
+    }
+  }
 }
 
 const firebaseConfig = {
