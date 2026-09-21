@@ -2852,6 +2852,23 @@ function getClusters(pointersMap, radius) {
 
 function processEraserClusters() {
   if (activePointers.size === 0 && activeErasers.size === 0) return;
+
+  // Text Pen uses touch input for handwriting/OCR. On interactive flat panels,
+  // the touch stack can briefly expose more than one pointer for the same
+  // physical contact. The palm-cluster eraser must NOT activate during Text Pen,
+  // otherwise the 75px palm-erasing preview appears as a large gray circle under
+  // the user's finger and can invalidate the OCR stroke.
+  const hasTextPenPointer = Array.from(activePointers.values())
+    .some(pointer => pointer?.tool === 'textpen');
+
+  if (currentTool === 'textpen' || hasTextPenPointer) {
+    if (activeErasers.size) {
+      activeErasers.clear();
+      needsDraftRender = true;
+    }
+    return;
+  }
+
   const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
   const currentEraserIds = new Set();
 
