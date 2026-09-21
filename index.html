@@ -293,6 +293,10 @@
 }
 @media(max-width:900px){.openx-periodic-panel{width:100vw;height:100vh;border-radius:0}.openx-periodic-stage{padding:10px}.openx-classic-wrap{min-width:980px}.openx-classic-grid{grid-template-columns:52px repeat(18,52px);grid-template-rows:repeat(10,72px)}#openx-periodic-table{grid-template-columns:repeat(18,52px);grid-template-rows:repeat(10,72px)}.openx-axis{grid-template-columns:52px repeat(18,52px)}.openx-element,.openx-series-placeholder{padding:3px}.openx-el-symbol{font-size:24px}.openx-el-name{font-size:8px}.openx-periodic-title{font-size:22px}}
 </style>
+<style id="openx-toolbar-button-fix">
+#btnMore, #btnShapesGroup { pointer-events:auto !important; position:relative !important; z-index:1000001 !important; }
+#moreDropdownMenu, #shapes-popover { pointer-events:auto !important; z-index:1000000 !important; }
+</style>
 </head>
 <body>
 <!-- OpenX intro video temporarily disabled for bandwidth testing. -->

@@ -166,29 +166,32 @@ document.addEventListener('click', (e) => {
     closePagePicker();
     if(callback) callback(selectedIndices);
   };
-
   const exportMenu = document.getElementById('exportDropdownMenu');
   const btnMore = document.getElementById('btnMore');
   const moreMenu = document.getElementById('moreDropdownMenu');
 
-  if (btnMore && moreMenu) {
-    btnMore.addEventListener('click', (e) => {
-      e.stopPropagation();
-      moreMenu.classList.toggle('hidden');
-      if (exportMenu) exportMenu.classList.add('hidden');
-      closePopovers();
-    });
-  }
+  if (btnMore && moreMenu) {
+    btnMore.addEventListener('click', (e) => {
+      e.stopPropagation();
+      moreMenu.classList.toggle('hidden');
+      if (exportMenu) exportMenu.classList.add('hidden');
+      closePopovers();
+    });
+  }
 
-  const btnStylusGroup = document.getElementById('btnStylusGroup');
-  const stylusPopover = document.getElementById('stylus-popover');
-  const btnShapesGroup = document.getElementById('btnShapesGroup');
-  const shapesPopover = document.getElementById('shapes-popover');
+  const btnStylusGroup = document.getElementById('btnStylusGroup');
+  const stylusPopover = document.getElementById('stylus-popover');
+  const btnShapesGroup = document.getElementById('btnShapesGroup');
+  const shapesPopover = document.getElementById('shapes-popover');
 
-  btnStylusGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); stylusPopover.classList.toggle('hidden'); shapesPopover?.classList.add('hidden'); });
-  btnShapesGroup?.addEventListener('click', (e) => { e.stopPropagation(); closePopovers(); shapesPopover.classList.toggle('hidden'); stylusPopover?.classList.add('hidden'); });
+  btnShapesGroup?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closePopovers();
+    shapesPopover?.classList.toggle('hidden');
+    stylusPopover?.classList.add('hidden');
+  });
 
-  window.addEventListener('click', (e) => {
+  window.addEventListener('click', (e) => {
     if (!e.target.closest('.export-menu-container')) exportMenu?.classList.add('hidden');
     if (!e.target.closest('.more-menu-container')) moreMenu?.classList.add('hidden');
     if (!e.target.closest('.geometry-tools-container')) document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
