@@ -1,24 +1,10 @@
-OpenX Smartboard - No Authentication, Single Folder
+OPENX SMARTBOARD — CORRECTED SPLIT BUILD
 
-- Firebase/Google authentication and license overlay removed.
-- Source app.js is physically split into 13 JavaScript files.
-- app.js is a loader that executes all 13 source files in one shared scope.
-- index.html and CSS are kept in this same folder.
+All files in this folder belong together.
 
-Run from a local HTTP server so fetch() can load the split JS files.
-Do not open index.html as file://.
+Run index.html through a local web server (for example VS Code Live Server). Keep
+all numbered JavaScript files beside app.js and do not load them separately.
 
-Files:
-01-text-pen.js
-02-profile.js
-03-canvas-engine.js
-04-import-export-ui.js
-05-tools-eraser.js
-06-render-export.js
-07-selection-erase-engine.js
-08-simulations.js
-09-geometry-instruments.js
-10-stylus-more-menu.js
-11-ui-integrations.js
-12-periodic-interface.js
-13-instant-hub.js
+app.js reconstructs the numbered source fragments into the same single ES-module
+scope used by the original app.js, so cross-section variables/functions keep the
+original behavior.

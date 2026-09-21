@@ -1,28 +1,8 @@
-// OpenX Smartboard — split app.js loader
-// Keep this file as type=module. It loads every split part one at a time in
-// the exact same order as the original app.js.
+// OpenX Smartboard — split app loader
+// IMPORTANT: The numbered files are source fragments, not independent modules.
+// They are loaded and rebuilt into ONE ES module to preserve the original
+// app.js shared top-level scope and execution order.
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-
-// Preserve the original top-level Firebase identifiers for all classic split parts.
-globalThis.initializeApp = initializeApp;
-globalThis.getAuth = getAuth;
-globalThis.signInWithPopup = signInWithPopup;
-globalThis.GoogleAuthProvider = GoogleAuthProvider;
-globalThis.onAuthStateChanged = onAuthStateChanged;
-globalThis.signOut = signOut;
-globalThis.getFirestore = getFirestore;
-globalThis.collection = collection;
-globalThis.query = query;
-globalThis.where = where;
-globalThis.getDocs = getDocs;
-globalThis.doc = doc;
-globalThis.updateDoc = updateDoc;
-globalThis.onSnapshot = onSnapshot;
-
-const __openxBase = new URL('./', import.meta.url).href;
 const __openxParts = [
   '01-text-pen-ocr.js',
   '02-firebase-auth-license.js',
@@ -43,20 +23,43 @@ const __openxParts = [
   '17-global-actions.js'
 ];
 
-function __openxLoadClassic(src) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = new URL(src, __openxBase).href;
-    script.async = false;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`OpenX failed to load ${src}`));
-    document.head.appendChild(script);
-  });
+async function __openxLoadAll() {
+  const sources = [];
+
+  for (const file of __openxParts) {
+    const response = await fetch(new URL(file, import.meta.url), { cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`OpenX failed to load ${file}: HTTP ${response.status}`);
+    }
+    sources.push(await response.text());
+  }
+
+  const source = [
+    'import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";',
+    'import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";',
+    'import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";',
+    ...sources
+  ].join('\n');
+
+  const blob = new Blob([
+    source,
+    '\n//# sourceURL=openx-app-split-runtime.js\n'
+  ], { type: 'text/javascript' });
+
+  const blobUrl = URL.createObjectURL(blob);
+  try {
+    await import(blobUrl);
+    globalThis.__openxSplitAppReady = true;
+    document.dispatchEvent(new CustomEvent('openx:split-app-ready'));
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
 }
 
-for (const __openxPart of __openxParts) {
-  await __openxLoadClassic(__openxPart);
-}
-
-globalThis.__openxSplitAppReady = true;
-document.dispatchEvent(new CustomEvent('openx:split-app-ready'));
+globalThis.__openxSplitAppReadyPromise = __openxLoadAll().catch(error => {
+  console.error('[OpenX] Split app failed to start:', error);
+  const message = document.createElement('div');
+  message.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#111;color:#fff;font:16px/1.5 monospace;padding:24px;overflow:auto;white-space:pre-wrap;';
+  message.textContent = 'OpenX Smartboard could not start.\n\n' + (error?.stack || error?.message || error);
+  document.body.appendChild(message);
+});
