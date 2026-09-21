@@ -18,81 +18,6 @@
         './12-action-highlighter.js'
     ];
 
-    function installToolbarButtonFix() {
-        if (document.documentElement.dataset.openxToolbarFix === '1') return;
-        const moreBtn = document.getElementById('btnMore');
-        const moreMenu = document.getElementById('moreDropdownMenu');
-        const shapesBtn = document.getElementById('btnShapesGroup');
-        const shapesMenu = document.getElementById('shapes-popover');
-        const stylusMenu = document.getElementById('stylus-popover');
-        if (!moreBtn && !shapesBtn) return;
-        document.documentElement.dataset.openxToolbarFix = '1';
-
-        const show = (el, fallbackDisplay) => {
-            if (!el) return;
-            el.classList.remove('hidden');
-            el.style.removeProperty('display');
-            el.style.setProperty('z-index', '1000000', 'important');
-            el.style.setProperty('pointer-events', 'auto', 'important');
-            if (getComputedStyle(el).display === 'none') {
-                el.style.setProperty('display', fallbackDisplay, 'important');
-            }
-        };
-        const hide = (el) => {
-            if (!el) return;
-            el.classList.add('hidden');
-            el.style.setProperty('display', 'none', 'important');
-        };
-        const closeGroups = () => {
-            hide(moreMenu);
-            hide(shapesMenu);
-            hide(stylusMenu);
-        };
-
-        // Own only the two group-button clicks in the capture phase.
-        // No pointerdown preventDefault is used, so the browser still emits click.
-        document.addEventListener('click', (event) => {
-            const target = event.target instanceof Element ? event.target : null;
-            if (!target) return;
-
-            if (moreBtn && target.closest('#btnMore')) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                const opening = !moreMenu || moreMenu.classList.contains('hidden') || getComputedStyle(moreMenu).display === 'none';
-                closeGroups();
-                if (opening) show(moreMenu, 'block');
-                return;
-            }
-
-            if (shapesBtn && target.closest('#btnShapesGroup')) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                const opening = !shapesMenu || shapesMenu.classList.contains('hidden') || getComputedStyle(shapesMenu).display === 'none';
-                closeGroups();
-                if (opening) {
-                    show(shapesMenu, 'flex');
-                    shapesBtn.classList.add('active');
-                }
-                return;
-            }
-
-            if (moreMenu && target.closest('#moreDropdownMenu')) return;
-            if (shapesMenu && target.closest('#shapes-popover')) return;
-            closeGroups();
-        }, true);
-
-        [moreBtn, shapesBtn].filter(Boolean).forEach((btn) => {
-            btn.style.setProperty('pointer-events', 'auto', 'important');
-            btn.style.setProperty('position', 'relative', 'important');
-            btn.style.setProperty('z-index', '1000001', 'important');
-        });
-    }
-
-    // Install immediately: index.html loads this module at the bottom of the page,
-    // so the toolbar elements already exist. This also protects the buttons while
-    // the split files are still being fetched/initialized.
-    installToolbarButtonFix();
-
     try {
         const responses = await Promise.all(parts.map(async (src) => {
             const partUrl = new URL(src, import.meta.url);
@@ -103,7 +28,46 @@
             return response.text();
         }));
 
-        const combinedSource = responses.join('\n');
+        /* ------------------------------------------------------------------
+           FIX: DOMContentLoaded replay shim.
+
+           app.js is a deferred module. Its dynamic `import(blobUrl)` only
+           resolves after the browser has already fired DOMContentLoaded.
+           Any part that uses `document.addEventListener('DOMContentLoaded',
+           fn)` would register into a dead event and never run — this is what
+           was breaking the More button (#btnMore) and the Shapes button
+           (#btnShapesGroup), whose handlers live in 03-import-export-engine.js
+           inside exactly such a listener.
+
+           The shim intercepts those registrations and, if the DOM is already
+           past the loading state, replays the callback on the next tick.
+           Synchronous parts (07, 08, 09, 10, 11) that already use
+           `document.readyState === 'loading'` are unaffected.
+        ------------------------------------------------------------------ */
+        const domReadyShim = `(function () {
+            var _add = document.addEventListener.bind(document);
+            document.addEventListener = function (type, listener, options) {
+                if (type === 'DOMContentLoaded' && document.readyState !== 'loading') {
+                    setTimeout(function () {
+                        try {
+                            var evt = new Event('DOMContentLoaded');
+                            if (typeof listener === 'function') {
+                                listener.call(document, evt);
+                            } else if (listener && typeof listener.handleEvent === 'function') {
+                                listener.handleEvent(evt);
+                            }
+                        } catch (e) {
+                            console.error('DOMContentLoaded replay failed:', e);
+                        }
+                    }, 0);
+                    return;
+                }
+                return _add(type, listener, options);
+            };
+        })();\n`;
+
+        const combinedSource = domReadyShim + responses.join('\n');
+
         const blob = new Blob([combinedSource], { type: 'text/javascript' });
         const blobUrl = URL.createObjectURL(blob);
 
@@ -112,21 +76,21 @@
         } finally {
             URL.revokeObjectURL(blobUrl);
         }
-
-        installToolbarButtonFix();
     } catch (error) {
         console.error('OpenX Smartboard split loader failed:', error);
-        // Keep these two buttons available even if a later feature throws at startup.
-        try {
-            installToolbarButtonFix();
-        } catch (toolbarFixError) {
-            console.error('OpenX toolbar button fix failed:', toolbarFixError);
-        }
         const box = document.createElement('pre');
         box.style.cssText = [
-            'position:fixed', 'inset:20px', 'z-index:2147483647', 'padding:20px',
-            'overflow:auto', 'background:#111', 'color:#ffb4b4', 'border:1px solid #633',
-            'border-radius:12px', 'font:14px/1.5 monospace', 'white-space:pre-wrap'
+            'position:fixed',
+            'inset:20px',
+            'z-index:2147483647',
+            'padding:20px',
+            'overflow:auto',
+            'background:#111',
+            'color:#ffb4b4',
+            'border:1px solid #633',
+            'border-radius:12px',
+            'font:14px/1.5 monospace',
+            'white-space:pre-wrap'
         ].join(';');
         box.textContent =
             'OpenX Smartboard could not load the split JavaScript.\n\n' +
