@@ -889,78 +889,7 @@
   <div id="openxInstantRing" class="openx-instant-ring hidden"></div>
 </div>
 
-<script src="./app.js" type="module"></script>
-<script>
-/* OPENX TEXT PEN / PALM ERASER INPUT GUARD
-   --------------------------------------------------------------
-   Do not change the drawing engine. This guard only prevents a
-   secondary touch/pointer from reaching the existing canvas
-   palm-eraser detector while Text Pen is the selected tool.
-   The first Text Pen pointer is left completely untouched.
-*/
-(() => {
-  const board = document.getElementById('board');
-  if (!board) return;
-
-  const guardedPointers = new Set();
-
-  function isTextPenSelected() {
-    return !!document.querySelector(
-      '.openx-stylus-tool[data-openx-tool="textpen"].active,' +
-      '.horizontal-popover .tool[data-tool="textpen"].active,' +
-      '.tool[data-tool="textpen"].active'
-    );
-  }
-
-  function stopSecondaryTextPenContact(e) {
-    if (!isTextPenSelected()) return false;
-    if (guardedPointers.size === 0) return false;
-
-    // Let the original Text Pen pointer continue normally.
-    if (guardedPointers.has(e.pointerId)) return false;
-
-    // Any additional contact while Text Pen is active is NOT allowed to
-    // reach the existing canvas pointer handlers. In particular, it can
-    // never become the second pointer that creates a palm-eraser cluster.
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    return true;
-  }
-
-  // Capture phase runs before the existing canvas bubble listeners.
-  board.addEventListener('pointerdown', (e) => {
-    if (!isTextPenSelected()) return;
-
-    // First contact: register it and let the original Text Pen code run.
-    if (guardedPointers.size === 0) {
-      guardedPointers.add(e.pointerId);
-      return;
-    }
-
-    // Second / subsequent contact: completely block it.
-    stopSecondaryTextPenContact(e);
-  }, true);
-
-  board.addEventListener('pointermove', (e) => {
-    if (!isTextPenSelected()) return;
-    stopSecondaryTextPenContact(e);
-  }, true);
-
-  board.addEventListener('pointerup', (e) => {
-    guardedPointers.delete(e.pointerId);
-  }, true);
-
-  board.addEventListener('pointercancel', (e) => {
-    guardedPointers.delete(e.pointerId);
-  }, true);
-
-  board.addEventListener('lostpointercapture', (e) => {
-    guardedPointers.delete(e.pointerId);
-  }, true);
-
-  window.addEventListener('blur', () => guardedPointers.clear());
-})();
-</script>
+<script src="app.js" type="module"></script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {
@@ -2037,51 +1966,6 @@
     <iframe id="openx3DWorldFrame" title="OpenX 3D World" allow="fullscreen; autoplay" allowfullscreen></iframe>
   </div>
 </div>
-
-
-
-<!-- OPENX MORE BUTTON HARD FIX
-     Uses capture-phase pointer handling so the More button works even if
-     another module fails before registering its normal listener. -->
-<script>
-(() => {
-  const moreButton = document.getElementById('btnMore');
-  const moreMenu = document.getElementById('moreDropdownMenu');
-  if (!moreButton || !moreMenu) return;
-
-  let handledPointer = false;
-
-  document.addEventListener('pointerdown', (event) => {
-    if (event.target !== moreButton && !moreButton.contains(event.target)) return;
-
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    handledPointer = true;
-
-    const isHidden = moreMenu.classList.contains('hidden');
-    moreMenu.classList.toggle('hidden', !isHidden);
-
-    // Keep other top-level menus closed when More opens.
-    document.getElementById('exportDropdownMenu')?.classList.add('hidden');
-    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
-    document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
-    document.getElementById('openxMenuFlyout')?.classList.add('hidden');
-
-    // Keep the normal button highlight in sync.
-    document.querySelectorAll('.tool').forEach(btn => btn.classList.remove('active'));
-    moreButton.classList.add('active');
-  }, true);
-
-  document.addEventListener('click', (event) => {
-    if (!handledPointer) return;
-    if (event.target !== moreButton && !moreButton.contains(event.target)) return;
-
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    handledPointer = false;
-  }, true);
-})();
-</script>
 
 </body>
 </html>
