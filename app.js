@@ -1,64 +1,62 @@
-/* OpenX Smartboard — split app.js loader.
-   Executes every split part as ONE ES module in the original source order.
-   The code inside the parts is not rewritten.
-*/
-(async () => {
-    const parts = [
-        './01-auth-license-ocr.js',
-        './02-canvas-translate.js',
-        './03-import-export-engine.js',
-        './04-pen-selection-sticky.js',
-        './05-simulations-sketchfab.js',
-        './06-geometry-instruments.js',
-        './07-menus-colors.js',
-        './08-floating-utilities-mindmap.js',
-        './09-ai-import-export-theme.js',
-        './10-clean-ui-rebuild.js',
-        './11-instant-radial-hub.js',
-        './12-action-highlighter.js'
-    ];
+// OpenX Smartboard — split app.js loader
+// Keep this file as type=module. It loads every split part one at a time in
+// the exact same order as the original app.js.
 
-    try {
-        const responses = await Promise.all(parts.map(async (src) => {
-            const partUrl = new URL(src, import.meta.url);
-            const response = await fetch(partUrl, { cache: 'no-cache' });
-            if (!response.ok) {
-                throw new Error(`Failed to load ${src}: HTTP ${response.status}`);
-            }
-            return response.text();
-        }));
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getFirestore, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-        const combinedSource = responses.join('\n');
+// Preserve the original top-level Firebase identifiers for all classic split parts.
+globalThis.initializeApp = initializeApp;
+globalThis.getAuth = getAuth;
+globalThis.signInWithPopup = signInWithPopup;
+globalThis.GoogleAuthProvider = GoogleAuthProvider;
+globalThis.onAuthStateChanged = onAuthStateChanged;
+globalThis.signOut = signOut;
+globalThis.getFirestore = getFirestore;
+globalThis.collection = collection;
+globalThis.query = query;
+globalThis.where = where;
+globalThis.getDocs = getDocs;
+globalThis.doc = doc;
+globalThis.updateDoc = updateDoc;
+globalThis.onSnapshot = onSnapshot;
 
-        // Execute the reconstructed source as one module so all original
-        // top-level let/const/function bindings retain their original scope.
-        const blob = new Blob([combinedSource], { type: 'text/javascript' });
-        const blobUrl = URL.createObjectURL(blob);
+const __openxBase = new URL('./', import.meta.url).href;
+const __openxParts = [
+  '01-text-pen-ocr.js',
+  '02-firebase-auth-license.js',
+  '03-license-key-ui.js',
+  '04-profile-card.js',
+  '05-canvas-engine.js',
+  '06-board-and-menu.js',
+  '07-canvas-sizing-and-tool-actions.js',
+  '08-selection-and-eraser.js',
+  '09-chinese-pen-and-selection.js',
+  '10-simulations.js',
+  '11-geometry-tools.js',
+  '12-stylus-panels-and-menus.js',
+  '13-floating-utilities.js',
+  '14-mindmap-and-ai-chat.js',
+  '15-import-export-and-theme.js',
+  '16-instant-hub.js',
+  '17-global-actions.js'
+];
 
-        try {
-            await import(blobUrl);
-        } finally {
-            URL.revokeObjectURL(blobUrl);
-        }
-    } catch (error) {
-        console.error('OpenX Smartboard split loader failed:', error);
-        const box = document.createElement('pre');
-        box.style.cssText = [
-            'position:fixed',
-            'inset:20px',
-            'z-index:2147483647',
-            'padding:20px',
-            'overflow:auto',
-            'background:#111',
-            'color:#ffb4b4',
-            'border:1px solid #633',
-            'border-radius:12px',
-            'font:14px/1.5 monospace',
-            'white-space:pre-wrap'
-        ].join(';');
-        box.textContent =
-            'OpenX Smartboard could not load the split JavaScript.\n\n' +
-            (error?.stack || error?.message || String(error));
-        document.body.appendChild(box);
-    }
-})();
+function __openxLoadClassic(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL(src, __openxBase).href;
+    script.async = false;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`OpenX failed to load ${src}`));
+    document.head.appendChild(script);
+  });
+}
+
+for (const __openxPart of __openxParts) {
+  await __openxLoadClassic(__openxPart);
+}
+
+globalThis.__openxSplitAppReady = true;
+document.dispatchEvent(new CustomEvent('openx:split-app-ready'));
