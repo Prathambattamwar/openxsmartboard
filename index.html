@@ -2039,5 +2039,49 @@
 </div>
 
 
+
+<!-- OPENX MORE BUTTON HARD FIX
+     Uses capture-phase pointer handling so the More button works even if
+     another module fails before registering its normal listener. -->
+<script>
+(() => {
+  const moreButton = document.getElementById('btnMore');
+  const moreMenu = document.getElementById('moreDropdownMenu');
+  if (!moreButton || !moreMenu) return;
+
+  let handledPointer = false;
+
+  document.addEventListener('pointerdown', (event) => {
+    if (event.target !== moreButton && !moreButton.contains(event.target)) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    handledPointer = true;
+
+    const isHidden = moreMenu.classList.contains('hidden');
+    moreMenu.classList.toggle('hidden', !isHidden);
+
+    // Keep other top-level menus closed when More opens.
+    document.getElementById('exportDropdownMenu')?.classList.add('hidden');
+    document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+    document.getElementById('geometryToolsDropdownMenu')?.classList.add('hidden');
+    document.getElementById('openxMenuFlyout')?.classList.add('hidden');
+
+    // Keep the normal button highlight in sync.
+    document.querySelectorAll('.tool').forEach(btn => btn.classList.remove('active'));
+    moreButton.classList.add('active');
+  }, true);
+
+  document.addEventListener('click', (event) => {
+    if (!handledPointer) return;
+    if (event.target !== moreButton && !moreButton.contains(event.target)) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    handledPointer = false;
+  }, true);
+})();
+</script>
+
 </body>
 </html>
