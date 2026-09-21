@@ -1637,7 +1637,8 @@ function handlePointerEnd(e) {
       points: [...stroke.points],
       color: stroke.color,
       size: stroke.size,
-      isPalm: false
+      isPalm: false,
+      __pageIndex: currentPageIndex   
     };
     shapes.push(finalTextPenStroke);
     redrawBoard();

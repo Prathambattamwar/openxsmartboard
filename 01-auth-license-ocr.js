@@ -8,128 +8,147 @@ let pendingOCRStrokes = [];
 let ocrTimeout = null;
 let textPenProcessing = false;
 
+// FIX: remember which page a stroke belongs to so a late OCR result
+// never lands on a different page.
+function currentPageTag() {
+  return currentPageIndex;
+}
+
 async function processTextPen() {
-  if (textPenProcessing || pendingOCRStrokes.length === 0) return;
+  if (textPenProcessing || pendingOCRStrokes.length === 0) return;
 
-  const strokesToProcess = pendingOCRStrokes.splice(0);
-  const validStrokes = strokesToProcess.filter(
-    stroke => stroke && Array.isArray(stroke.points) && stroke.points.length > 0
-  );
-  if (!validStrokes.length) return;
+  const strokesToProcess = pendingOCRStrokes.splice(0);
+  const validStrokes = strokesToProcess.filter(
+    stroke => stroke && Array.isArray(stroke.points) && stroke.points.length > 0
+  );
+  if (!validStrokes.length) return;
 
-  let minX = Infinity, minY = Infinity;
-  let maxX = -Infinity, maxY = -Infinity;
+  // FIX: tag OCR batches with the page they were drawn on.
+  const originPageIndex = validStrokes[0].__pageIndex ?? currentPageTag();
 
-  const ink = validStrokes.map(stroke => {
-    const xs = [], ys = [], ts = [];
-    stroke.points.forEach((point, index) => {
-      const x = Number(point.x);
-      const y = Number(point.y);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      xs.push(Math.round(x));
-      ys.push(Math.round(y));
-      ts.push(index * 20);
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-    });
-    return [xs, ys, ts];
-  }).filter(stroke => stroke[0].length > 0);
+  let minX = Infinity, minY = Infinity;
+  let maxX = -Infinity, maxY = -Infinity;
 
-  if (!ink.length || !Number.isFinite(minX) || !Number.isFinite(minY)) return;
+  const ink = validStrokes.map(stroke => {
+    const xs = [], ys = [], ts = [];
+    stroke.points.forEach((point, index) => {
+      const x = Number(point.x);
+      const y = Number(point.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      xs.push(Math.round(x));
+      ys.push(Math.round(y));
+      ts.push(index * 20);
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    });
+    return [xs, ys, ts];
+  }).filter(stroke => stroke[0].length > 0);
 
-  const padding = 20;
-  const textX = Math.max(0, minX - padding);
-  const textY = Math.max(0, minY - padding);
-  const width = Math.max(1, maxX - minX + padding * 2);
-  const height = Math.max(1, maxY - minY + padding * 2);
+  if (!ink.length || !Number.isFinite(minX) || !Number.isFinite(minY)) return;
 
-  const payload = {
-    app_version: 0.4,
-    api_level: '537.36',
-    device: navigator.userAgent || 'Mozilla/5.0',
-    input_type: 0,
-    options: 'enable_pre_space',
-    requests: [{
-      writing_guide: {
-        writing_area: {
-          width: Math.max(1, canvas.width),
-          height: Math.max(1, canvas.height)
-        }
-      },
-      pre_context: '',
-      max_num_results: 1,
-      max_completions: 0,
-      language: (() => {
-        const langSelect = document.getElementById('textPenInputLang');
-        return langSelect ? langSelect.value : 'en';
-      })(),
-      ink
-    }]
-  };
+  // FIX: use CSS pixels (logical) for the writing guide, not physical pixels.
+  const cssWidth  = parseFloat(canvas.style.width)  || canvas.clientWidth  || window.innerWidth;
+  const cssHeight = parseFloat(canvas.style.height) || canvas.clientHeight || window.innerHeight;
 
-  textPenProcessing = true;
-  try {
-    const response = await fetch(
-      'https://www.google.com/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }
-    );
-    if (!response.ok) throw new Error(`Google Handwriting API HTTP ${response.status}`);
+  const langSelect = document.getElementById('textPenInputLang');
+  const language = (langSelect && langSelect.value) ? langSelect.value : 'en';
 
-    const result = await response.json();
-    const recognizedText = result?.[0] === 'SUCCESS'
-      ? result?.[1]?.[0]?.[1]?.[0]
-      : '';
+  const payload = {
+    app_version: 0.4,
+    api_level: '537.36',
+    device: navigator.platform || 'web',
+    input_type: 0,
+    options: 'enable_pre_space',
+    requests: [{
+      writing_guide: {
+        writing_area: {
+          width:  Math.max(1, Math.round(cssWidth)),
+          height: Math.max(1, Math.round(cssHeight))
+        }
+      },
+      pre_context: '',
+      max_num_results: 1,
+      max_completions: 0,
+      language,
+      ink
+    }]
+  };
 
-    if (typeof recognizedText !== 'string' || !recognizedText.trim()) return;
+  textPenProcessing = true;
+  try {
+    const response = await fetch(
+      'https://www.google.com/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }
+    );
+    if (!response.ok) throw new Error(`Google Handwriting API HTTP ${response.status}`);
 
-    const text = recognizedText.trim();
-    shapes = shapes.filter(shape => !validStrokes.includes(shape));
+    const result = await response.json();
 
-    // 1. Original handwriting ka exact area calculate karein
-    const originalWidth = maxX - minX;
-    const originalHeight = Math.max(16, maxY - minY); 
-    
-    // 2. Text ka size exactly aadha (50%) karein
-    const newTextHeight = originalHeight / 2; 
-    const size = newTextHeight / 5; // OpenX font logic
-    
-    // 3. PERFECT POSITION: Text ko exactly handwriting ke andar (inside) laane ka math
-    // X: Wahi se start hoga jahan pen rakha tha
-    // Y: Original box ke vertically center mein set karega
-    const exactInsideX = minX;
-    const exactInsideY = minY + (originalHeight / 4);
+    // FIX: Google sometimes returns ['SUCCESS', ...] and sometimes
+    // just wraps the text. Try the standard path, then a shallow fallback.
+    let recognizedText = '';
+    if (result?.[0] === 'SUCCESS') {
+      recognizedText = result?.[1]?.[0]?.[1]?.[0] ?? '';
+    }
+    if (!recognizedText && Array.isArray(result?.[1]?.[0]?.[1])) {
+      recognizedText = result[1][0][1][0] ?? '';
+    }
 
-    shapes.push({
-      tool: 'text',
-      text,
-      x: exactInsideX, 
-      y: exactInsideY,
-      color: validStrokes[0].color || '#000000',
-      size: size,
-      w: newTextHeight * 3, // rough width
-      h: newTextHeight
-    });
+    if (typeof recognizedText !== 'string' || !recognizedText.trim()) {
+      // Nothing recognized — leave the handwriting alone.
+      return;
+    }
 
-    saveState();
-    redrawBoard();
-} catch (error) {
-    console.error('Smartboard Text Pen recognition failed:', error);
-    // Restore strokes if recognition fails so the user's handwriting is not lost.
-    pendingOCRStrokes.unshift(...validStrokes);
-  } finally {
-    textPenProcessing = false; // <--- YEH LINE ZAROORI HAI, varna text pen dobara nahi chalega
-    if (pendingOCRStrokes.length) {
-      clearTimeout(ocrTimeout);
-      // Timeout increased to 2.5 seconds
-      ocrTimeout = setTimeout(processTextPen, 2500);
-    }
-  }
+    // FIX: if the user moved to another page while we were waiting,
+    // don't paint the text onto the wrong page. Just drop the result.
+    if (originPageIndex !== currentPageIndex) {
+      console.warn('Text Pen: OCR finished after page change — dropping result.');
+      return;
+    }
+
+    const text = recognizedText.trim();
+    const strokeSet = new Set(validStrokes);
+    shapes = shapes.filter(shape => !strokeSet.has(shape));
+
+    // FIX: font size fills the original handwriting box.
+    const originalHeight = Math.max(16, maxY - minY);
+    const fontSizePx = Math.max(14, Math.round(originalHeight * 0.75));
+    const size = fontSizePx / 5;              // OpenX text shape renders size*5
+
+    // FIX: baseline placement so the text sits inside the original box.
+    const exactInsideX = minX;
+    const exactInsideY = minY + originalHeight * 0.8;
+
+    shapes.push({
+      tool: 'text',
+      text,
+      x: exactInsideX,
+      y: exactInsideY,
+      color: validStrokes[0].color || '#ffffff',
+      size,
+      w: Math.max(40, text.length * fontSizePx * 0.6),
+      h: originalHeight
+    });
+
+    saveState();
+    syncCurrentPage();     // FIX: persist into pagesData so page navigation keeps the text
+    redrawBoard();
+  } catch (error) {
+    console.error('Smartboard Text Pen recognition failed:', error);
+    pendingOCRStrokes.unshift(...validStrokes);
+  } finally {
+    textPenProcessing = false;
+    if (pendingOCRStrokes.length) {
+      clearTimeout(ocrTimeout);
+      ocrTimeout = setTimeout(processTextPen, 2500);
+    }
+  }
 }
 
 const firebaseConfig = {
