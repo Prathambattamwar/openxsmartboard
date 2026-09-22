@@ -1585,48 +1585,56 @@ document.querySelectorAll('.tool:not(#btnOpenSimulations):not(#btnOpenProfile):n
 
   button.addEventListener('pointerdown', (e) => {
     const targetBtn = e.currentTarget;
+    const isStylusGroup = targetBtn.id === 'btnStylusGroup';
+    const isShapesGroup = targetBtn.id === 'btnShapesGroup';
     const selectedTool = targetBtn.dataset.tool;
+
+    /* Group buttons in the original HTML intentionally do not have
+       data-tool attributes. Detect them by id BEFORE requiring
+       selectedTool so Stylus Tools / Shapes can always open. */
+    if (isStylusGroup || isShapesGroup) {
+      e.preventDefault();
+      e.stopPropagation();
+      const groupKey = isStylusGroup ? 'stylus' : 'shapes';
+      const popoverId = isStylusGroup ? 'stylus-popover' : 'shapes-popover';
+      const otherPopoverId = isStylusGroup ? 'shapes-popover' : 'stylus-popover';
+      tapCounts[groupKey] = (tapCounts[groupKey] || 0) + 1;
+      clearTimeout(tapTimers[groupKey]);
+
+      if (tapCounts[groupKey] === 1) {
+        closePopovers();
+        document.getElementById(otherPopoverId)?.classList.add('hidden');
+        const popover = document.getElementById(popoverId);
+        popover?.classList.remove('hidden');
+        document.querySelectorAll('.toolbar-bottom .tool').forEach(btn => btn.classList.remove('active'));
+        targetBtn.classList.add('active');
+      } else if (tapCounts[groupKey] === 2) {
+        closePopovers();
+        if (sizePicker) {
+          sizePicker.max = toolMaxSizes[S.currentTool] || 50;
+          sizePicker.value = toolSizes[S.currentTool] || S.currentSize || 3;
+          if (sizeValueDisplay) sizeValueDisplay.textContent = `${sizePicker.value}px`;
+          updateSizePreview();
+          positionPopover(document.getElementById('size-popover'), targetBtn);
+        }
+      } else {
+        closePopovers();
+        positionPopover(document.getElementById('color-popover'), targetBtn);
+        tapCounts[groupKey] = 0;
+      }
+
+      tapTimers[groupKey] = setTimeout(() => { tapCounts[groupKey] = 0; }, 400);
+      return;
+    }
+
     if (!selectedTool) return;
 
     if (['sticky','image','text'].includes(selectedTool)) {
       handleToolAction(selectedTool); return;
     }
 
-    const isStylusGroup = targetBtn.id === 'btnStylusGroup';
-    const isShapesGroup = targetBtn.id === 'btnShapesGroup';
     const isSubTool = targetBtn.closest('.horizontal-popover');
     let toolName = selectedTool;
-
-    if (isStylusGroup || isShapesGroup) {
-      e.stopPropagation();
-      const popoverId = isStylusGroup ? 'stylus-popover' : 'shapes-popover';
-      const otherPopoverId = isStylusGroup ? 'shapes-popover' : 'stylus-popover';
-      tapCounts[toolName] = (tapCounts[toolName] || 0) + 1;
-      clearTimeout(tapTimers[toolName]);
-
-      if (tapCounts[toolName] === 1) {
-        closePopovers();
-        document.getElementById(otherPopoverId)?.classList.add('hidden');
-        document.getElementById(popoverId)?.classList.remove('hidden');
-        document.querySelectorAll('.tool[data-tool]:not(.horizontal-popover .tool)').forEach(btn => btn.classList.remove('active'));
-        targetBtn.classList.add('active');
-      } else if (tapCounts[toolName] === 2) {
-        closePopovers();
-        if (sizePicker) {
-          sizePicker.max = toolMaxSizes[S.currentTool] || 50;
-          sizePicker.value = toolSizes[S.currentTool];
-          if (sizeValueDisplay) sizeValueDisplay.textContent = `${toolSizes[S.currentTool]}px`;
-          updateSizePreview();
-          positionPopover(document.getElementById('size-popover'), targetBtn);
-        }
-      } else if (tapCounts[toolName] >= 3) {
-        closePopovers();
-        positionPopover(document.getElementById('color-popover'), targetBtn);
-        tapCounts[toolName] = 0;
-      }
-      tapTimers[toolName] = setTimeout(() => { tapCounts[toolName] = 0; }, 400);
-      return;
-    }
 
     if (isSubTool) {
       e.stopPropagation();

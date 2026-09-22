@@ -13,14 +13,6 @@ import { S } from './state.js';
 (() => {
   const byId = id => document.getElementById(id);
   const hideMore = () => byId('moreDropdownMenu')?.classList.add('hidden');
-  byId('btnMore')?.addEventListener('click', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    const menu = byId('moreDropdownMenu');
-    if (!menu) return;
-    menu.classList.toggle('hidden');
-  });
-
   const showUtility = (title, body) => {
     const modal = byId('openxUtilityModal');
     const content = byId('openxUtilityContent');
@@ -39,14 +31,6 @@ import { S } from './state.js';
     e.stopPropagation();
     window.handleToolAction?.('image');
     hideMore();
-  });
-
-  byId('moreAI')?.addEventListener('click', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    hideMore();
-    if (typeof window.openOpenXAI === 'function') window.openOpenXAI();
-    else console.warn('OpenX AI module is not loaded.');
   });
 
   byId('more3DWorld')?.addEventListener('click', e => {
