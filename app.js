@@ -4025,16 +4025,52 @@ function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight
   document.body.appendChild(note);
 }
 
+// ============================================================================
+
 
 // ============================================================================
-// OPENX SMARTBOARD — SPLIT APP LOADER
-// The second file is evaluated in this same module scope so the existing
-// globals/functions/state continue to behave exactly as they did before the
-// split. Top-level await also keeps DOMContentLoaded timing intact.
+// OPENX TWO-FILE SCOPE BRIDGE
+// Keeps the original lexical state live for app-features.js. No fetch/eval.
 // ============================================================================
-const __openxFeaturesSource = await (await fetch(
-  new URL('./app-features.js', import.meta.url),
-  { cache: 'no-cache' }
-)).text();
+const __OPENX_SCOPE = globalThis.__OPENX_SCOPE || (globalThis.__OPENX_SCOPE = {});
+Object.defineProperties(__OPENX_SCOPE, {
+  "canvas": { get: () => canvas },
+  "closePopovers": { get: () => closePopovers },
+  "currentBgColor": { get: () => currentBgColor, set: (v) => { currentBgColor = v; } },
+  "currentBgPattern": { get: () => currentBgPattern, set: (v) => { currentBgPattern = v; } },
+  "currentColor": { get: () => currentColor, set: (v) => { currentColor = v; } },
+  "currentPageIndex": { get: () => currentPageIndex, set: (v) => { currentPageIndex = v; } },
+  "currentSize": { get: () => currentSize, set: (v) => { currentSize = v; } },
+  "currentTool": { get: () => currentTool, set: (v) => { currentTool = v; } },
+  "draftCtx": { get: () => draftCtx },
+  "handleToolAction": { get: () => handleToolAction },
+  "isDragging": { get: () => isDragging, set: (v) => { isDragging = v; } },
+  "isResizing": { get: () => isResizing, set: (v) => { isResizing = v; } },
+  "lassoBox": { get: () => lassoBox, set: (v) => { lassoBox = v; } },
+  "loadPage": { get: () => loadPage },
+  "mainColorPicker": { get: () => mainColorPicker },
+  "openPagePicker": { get: () => openPagePicker },
+  "pagesData": { get: () => pagesData, set: (v) => { pagesData = v; } },
+  "redrawBoard": { get: () => redrawBoard },
+  "renderShapesToCanvas": { get: () => renderShapesToCanvas },
+  "resizeShape": { get: () => resizeShape, set: (v) => { resizeShape = v; } },
+  "saveState": { get: () => saveState },
+  "selectedShapes": { get: () => selectedShapes, set: (v) => { selectedShapes = v; } },
+  "selectionMenu": { get: () => selectionMenu },
+  "selectionResizeState": { get: () => selectionResizeState, set: (v) => { selectionResizeState = v; } },
+  "setRoughPanelHeight": { get: () => setRoughPanelHeight },
+  "setToolSize": { get: () => setToolSize },
+  "shapes": { get: () => shapes, set: (v) => { shapes = v; } },
+  "toolColors": { get: () => toolColors },
+  "toolMaxSizes": { get: () => toolMaxSizes },
+  "toolSizes": { get: () => toolSizes },
+  "updateSizePreview": { get: () => updateSizePreview },
+  "updateTheme": { get: () => updateTheme },
+  "updateToolIcons": { get: () => updateToolIcons },
+});
 
-eval(__openxFeaturesSource + '\n//# sourceURL=app-features.js');
+// Load the feature half only after the complete core half has initialized.
+// Dynamic import is used only for sequencing; no top-level await is required.
+import('./app-features.js').catch((error) => {
+  console.error('[OpenX] Failed to load app-features.js:', error);
+});

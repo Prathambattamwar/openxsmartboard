@@ -1,4 +1,7 @@
-// ============================================================================
+// OpenX Smartboard — feature half. Loaded after app.js core initialization.
+const __OPENX_SCOPE = globalThis.__OPENX_SCOPE;
+if (!__OPENX_SCOPE) throw new Error('[OpenX] Core scope bridge is missing.');
+
 // --- PREMIUM SIMULATIONS INTEGRATION ---
 // ============================================================================
 
@@ -374,7 +377,7 @@ function openSimModal(e) {
     e.stopPropagation();
   }
   // Close other open popovers and dropdowns
-  if (typeof closePopovers === 'function') closePopovers();
+  if (typeof __OPENX_SCOPE.closePopovers === 'function') __OPENX_SCOPE.closePopovers();
   document.getElementById('moreDropdownMenu')?.classList.add('hidden');
   document.getElementById('mainMenuDropdown')?.classList.add('hidden');
 
@@ -756,7 +759,7 @@ function renderCompass() {
     if (!cCtx) return;
     cCtx.clearRect(0, 0, compW, compH);
     const s = compass.scale;
-    compass.color = (typeof currentColor !== 'undefined' ? currentColor : '#22c55e');
+    compass.color = (typeof __OPENX_SCOPE.currentColor !== 'undefined' ? __OPENX_SCOPE.currentColor : '#22c55e');
     const scaledLeg = compass.legLen * s;
     const px = compass.x + compass.radius * Math.cos(compass.angle);
     const py = compass.y + compass.radius * Math.sin(compass.angle);
@@ -860,22 +863,22 @@ window.addEventListener('pointermove', function(e) {
         while (diff < -Math.PI) diff += 2 * Math.PI;
         compass.drawAccumulated += diff;
         
-        const useColor = typeof currentColor !== 'undefined' ? currentColor : '#000000';
-        const useSize = typeof currentSize !== 'undefined' ? currentSize : 3;
+        const useColor = typeof __OPENX_SCOPE.currentColor !== 'undefined' ? __OPENX_SCOPE.currentColor : '#000000';
+        const useSize = typeof __OPENX_SCOPE.currentSize !== 'undefined' ? __OPENX_SCOPE.currentSize : 3;
 
         // Draw perfect LIVE Preview on Draft Canvas using math, not mouse paths
-        if(typeof draftCtx !== 'undefined' && draftCtx) {
-            draftCtx.save();
-            draftCtx.globalCompositeOperation = 'source-over';
-            draftCtx.strokeStyle = useColor;
-            draftCtx.lineWidth = useSize;
-            draftCtx.lineCap = 'round';
-            draftCtx.beginPath();
+        if(typeof __OPENX_SCOPE.draftCtx !== 'undefined' && __OPENX_SCOPE.draftCtx) {
+            __OPENX_SCOPE.draftCtx.save();
+            __OPENX_SCOPE.draftCtx.globalCompositeOperation = 'source-over';
+            __OPENX_SCOPE.draftCtx.strokeStyle = useColor;
+            __OPENX_SCOPE.draftCtx.lineWidth = useSize;
+            __OPENX_SCOPE.draftCtx.lineCap = 'round';
+            __OPENX_SCOPE.draftCtx.beginPath();
             
             let ccw = compass.drawAccumulated < 0;
-            draftCtx.arc(compass.x, compass.y, compass.radius, compass.drawStartA, compass.drawStartA + compass.drawAccumulated, ccw);
-            draftCtx.stroke();
-            draftCtx.restore();
+            __OPENX_SCOPE.draftCtx.arc(compass.x, compass.y, compass.radius, compass.drawStartA, compass.drawStartA + compass.drawAccumulated, ccw);
+            __OPENX_SCOPE.draftCtx.stroke();
+            __OPENX_SCOPE.draftCtx.restore();
         }
         
         compass.lastA = ca;
@@ -886,12 +889,12 @@ window.addEventListener('pointermove', function(e) {
 
 window.addEventListener('pointerup', function() {
     if (compass.action === 'draw' && Math.abs(compass.drawAccumulated) > 0.05) {
-        const useColor = typeof currentColor !== 'undefined' ? currentColor : '#000000';
-        const useSize = typeof currentSize !== 'undefined' ? currentSize : 3;
+        const useColor = typeof __OPENX_SCOPE.currentColor !== 'undefined' ? __OPENX_SCOPE.currentColor : '#000000';
+        const useSize = typeof __OPENX_SCOPE.currentSize !== 'undefined' ? __OPENX_SCOPE.currentSize : 3;
         
         // FIX: If they drew a full 360 circle, save it natively as a Circle object!
         if (Math.abs(compass.drawAccumulated) >= Math.PI * 1.95) {
-            shapes.push({ tool: 'circle', x: compass.x, y: compass.y, radius: compass.radius, color: useColor, size: useSize });
+            __OPENX_SCOPE.shapes.push({ tool: 'circle', x: compass.x, y: compass.y, radius: compass.radius, color: useColor, size: useSize });
         } else {
             // FIX: If it's a partial arc, generate a dense, mathematically perfect array of points
             const perfectPoints = [];
@@ -905,12 +908,12 @@ window.addEventListener('pointerup', function() {
                     y: compass.y + compass.radius * Math.sin(currentA)
                 });
             }
-            shapes.push({ tool: 'pen', points: perfectPoints, color: useColor, size: useSize });
+            __OPENX_SCOPE.shapes.push({ tool: 'pen', points: perfectPoints, color: useColor, size: useSize });
         }
 
-        if(typeof draftCtx !== 'undefined' && draftCtx) draftCtx.clearRect(0, 0, canvas.width, canvas.height);
-        if(typeof saveState === 'function') saveState();
-        if(typeof redrawBoard === 'function') redrawBoard();
+        if(typeof __OPENX_SCOPE.draftCtx !== 'undefined' && __OPENX_SCOPE.draftCtx) __OPENX_SCOPE.draftCtx.clearRect(0, 0, __OPENX_SCOPE.canvas.width, __OPENX_SCOPE.canvas.height);
+        if(typeof __OPENX_SCOPE.saveState === 'function') __OPENX_SCOPE.saveState();
+        if(typeof __OPENX_SCOPE.redrawBoard === 'function') __OPENX_SCOPE.redrawBoard();
     }
     compass.action = null;
 });
@@ -1035,7 +1038,7 @@ window.updateArms = function() {
         tickG.style.display='block'; tickC.setAttribute('cx',lx.toFixed(1)); tickC.setAttribute('cy',(ly-38).toFixed(1)); tickT.setAttribute('x',lx.toFixed(1)); tickT.setAttribute('y',(ly-38).toFixed(1));
     } else { angleArc.setAttribute('d',''); angleLabel.textContent=''; tickG.style.display='none'; }
     
-    let colorToUse = typeof currentColor !== 'undefined' ? currentColor : '#000000';
+    let colorToUse = typeof __OPENX_SCOPE.currentColor !== 'undefined' ? __OPENX_SCOPE.currentColor : '#000000';
     handleA.c.setAttribute('fill', colorToUse);
     armMoving.setAttribute('stroke', colorToUse);
     angleArc.setAttribute('stroke', colorToUse);
@@ -1050,7 +1053,7 @@ function updateProt() {
 }
 
 function drawProtractorLine() {
-    const cRect = canvas.getBoundingClientRect();
+    const cRect = __OPENX_SCOPE.canvas.getBoundingClientRect();
     const bx = protPosX - cRect.left;
     const by = protPosY - cRect.top;
     const containerWidth = parseFloat(protContainer.style.width) || protWidth;
@@ -1059,11 +1062,11 @@ function drawProtractorLine() {
     const ax = bx + lineLen * Math.cos(-totalRad);
     const ay = by + lineLen * Math.sin(-totalRad);
 
-    let colorToUse = typeof currentColor !== 'undefined' ? currentColor : '#000000';
-    let sizeToUse = typeof currentSize !== 'undefined' ? currentSize : 3;
-    shapes.push({ tool: 'line', x1: bx, y1: by, x2: ax, y2: ay, color: colorToUse, size: sizeToUse });
-    if(typeof saveState === 'function') saveState();
-    if(typeof redrawBoard === 'function') redrawBoard();
+    let colorToUse = typeof __OPENX_SCOPE.currentColor !== 'undefined' ? __OPENX_SCOPE.currentColor : '#000000';
+    let sizeToUse = typeof __OPENX_SCOPE.currentSize !== 'undefined' ? __OPENX_SCOPE.currentSize : 3;
+    __OPENX_SCOPE.shapes.push({ tool: 'line', x1: bx, y1: by, x2: ax, y2: ay, color: colorToUse, size: sizeToUse });
+    if(typeof __OPENX_SCOPE.saveState === 'function') __OPENX_SCOPE.saveState();
+    if(typeof __OPENX_SCOPE.redrawBoard === 'function') __OPENX_SCOPE.redrawBoard();
 }
 
 const pDown = (e, ac) => {
@@ -1245,7 +1248,7 @@ function rPD(e) {
     if (!rulerVisible || !e.target.closest('#ruler-canvas')) return;
     const p = e.touches ? e.touches[0] : e;
     const sn = snapRuler(p.clientX, p.clientY);
-    const dr = canvas.getBoundingClientRect();
+    const dr = __OPENX_SCOPE.canvas.getBoundingClientRect();
     rLSX = sn.x - dr.left; rLSY = sn.y - dr.top; rLCX = rLSX; rLCY = rLSY;
     rLA = true;
     rulerTracePoints = [{ x: rLSX, y: rLSY }];
@@ -1256,24 +1259,24 @@ function rPM(e) {
     if (!rLA) return;
     const p = e.touches ? e.touches[0] : e;
     const sn = snapRuler(p.clientX, p.clientY);
-    const dr = canvas.getBoundingClientRect();
+    const dr = __OPENX_SCOPE.canvas.getBoundingClientRect();
     rLCX = sn.x - dr.left; rLCY = sn.y - dr.top;
     rulerTracePoints.push({ x: rLCX, y: rLCY });
 
-    if(typeof draftCtx !== 'undefined' && draftCtx) {
-        draftCtx.clearRect(0, 0, canvas.width, canvas.height);
-        draftCtx.save();
-        draftCtx.globalCompositeOperation = 'source-over';
-        let colorToUse = typeof currentColor !== 'undefined' ? currentColor : '#000000';
-        let sizeToUse = typeof currentSize !== 'undefined' ? currentSize : 3;
-        draftCtx.strokeStyle = colorToUse;
-        draftCtx.lineWidth = sizeToUse;
-        draftCtx.lineCap = 'round';
-        draftCtx.beginPath();
-        draftCtx.moveTo(rLSX, rLSY);
-        draftCtx.lineTo(rLCX, rLCY);
-        draftCtx.stroke();
-        draftCtx.restore();
+    if(typeof __OPENX_SCOPE.draftCtx !== 'undefined' && __OPENX_SCOPE.draftCtx) {
+        __OPENX_SCOPE.draftCtx.clearRect(0, 0, __OPENX_SCOPE.canvas.width, __OPENX_SCOPE.canvas.height);
+        __OPENX_SCOPE.draftCtx.save();
+        __OPENX_SCOPE.draftCtx.globalCompositeOperation = 'source-over';
+        let colorToUse = typeof __OPENX_SCOPE.currentColor !== 'undefined' ? __OPENX_SCOPE.currentColor : '#000000';
+        let sizeToUse = typeof __OPENX_SCOPE.currentSize !== 'undefined' ? __OPENX_SCOPE.currentSize : 3;
+        __OPENX_SCOPE.draftCtx.strokeStyle = colorToUse;
+        __OPENX_SCOPE.draftCtx.lineWidth = sizeToUse;
+        __OPENX_SCOPE.draftCtx.lineCap = 'round';
+        __OPENX_SCOPE.draftCtx.beginPath();
+        __OPENX_SCOPE.draftCtx.moveTo(rLSX, rLSY);
+        __OPENX_SCOPE.draftCtx.lineTo(rLCX, rLCY);
+        __OPENX_SCOPE.draftCtx.stroke();
+        __OPENX_SCOPE.draftCtx.restore();
     }
     e.preventDefault();
 }
@@ -1282,12 +1285,12 @@ function rPU() {
     if (!rLA) return;
     rLA = false;
     if (rulerTracePoints.length > 1) {
-        let colorToUse = typeof currentColor !== 'undefined' ? currentColor : '#000000';
-        let sizeToUse = typeof currentSize !== 'undefined' ? currentSize : 3;
-        shapes.push({ tool: 'line', x1: rLSX, y1: rLSY, x2: rLCX, y2: rLCY, color: colorToUse, size: sizeToUse });
-        if(typeof draftCtx !== 'undefined' && draftCtx) draftCtx.clearRect(0, 0, canvas.width, canvas.height);
-        if(typeof saveState === 'function') saveState();
-        if(typeof redrawBoard === 'function') redrawBoard();
+        let colorToUse = typeof __OPENX_SCOPE.currentColor !== 'undefined' ? __OPENX_SCOPE.currentColor : '#000000';
+        let sizeToUse = typeof __OPENX_SCOPE.currentSize !== 'undefined' ? __OPENX_SCOPE.currentSize : 3;
+        __OPENX_SCOPE.shapes.push({ tool: 'line', x1: rLSX, y1: rLSY, x2: rLCX, y2: rLCY, color: colorToUse, size: sizeToUse });
+        if(typeof __OPENX_SCOPE.draftCtx !== 'undefined' && __OPENX_SCOPE.draftCtx) __OPENX_SCOPE.draftCtx.clearRect(0, 0, __OPENX_SCOPE.canvas.width, __OPENX_SCOPE.canvas.height);
+        if(typeof __OPENX_SCOPE.saveState === 'function') __OPENX_SCOPE.saveState();
+        if(typeof __OPENX_SCOPE.redrawBoard === 'function') __OPENX_SCOPE.redrawBoard();
     }
 }
 
@@ -1551,10 +1554,10 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     const pixel = sCtx.getImageData(x, y, 1, 1).data;
     const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(v => v.toString(16).padStart(2, '0')).join('');
     
-    currentColor = hex; 
-    toolColors[currentTool] = hex; 
-    if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = hex; 
-    if (typeof updateSizePreview === 'function') updateSizePreview(); 
+    __OPENX_SCOPE.currentColor = hex; 
+    __OPENX_SCOPE.toolColors[__OPENX_SCOPE.currentTool] = hex; 
+    if (typeof __OPENX_SCOPE.mainColorPicker !== 'undefined' && __OPENX_SCOPE.mainColorPicker) __OPENX_SCOPE.mainColorPicker.value = hex; 
+    if (typeof __OPENX_SCOPE.updateSizePreview === 'function') __OPENX_SCOPE.updateSizePreview(); 
     refresh();
   };
 
@@ -1574,18 +1577,18 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
   // Native picker fallback (hidden but functional for preview click)
   const picker = document.createElement('input');
   picker.type = 'color'; 
-  picker.value = toolColors[currentTool] || '#000000'; 
+  picker.value = __OPENX_SCOPE.toolColors[__OPENX_SCOPE.currentTool] || '#000000'; 
   picker.style.cssText='position:absolute;opacity:0;width:1px;height:1px;pointer-events:none';
   colorsBox.appendChild(picker);
 
   const refresh = () => {
-    const c = toolColors[currentTool] || '#000000';
+    const c = __OPENX_SCOPE.toolColors[__OPENX_SCOPE.currentTool] || '#000000';
     preview.style.background = c; picker.value = c;
-    size.max = toolMaxSizes[currentTool] || 100; size.value = toolSizes[currentTool] || 3;
-    title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
+    size.max = __OPENX_SCOPE.toolMaxSizes[__OPENX_SCOPE.currentTool] || 100; size.value = __OPENX_SCOPE.toolSizes[__OPENX_SCOPE.currentTool] || 3;
+    title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || __OPENX_SCOPE.currentTool;
   };
   
-  const open = () => { closePopovers(); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false'); refresh(); };
+  const open = () => { __OPENX_SCOPE.closePopovers(); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden','false'); refresh(); };
   const close = () => { modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); };
 
   // Capture phase prevents the old horizontal stylus popover from opening.
@@ -1596,9 +1599,9 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
   
   tray.addEventListener('click', e => {
     const b = e.target.closest('.openx-stylus-tool'); if (!b) return;
-    currentTool = b.dataset.openxTool; currentColor = toolColors[currentTool] || '#000000'; currentSize = toolSizes[currentTool] || 4;
+    __OPENX_SCOPE.currentTool = b.dataset.openxTool; __OPENX_SCOPE.currentColor = __OPENX_SCOPE.toolColors[__OPENX_SCOPE.currentTool] || '#000000'; __OPENX_SCOPE.currentSize = __OPENX_SCOPE.toolSizes[__OPENX_SCOPE.currentTool] || 4;
     tray.querySelectorAll('.openx-stylus-tool').forEach(x => x.classList.toggle('active', x === b));
-    document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === currentTool));
+    document.querySelectorAll('.horizontal-popover .tool').forEach(x => x.classList.toggle('active', x.dataset.tool === __OPENX_SCOPE.currentTool));
     refresh();
   });
 
@@ -1609,10 +1612,10 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     }
   });
   
-  size.addEventListener('input', () => { setToolSize(currentTool, Number(size.value)); currentSize = Number(size.value); updateSizePreview(); });
+  size.addEventListener('input', () => { __OPENX_SCOPE.setToolSize(__OPENX_SCOPE.currentTool, Number(size.value)); __OPENX_SCOPE.currentSize = Number(size.value); __OPENX_SCOPE.updateSizePreview(); });
   
   preview.addEventListener('click', () => picker.click());
-  picker.addEventListener('input', () => { currentColor = picker.value; toolColors[currentTool] = currentColor; if (mainColorPicker) mainColorPicker.value = currentColor; updateSizePreview(); refresh(); });
+  picker.addEventListener('input', () => { __OPENX_SCOPE.currentColor = picker.value; __OPENX_SCOPE.toolColors[__OPENX_SCOPE.currentTool] = __OPENX_SCOPE.currentColor; if (__OPENX_SCOPE.mainColorPicker) __OPENX_SCOPE.mainColorPicker.value = __OPENX_SCOPE.currentColor; __OPENX_SCOPE.updateSizePreview(); refresh(); });
 })();
 
 
@@ -1628,8 +1631,8 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     modal.classList.remove('hidden');
   };
 
-  byId('moreSticky')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('sticky'); hideMore(); });
-  byId('moreImage')?.addEventListener('click', e => { e.stopPropagation(); handleToolAction('image'); hideMore(); });
+  byId('moreSticky')?.addEventListener('click', e => { e.stopPropagation(); __OPENX_SCOPE.handleToolAction('sticky'); hideMore(); });
+  byId('moreImage')?.addEventListener('click', e => { e.stopPropagation(); __OPENX_SCOPE.handleToolAction('image'); hideMore(); });
   byId('more3DWorld')?.addEventListener('click', e => {
     e.stopPropagation();
     hideMore();
@@ -1657,18 +1660,18 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
 
   document.querySelectorAll('[data-layout]').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
-    currentBgPattern = btn.dataset.layout;
-    localStorage.setItem('smartboard_bgPattern', currentBgPattern);
-    redrawBoard(); hideMore();
+    __OPENX_SCOPE.currentBgPattern = btn.dataset.layout;
+    localStorage.setItem('smartboard_bgPattern', __OPENX_SCOPE.currentBgPattern);
+    __OPENX_SCOPE.redrawBoard(); hideMore();
     byId('themeLayoutSub')?.classList.add('hidden');
   }));
   document.querySelectorAll('[data-bg]').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
-    currentBgColor = btn.dataset.bg; localStorage.setItem('smartboard_bgColor', currentBgColor);
-    updateTheme(currentBgColor); redrawBoard(); hideMore(); byId('themeColorSub')?.classList.add('hidden');
+    __OPENX_SCOPE.currentBgColor = btn.dataset.bg; localStorage.setItem('smartboard_bgColor', __OPENX_SCOPE.currentBgColor);
+    __OPENX_SCOPE.updateTheme(__OPENX_SCOPE.currentBgColor); __OPENX_SCOPE.redrawBoard(); hideMore(); byId('themeColorSub')?.classList.add('hidden');
   }));
   byId('moreCustomBg')?.addEventListener('input', e => {
-    currentBgColor = e.target.value; localStorage.setItem('smartboard_bgColor', currentBgColor); updateTheme(currentBgColor); redrawBoard();
+    __OPENX_SCOPE.currentBgColor = e.target.value; localStorage.setItem('smartboard_bgColor', __OPENX_SCOPE.currentBgColor); __OPENX_SCOPE.updateTheme(__OPENX_SCOPE.currentBgColor); __OPENX_SCOPE.redrawBoard();
   });
   const roughToggle = byId('roughBoardToggle');
   const roughPositionOptions = byId('roughBoardPositionOptions');
@@ -1689,7 +1692,7 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     localStorage.setItem('openx_roughBoardEnabled', String(next));
     if (roughPositionOptions) roughPositionOptions.hidden = !next;
     ['roughPageStrip','roughPageRing','roughPagePanel'].forEach(id => { const el=byId(id); if(el) el.style.display = next ? '' : 'none'; });
-    if (!next && typeof setRoughPanelHeight === 'function') setRoughPanelHeight(28, true);
+    if (!next && typeof __OPENX_SCOPE.setRoughPanelHeight === 'function') __OPENX_SCOPE.setRoughPanelHeight(28, true);
     hideMore();
   });
   roughPositionOptions?.querySelectorAll('[data-rough-position]').forEach(btn => btn.addEventListener('click', e => {
@@ -2299,7 +2302,7 @@ async function askOpenXAI(message) {
         const scale = Math.min(maxW / img.width, maxH / img.height, 1);
         const w = Math.max(20, img.width * scale);
         const h = Math.max(20, img.height * scale);
-        shapes.push({
+        __OPENX_SCOPE.shapes.push({
           tool: 'image', imgObj: img, imgSrc: src,
           x: Math.max(20, window.innerWidth / 2 - w / 2 + (offsetIndex % 5) * 24),
           y: Math.max(20, window.innerHeight / 2 - h / 2 + (offsetIndex % 5) * 24),
@@ -2321,16 +2324,16 @@ async function askOpenXAI(message) {
   // the currently selected page.
   function insertImportedPages(importedPages) {
     if (!Array.isArray(importedPages) || !importedPages.length) return;
-    const initialBlank = pagesData.length === 1 && !pageHasContent(pagesData[0]);
+    const initialBlank = __OPENX_SCOPE.pagesData.length === 1 && !pageHasContent(__OPENX_SCOPE.pagesData[0]);
     if (initialBlank) {
-      pagesData.splice(0, 1, ...importedPages);
-      currentPageIndex = 0;
+      __OPENX_SCOPE.pagesData.splice(0, 1, ...importedPages);
+      __OPENX_SCOPE.currentPageIndex = 0;
     } else {
-      const insertAt = Math.min(currentPageIndex + 1, pagesData.length);
-      pagesData.splice(insertAt, 0, ...importedPages);
-      currentPageIndex = insertAt;
+      const insertAt = Math.min(__OPENX_SCOPE.currentPageIndex + 1, __OPENX_SCOPE.pagesData.length);
+      __OPENX_SCOPE.pagesData.splice(insertAt, 0, ...importedPages);
+      __OPENX_SCOPE.currentPageIndex = insertAt;
     }
-    loadPage(currentPageIndex, { saveCurrent: false });
+    __OPENX_SCOPE.loadPage(__OPENX_SCOPE.currentPageIndex, { saveCurrent: false });
   }
 
   function xmlDecode(value) {
@@ -2454,8 +2457,8 @@ async function askOpenXAI(message) {
       video.controls=true; video.playsInline=true; video.preload='metadata'; video.src=url;
       await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('Unable to read this video.'));});
       const w=Math.min(760,video.videoWidth||640), h=Math.min(520,Math.round(w*(video.videoHeight||360)/(video.videoWidth||640)));
-      shapes.push({tool:'video',videoObj:video,videoSrc:url,x:Math.max(20,window.innerWidth/2-w/2),y:Math.max(20,window.innerHeight/2-h/2),w,h});
-      saveState(); redrawBoard();
+      __OPENX_SCOPE.shapes.push({tool:'video',videoObj:video,videoSrc:url,x:Math.max(20,window.innerWidth/2-w/2),y:Math.max(20,window.innerHeight/2-h/2),w,h});
+      __OPENX_SCOPE.saveState(); __OPENX_SCOPE.redrawBoard();
       if(typeof mountOpenXVideoOverlay==='function') mountOpenXVideoOverlay();
     } finally { showBusy(false); }
   }
@@ -2466,11 +2469,11 @@ async function askOpenXAI(message) {
       wrap=document.createElement('div');
       wrap.id='openx-video-overlay';
       wrap.style.cssText='position:absolute;left:0;top:0;z-index:9999;display:none;pointer-events:none;';
-      const host=canvas?.parentElement || document.body;
+      const host=__OPENX_SCOPE.canvas?.parentElement || document.body;
       if(getComputedStyle(host).position==='static') host.style.position='relative';
       host.appendChild(wrap);
     }
-    const active=shapes.find(s=>s.tool==='video');
+    const active=__OPENX_SCOPE.shapes.find(s=>s.tool==='video');
     if(!active || !active.videoObj){ wrap.style.display='none'; return; }
     wrap.style.display='block';
     wrap.innerHTML='';
@@ -2490,14 +2493,14 @@ async function askOpenXAI(message) {
     controls.appendChild(makeBtn('10s ↷',()=>{v.currentTime=Math.min(Number.isFinite(v.duration)?v.duration:(v.currentTime||0)+10,(v.currentTime||0)+10);}));
     controls.appendChild(makeBtn('⛶ Fullscreen',()=>{if(panel.requestFullscreen)panel.requestFullscreen();else if(v.requestFullscreen)v.requestFullscreen();}));
     controls.appendChild(makeBtn('🗑 Delete video',()=>{
-      const index=shapes.indexOf(active);
+      const index=__OPENX_SCOPE.shapes.indexOf(active);
       if(index>=0){
         try{ if(active.videoObj) active.videoObj.pause(); }catch{}
         try{ if(active.videoSrc && active.videoSrc.startsWith('blob:')) URL.revokeObjectURL(active.videoSrc); }catch{}
-        shapes.splice(index,1);
-        selectedShapes=[];
-        saveState();
-        redrawBoard();
+        __OPENX_SCOPE.shapes.splice(index,1);
+        __OPENX_SCOPE.selectedShapes=[];
+        __OPENX_SCOPE.saveState();
+        __OPENX_SCOPE.redrawBoard();
         wrap.style.display='none';
       }
     }));
@@ -2531,16 +2534,16 @@ async function askOpenXAI(message) {
         active.h=Math.max(90,action.h+dy);
         if(e.shiftKey) active.h=Math.max(90,active.w*ratio);
       }
-      redrawBoard();
+      __OPENX_SCOPE.redrawBoard();
     };
-    const end=()=>{if(action){action=null;saveState();redrawBoard();}};
+    const end=()=>{if(action){action=null;__OPENX_SCOPE.saveState();__OPENX_SCOPE.redrawBoard();}};
     dragbar.addEventListener('pointerdown',e=>begin('move',e));
     resize.addEventListener('pointerdown',e=>begin('resize',e));
     window.addEventListener('pointermove',move);
     window.addEventListener('pointerup',end,{once:false});
 
     window.updateOpenXVideoOverlay=function(){
-      const current=shapes.find(s=>s.tool==='video');
+      const current=__OPENX_SCOPE.shapes.find(s=>s.tool==='video');
       if(!current || !current.videoObj){wrap.style.display='none';return;}
       wrap.style.display='block';
       wrap.style.left=Math.round(current.x)+'px';
@@ -2558,12 +2561,12 @@ async function askOpenXAI(message) {
     temp.width = Math.max(1, Math.round(window.innerWidth * 1.25));
     temp.height = Math.max(1, Math.round(window.innerHeight * 1.25));
     const scale = temp.width / Math.max(1, window.innerWidth);
-    renderShapesToCanvas(temp.getContext('2d'), pagesData[pageIndex].shapes, scale, temp.width, temp.height);
+    __OPENX_SCOPE.renderShapesToCanvas(temp.getContext('2d'), __OPENX_SCOPE.pagesData[pageIndex].shapes, scale, temp.width, temp.height);
     return temp.toDataURL(mime, quality);
   }
 
   function exportImages() {
-    openPagePicker(indices => {
+    __OPENX_SCOPE.openPagePicker(indices => {
       indices.forEach((idx, n) => {
         const a = document.createElement('a');
         a.download = `openx-page-${idx + 1}.png`;
@@ -2575,7 +2578,7 @@ async function askOpenXAI(message) {
 
   function exportPpt() {
     if (!window.PptxGenJS) { alert('PowerPoint export library is unavailable.'); return; }
-    openPagePicker(async indices => {
+    __OPENX_SCOPE.openPagePicker(async indices => {
       showBusy(true, 'Creating PowerPoint...');
       try {
         const pptx = new window.PptxGenJS();
@@ -2653,9 +2656,9 @@ async function askOpenXAI(message) {
       const layout = btn.dataset.layout;
       if (!['plain','grid','lines'].includes(layout)) return;
       e.stopPropagation();
-      currentBgPattern = layout;
+      __OPENX_SCOPE.currentBgPattern = layout;
       localStorage.setItem('smartboard_bgPattern', layout);
-      redrawBoard();
+      __OPENX_SCOPE.redrawBoard();
     }, true);
   });
   document.querySelectorAll('[data-bg]').forEach(btn => {
@@ -2663,9 +2666,9 @@ async function askOpenXAI(message) {
       const bg = btn.dataset.bg;
       if (!bg) return;
       e.stopPropagation();
-      currentBgColor = bg;
+      __OPENX_SCOPE.currentBgColor = bg;
       localStorage.setItem('smartboard_bgColor', bg);
-      updateTheme(bg); redrawBoard();
+      __OPENX_SCOPE.updateTheme(bg); __OPENX_SCOPE.redrawBoard();
     }, true);
   });
 })();
@@ -2799,10 +2802,10 @@ async function askOpenXAI(message) {
       try{
         localStorage.setItem('smartboard_bgPattern',pendingLayout||'plain');
         localStorage.setItem('smartboard_bgColor',pendingBg||'#ffffff');
-        if(typeof currentBgPattern!=='undefined') currentBgPattern=pendingLayout||'plain';
-        if(typeof currentBgColor!=='undefined') currentBgColor=pendingBg||'#ffffff';
-        if(typeof updateTheme==='function') updateTheme(pendingBg||'#ffffff');
-        if(typeof redrawBoard==='function') redrawBoard();
+        if(typeof __OPENX_SCOPE.currentBgPattern!=='undefined') __OPENX_SCOPE.currentBgPattern=pendingLayout||'plain';
+        if(typeof __OPENX_SCOPE.currentBgColor!=='undefined') __OPENX_SCOPE.currentBgColor=pendingBg||'#ffffff';
+        if(typeof __OPENX_SCOPE.updateTheme==='function') __OPENX_SCOPE.updateTheme(pendingBg||'#ffffff');
+        if(typeof __OPENX_SCOPE.redrawBoard==='function') __OPENX_SCOPE.redrawBoard();
       }catch(err){console.error('Theme apply error',err);}
       closeTheme();
     };
@@ -2916,15 +2919,15 @@ async function askOpenXAI(message) {
       }
 
       // Safety fallback: keep the same global drawing engine state in sync.
-      if (typeof currentTool !== 'undefined') {
-        currentTool = tool;
-        currentColor = toolColors[tool] || currentColor || '#000000';
-        currentSize = toolSizes[tool] || currentSize || 3;
-        if (typeof mainColorPicker !== 'undefined' && mainColorPicker) {
-          mainColorPicker.value = currentColor;
+      if (typeof __OPENX_SCOPE.currentTool !== 'undefined') {
+        __OPENX_SCOPE.currentTool = tool;
+        __OPENX_SCOPE.currentColor = __OPENX_SCOPE.toolColors[tool] || __OPENX_SCOPE.currentColor || '#000000';
+        __OPENX_SCOPE.currentSize = __OPENX_SCOPE.toolSizes[tool] || __OPENX_SCOPE.currentSize || 3;
+        if (typeof __OPENX_SCOPE.mainColorPicker !== 'undefined' && __OPENX_SCOPE.mainColorPicker) {
+          __OPENX_SCOPE.mainColorPicker.value = __OPENX_SCOPE.currentColor;
         }
-        if (typeof updateSizePreview === 'function') updateSizePreview();
-        if (typeof updateToolIcons === 'function') updateToolIcons();
+        if (typeof __OPENX_SCOPE.updateSizePreview === 'function') __OPENX_SCOPE.updateSizePreview();
+        if (typeof __OPENX_SCOPE.updateToolIcons === 'function') __OPENX_SCOPE.updateToolIcons();
       }
 
       // Update toolbar active state without inventing a second drawing system.
@@ -2970,36 +2973,36 @@ async function askOpenXAI(message) {
       const sizeInput = panel.querySelector('#openxInstantSize');
       const sizeValue = panel.querySelector('#openxInstantSizeValue');
       sizeInput.addEventListener('input', () => {
-        if (!currentTool || currentTool === 'select') return;
-        const max = toolMaxSizes[currentTool] || 60;
+        if (!__OPENX_SCOPE.currentTool || __OPENX_SCOPE.currentTool === 'select') return;
+        const max = __OPENX_SCOPE.toolMaxSizes[__OPENX_SCOPE.currentTool] || 60;
         let value = Math.max(1, Math.min(max, parseInt(sizeInput.value, 10) || 1));
-        if (typeof setToolSize === 'function') setToolSize(currentTool, value);
-        else toolSizes[currentTool] = value;
-        currentSize = toolSizes[currentTool] || value;
-        sizeValue.textContent = `${currentSize}px`;
-        if (typeof updateSizePreview === 'function') updateSizePreview();
+        if (typeof __OPENX_SCOPE.setToolSize === 'function') __OPENX_SCOPE.setToolSize(__OPENX_SCOPE.currentTool, value);
+        else __OPENX_SCOPE.toolSizes[__OPENX_SCOPE.currentTool] = value;
+        __OPENX_SCOPE.currentSize = __OPENX_SCOPE.toolSizes[__OPENX_SCOPE.currentTool] || value;
+        sizeValue.textContent = `${__OPENX_SCOPE.currentSize}px`;
+        if (typeof __OPENX_SCOPE.updateSizePreview === 'function') __OPENX_SCOPE.updateSizePreview();
       });
 
       const colorInput = panel.querySelector('#openxInstantColor');
       colorInput.addEventListener('input', () => {
-        if (!currentTool || currentTool === 'select' || currentTool === 'eraser') return;
-        currentColor = colorInput.value;
-        toolColors[currentTool] = currentColor;
-        if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = currentColor;
-        if (typeof updateToolIcons === 'function') updateToolIcons();
-        if (typeof updateSizePreview === 'function') updateSizePreview();
+        if (!__OPENX_SCOPE.currentTool || __OPENX_SCOPE.currentTool === 'select' || __OPENX_SCOPE.currentTool === 'eraser') return;
+        __OPENX_SCOPE.currentColor = colorInput.value;
+        __OPENX_SCOPE.toolColors[__OPENX_SCOPE.currentTool] = __OPENX_SCOPE.currentColor;
+        if (typeof __OPENX_SCOPE.mainColorPicker !== 'undefined' && __OPENX_SCOPE.mainColorPicker) __OPENX_SCOPE.mainColorPicker.value = __OPENX_SCOPE.currentColor;
+        if (typeof __OPENX_SCOPE.updateToolIcons === 'function') __OPENX_SCOPE.updateToolIcons();
+        if (typeof __OPENX_SCOPE.updateSizePreview === 'function') __OPENX_SCOPE.updateSizePreview();
       });
 
       panel.querySelectorAll('[data-color]').forEach(btn => {
         btn.addEventListener('click', () => {
-          if (!currentTool || currentTool === 'select' || currentTool === 'eraser') return;
+          if (!__OPENX_SCOPE.currentTool || __OPENX_SCOPE.currentTool === 'select' || __OPENX_SCOPE.currentTool === 'eraser') return;
           const color = btn.dataset.color;
           colorInput.value = color;
-          currentColor = color;
-          toolColors[currentTool] = color;
-          if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = color;
-          if (typeof updateToolIcons === 'function') updateToolIcons();
-          if (typeof updateSizePreview === 'function') updateSizePreview();
+          __OPENX_SCOPE.currentColor = color;
+          __OPENX_SCOPE.toolColors[__OPENX_SCOPE.currentTool] = color;
+          if (typeof __OPENX_SCOPE.mainColorPicker !== 'undefined' && __OPENX_SCOPE.mainColorPicker) __OPENX_SCOPE.mainColorPicker.value = color;
+          if (typeof __OPENX_SCOPE.updateToolIcons === 'function') __OPENX_SCOPE.updateToolIcons();
+          if (typeof __OPENX_SCOPE.updateSizePreview === 'function') __OPENX_SCOPE.updateSizePreview();
         });
       });
 
@@ -3009,23 +3012,23 @@ async function askOpenXAI(message) {
     function openSettings() {
       const panel = createSettingsPanel();
       const center = currentCenter();
-      const currentName = (currentTool || 'pen')
+      const currentName = (__OPENX_SCOPE.currentTool || 'pen')
         .replace('marker','Rainbow Pen')
         .replace('textpen','Text Pen')
         .replace('glitter','Magic Pen');
       panel.querySelector('#openxInstantCurrentTool').textContent =
         currentName.charAt(0).toUpperCase() + currentName.slice(1);
 
-      const max = toolMaxSizes[currentTool] || 60;
-      const value = toolSizes[currentTool] || currentSize || 3;
+      const max = __OPENX_SCOPE.toolMaxSizes[__OPENX_SCOPE.currentTool] || 60;
+      const value = __OPENX_SCOPE.toolSizes[__OPENX_SCOPE.currentTool] || __OPENX_SCOPE.currentSize || 3;
       const sizeInput = panel.querySelector('#openxInstantSize');
       sizeInput.max = max;
       sizeInput.value = Math.min(max, value);
       panel.querySelector('#openxInstantSizeValue').textContent = `${value}px`;
 
       const colorInput = panel.querySelector('#openxInstantColor');
-      colorInput.value = toolColors[currentTool] || currentColor || '#000000';
-      colorInput.disabled = (currentTool === 'eraser' || currentTool === 'select');
+      colorInput.value = __OPENX_SCOPE.toolColors[__OPENX_SCOPE.currentTool] || __OPENX_SCOPE.currentColor || '#000000';
+      colorInput.disabled = (__OPENX_SCOPE.currentTool === 'eraser' || __OPENX_SCOPE.currentTool === 'select');
 
       panel.style.left = `${Math.min(window.innerWidth - 360, Math.max(10, center.x + 70))}px`;
       panel.style.top = `${Math.min(window.innerHeight - 270, Math.max(10, center.y - 110))}px`;
@@ -3146,19 +3149,19 @@ async function askOpenXAI(message) {
 
       if (key === 'delete') {
         // Instant Delete always clears the ENTIRE current page in one tap.
-        if (shapes.length > 0) {
-          shapes = [];
-          selectedShapes = [];
-          lassoBox = null;
-          isDragging = false;
-          isResizing = false;
-          resizeShape = null;
-          selectionResizeState = null;
-          selectionMenu.style.display = 'none';
-          saveState();
-          redrawBoard();
+        if (__OPENX_SCOPE.shapes.length > 0) {
+          __OPENX_SCOPE.shapes = [];
+          __OPENX_SCOPE.selectedShapes = [];
+          __OPENX_SCOPE.lassoBox = null;
+          __OPENX_SCOPE.isDragging = false;
+          __OPENX_SCOPE.isResizing = false;
+          __OPENX_SCOPE.resizeShape = null;
+          __OPENX_SCOPE.selectionResizeState = null;
+          __OPENX_SCOPE.selectionMenu.style.display = 'none';
+          __OPENX_SCOPE.saveState();
+          __OPENX_SCOPE.redrawBoard();
         }
-        currentTool = 'select';
+        __OPENX_SCOPE.currentTool = 'select';
         return;
       }
 
