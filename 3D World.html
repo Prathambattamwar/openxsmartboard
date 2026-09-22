@@ -9,15 +9,15 @@
     <script src="https://cdn.tailwindcss.com"></script>
     
     <!-- 3D Globe -->
-    <script src="https://unpkg.com/three@0.151.3/build/three.min.js"></script>
-    <script src="https://unpkg.com/globe.gl@2.18.2/dist/globe.gl.min.js"></script>
+    <script src="https://unpkg.com/three"></script>
+    <script src="https://unpkg.com/globe.gl"></script>
 
     <!-- Leaflet.js -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
     <style>
-        body { margin: 0; padding: 0; overflow: hidden; background-color: black; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        body { margin: 0; padding: 0; overflow: hidden; background-color: black; }
         
         .globe-tooltip {
             background: rgba(15, 23, 42, 0.9) !important;
@@ -38,29 +38,6 @@
             border: 1px solid rgba(255, 255, 255, 0.2);
             box-shadow: 0 10px 50px rgba(0, 0, 0, 0.9);
         }
-    
-        #globeViz {
-            width: 100vw;
-            height: 100vh;
-            touch-action: none !important;
-            -webkit-user-select: none;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        #globeViz canvas {
-            display: block !important;
-            width: 100% !important;
-            height: 100% !important;
-            touch-action: none !important;
-            -webkit-user-select: none;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .leaflet-container {
-            touch-action: none !important;
-        }
     </style>
 </head>
 <body class="text-white font-sans">
@@ -69,7 +46,7 @@
     <div id="globeViz" class="w-full h-screen cursor-grab active:cursor-grabbing"></div>
 
     <!-- Pop-out Map Modal -->
-    <div id="countryModal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/80 transition-all" style="touch-action:none;">
+    <div id="countryModal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/80 transition-all">
         
         <div class="glass-panel w-[95%] h-[90%] rounded-2xl p-4 flex flex-col relative">
             <button onclick="closeCountryModal()" class="absolute top-4 right-6 text-5xl text-gray-400 hover:text-red-500 z-50">&times;</button>
@@ -133,40 +110,16 @@
             .onPolygonClick((polygon, event, coords) => {
                 const countryName = polygon.properties.ADMIN;
                 speak(countryName);
-                world.pointOfView({ lat: coords.lat, lng: coords.lng, altitude: 0.6 }, 700);
+                world.pointOfView({ lat: coords.lat, lng: coords.lng, altitude: 0.6 }, 1000);
                 
                 setTimeout(() => {
                     openPopOutMap(countryName, coords.lat, coords.lng);
-                }, 700);
+                }, 1000);
             });
 
-        // Touch-panel / Android compatibility: Three.js OrbitControls needs the renderer canvas
-        // to own the touch gesture instead of the page scrolling/zooming.
         world.controls().enableZoom = true;
-        world.controls().enablePan = false;
-        world.controls().autoRotate = false;
-        world.controls().enableDamping = true;
-        world.controls().dampingFactor = 0.08;
-        world.controls().rotateSpeed = 0.55;
-        world.controls().zoomSpeed = 0.8;
+        world.controls().autoRotate = false; 
 
-        const globeCanvas = world.renderer()?.domElement;
-        if (globeCanvas) {
-            globeCanvas.style.touchAction = 'none';
-            globeCanvas.style.userSelect = 'none';
-            globeCanvas.style.webkitUserSelect = 'none';
-            globeCanvas.style.webkitTapHighlightColor = 'transparent';
-            globeCanvas.addEventListener('contextmenu', e => e.preventDefault());
-        }
-
-        // Prevent Android/touch-panel browser gestures from taking over the globe.
-        const globeViz = document.getElementById('globeViz');
-               globeViz.addEventListener('touchstart', e => {
-          if (e.touches.length > 1) e.preventDefault();
-        }, { passive: false });
-        globeViz.addEventListener('touchmove', e => {
-          if (e.touches.length > 1) e.preventDefault();
-        }, { passive: false });
         // PERFECT CENTER CALCULATION LOGIC
         function getCountryCenter(feature) {
             let coords = feature.geometry.coordinates;
