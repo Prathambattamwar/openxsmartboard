@@ -92,7 +92,6 @@ selectionMenu.style.background = 'linear-gradient(145deg, #0f172a, #1e293b)';
 selectionMenu.style.border = '1px solid #475569';
 selectionMenu.style.borderRadius = '12px';
 selectionMenu.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
-selectionMenu.style.display = 'flex';
 selectionMenu.style.alignItems = 'center';
 
 selectionMenu.innerHTML = `
