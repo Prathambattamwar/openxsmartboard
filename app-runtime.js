@@ -82,6 +82,14 @@ async function processTextPen() {
     if (!response.ok) throw new Error(`Google Handwriting API HTTP ${response.status}`);
 
     const result = await response.json();
+
+    console.log('🔎 OPENX OCR DEBUG');
+    console.log('   ink strokes:', ink.length);
+    console.log('   writing_area:', payload.requests[0].writing_guide.writing_area);
+    console.log('   first stroke xs[0..5]:', ink[0]?.[0]?.slice(0,5));
+    console.log('   first stroke ys[0..5]:', ink[0]?.[1]?.slice(0,5));
+    console.log('   HTTP status:', response.status);
+    console.log('   full response:', JSON.stringify(result));
     const recognizedText = result?.[0] === 'SUCCESS'
       ? result?.[1]?.[0]?.[1]?.[0]
       : '';
