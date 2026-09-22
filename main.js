@@ -91,3 +91,27 @@ window.addEventListener('load', () => {
   window.handleScreenAutoAdjust?.();
   console.log('%cOpenX Smartboard ready.', 'color:#5d35ff;font-weight:bold;');
 });
+/* If the auth overlay is disabled (commented out in index.html),
+   auto-unlock the board so Instant + auth-gated features work. */
+window.addEventListener('load', () => {
+  if (!document.getElementById('authOverlay')) {
+    document.body.classList.add('openx-unlocked');
+  }
+});
+
+/* Diagnostic: log whether the More button was found at module load. */
+window.addEventListener('load', () => {
+  const btn  = document.getElementById('btnMore');
+  const menu = document.getElementById('moreDropdownMenu');
+  console.log('[OpenX] More button:', btn, '| More menu:', menu);
+  if (btn && !btn.dataset.bound) {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (menu) {
+        menu.classList.toggle('hidden');
+        console.log('[OpenX] More menu toggled. Hidden?', menu.classList.contains('hidden'));
+      }
+    });
+    btn.dataset.bound = '1';
+  }
+});
