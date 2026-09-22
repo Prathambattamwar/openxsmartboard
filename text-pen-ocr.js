@@ -1,13 +1,33 @@
-// ============================================================================
-// OPENX SMARTBOARD — TEXT-PEN-OCR
-// Source fragment. app.js executes all fragments together in original order.
-// ============================================================================
-// --- GOOGLE HANDWRITING API TEXT PEN OCR ---
-let pendingOCRStrokes = [];
-let ocrTimeout = null;
+/* =========================================================
+   OpenX Smartboard — text-pen-ocr.js
+   Google Handwriting API integration for the "Text Pen" tool.
+
+   Reads/writes the SAME shared state (shapes, canvas) via
+   window shims that canvas-engine.js exposes.
+
+   Exports:
+     pendingOCRStrokes
+     processTextPen()
+     scheduleOCR()
+   Depends on: state.js
+   ========================================================= */
+import { S } from './state.js';
+
+export let pendingOCRStrokes = [];
+export let ocrTimeout = null;
 let textPenProcessing = false;
 
-async function processTextPen() {
+/* -------- Access the canvas size safely -------- */
+function getCanvasSize() {
+  const c = document.getElementById('board') || S.canvas;
+  return {
+    width: (c && c.width) ? c.width : window.innerWidth,
+    height: (c && c.height) ? c.height : window.innerHeight
+  };
+}
+
+/* -------- Main OCR worker -------- */
+export async function processTextPen() {
   if (textPenProcessing || pendingOCRStrokes.length === 0) return;
 
   const strokesToProcess = pendingOCRStrokes.splice(0);
@@ -38,11 +58,8 @@ async function processTextPen() {
 
   if (!ink.length || !Number.isFinite(minX) || !Number.isFinite(minY)) return;
 
+  const canvasSize = getCanvasSize();
   const padding = 20;
-  const textX = Math.max(0, minX - padding);
-  const textY = Math.max(0, minY - padding);
-  const width = Math.max(1, maxX - minX + padding * 2);
-  const height = Math.max(1, maxY - minY + padding * 2);
 
   const payload = {
     app_version: 0.4,
@@ -53,8 +70,8 @@ async function processTextPen() {
     requests: [{
       writing_guide: {
         writing_area: {
-          width: Math.max(1, canvas.width),
-          height: Math.max(1, canvas.height)
+          width: Math.max(1, canvasSize.width),
+          height: Math.max(1, canvasSize.height)
         }
       },
       pre_context: '',
@@ -88,46 +105,55 @@ async function processTextPen() {
     if (typeof recognizedText !== 'string' || !recognizedText.trim()) return;
 
     const text = recognizedText.trim();
-    shapes = shapes.filter(shape => !validStrokes.includes(shape));
 
-    // 1. Original handwriting ka exact area calculate karein
+    /* Remove the raw strokes we just recognised */
+    S.shapes = S.shapes.filter(shape => !validStrokes.includes(shape));
+
+    /* Sizing math (matches original app.js) */
     const originalWidth = maxX - minX;
-    const originalHeight = Math.max(16, maxY - minY); 
-    
-    // 2. Text ka size exactly aadha (50%) karein
-    const newTextHeight = originalHeight / 2; 
-    const size = newTextHeight / 5; // OpenX font logic
-    
-    // 3. PERFECT POSITION: Text ko exactly handwriting ke andar (inside) laane ka math
-    // X: Wahi se start hoga jahan pen rakha tha
-    // Y: Original box ke vertically center mein set karega
+    const originalHeight = Math.max(16, maxY - minY);
+    const newTextHeight = originalHeight / 2;
+    const size = newTextHeight / 5;
+
     const exactInsideX = minX;
     const exactInsideY = minY + (originalHeight / 4);
 
-    shapes.push({
+    S.shapes.push({
       tool: 'text',
       text,
-      x: exactInsideX, 
+      x: exactInsideX,
       y: exactInsideY,
       color: validStrokes[0].color || '#000000',
-      size: size,
-      w: newTextHeight * 3, // rough width
+      size,
+      w: newTextHeight * 3,
       h: newTextHeight
     });
 
-    saveState();
-    redrawBoard();
-} catch (error) {
+    window.saveState?.();
+    window.redrawBoard?.();
+  } catch (error) {
     console.error('Smartboard Text Pen recognition failed:', error);
-    // Restore strokes if recognition fails so the user's handwriting is not lost.
+    /* Restore strokes so the user does not lose their writing */
     pendingOCRStrokes.unshift(...validStrokes);
   } finally {
-    textPenProcessing = false; // <--- YEH LINE ZAROORI HAI, varna text pen dobara nahi chalega
+    textPenProcessing = false;
     if (pendingOCRStrokes.length) {
       clearTimeout(ocrTimeout);
-      // Timeout increased to 2.5 seconds
       ocrTimeout = setTimeout(processTextPen, 2500);
     }
   }
 }
 
+/* -------- Scheduler used by canvas-engine -------- */
+export function scheduleOCR() {
+  clearTimeout(ocrTimeout);
+  ocrTimeout = setTimeout(processTextPen, 2500);
+}
+
+/* Expose for HTML / other modules that call the bare name */
+window.processTextPen = processTextPen;
+window.scheduleOCR = scheduleOCR;
+Object.defineProperty(window, 'pendingOCRStrokes', {
+  get: () => pendingOCRStrokes,
+  configurable: true
+});

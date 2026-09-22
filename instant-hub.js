@@ -1,8 +1,12 @@
-// ============================================================================
-// OPENX SMARTBOARD — INSTANT-HUB
-// Source fragment. app.js executes all fragments together in original order.
-// ============================================================================
-// ================= OPENX INSTANT — FINAL WORKING RADIAL HUB =================
+/* =========================================================
+   OpenX Smartboard — instant-hub.js
+   The Instant radial hub with Stylus/Shapes submenus,
+   the Tool Settings palette and the in-app OpenX Browser.
+
+   Depends on: state.js, canvas-engine.js, more-utilities.js
+   ========================================================= */
+import { S, toolColors, toolSizes, toolMaxSizes } from './state.js';
+
 (() => {
   function initInstant() {
     const host = document.getElementById('openxInstant');
@@ -57,22 +61,17 @@
     let sx = 0, sy = 0, bx = 0, by = 0;
 
     function clampPosition(x, y) {
-      // Dynamic boundary check: Menu open hone par 155px space le, taaki icons canvas ke bahar na jayein.
       const isOpen = core.classList.contains('open');
-      const r = isOpen ? 155 : 42; 
+      const r = isOpen ? 155 : 42;
       const pad = 8;
-      
       x = Math.max(r + pad, Math.min(window.innerWidth - r - pad, x));
       y = Math.max(r + pad, Math.min(window.innerHeight - r - pad, y));
-      
-      // setProperty ke sath 'important' lagane se CSS ki rukawat hat jayegi aur drag smooth hoga.
       host.style.setProperty('left', x + 'px', 'important');
       host.style.setProperty('top', y + 'px', 'important');
       host.style.setProperty('transform', 'none', 'important');
     }
 
     function currentCenter() {
-      // The Instant host is a 0×0 anchor, so its left/top are the exact hub center.
       const rect = host.getBoundingClientRect();
       return { x: rect.left, y: rect.top };
     }
@@ -89,37 +88,27 @@
       level = 'root';
     }
 
-    // Select the REAL existing OpenX tool.
-    // The original toolbar uses pointerdown listeners, not click listeners.
     function selectRealTool(tool) {
       const subButton = document.querySelector(`.horizontal-popover .tool[data-tool="${tool}"]`);
       if (subButton) {
         subButton.dispatchEvent(new PointerEvent('pointerdown', {
-          bubbles: true,
-          cancelable: true,
-          pointerType: 'mouse',
-          clientX: 0,
-          clientY: 0
+          bubbles: true, cancelable: true, pointerType: 'mouse', clientX: 0, clientY: 0
         }));
       }
 
-      // Safety fallback: keep the same global drawing engine state in sync.
-      if (typeof currentTool !== 'undefined') {
-        currentTool = tool;
-        currentColor = toolColors[tool] || currentColor || '#000000';
-        currentSize = toolSizes[tool] || currentSize || 3;
-        if (typeof mainColorPicker !== 'undefined' && mainColorPicker) {
-          mainColorPicker.value = currentColor;
-        }
-        if (typeof updateSizePreview === 'function') updateSizePreview();
-        if (typeof updateToolIcons === 'function') updateToolIcons();
+      if (typeof window.currentTool !== 'undefined') {
+        window.currentTool = tool;
+        window.currentColor = toolColors[tool] || window.currentColor || '#000000';
+        window.currentSize  = toolSizes[tool]  || window.currentSize  || 3;
+        const mainColorPicker = document.getElementById('colorPicker');
+        if (mainColorPicker) mainColorPicker.value = window.currentColor;
+        if (typeof window.updateSizePreview === 'function') window.updateSizePreview();
+        if (typeof window.updateToolIcons === 'function') window.updateToolIcons();
       }
 
-      // Update toolbar active state without inventing a second drawing system.
       const toolbarTool = document.querySelector(`.tool[data-tool="${tool}"]:not(.horizontal-popover .tool)`);
       if (toolbarTool) {
-        document.querySelectorAll('.tool[data-tool]:not(.horizontal-popover .tool)')
-          .forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tool[data-tool]:not(.horizontal-popover .tool)').forEach(btn => btn.classList.remove('active'));
         toolbarTool.classList.add('active');
       }
     }
@@ -158,36 +147,38 @@
       const sizeInput = panel.querySelector('#openxInstantSize');
       const sizeValue = panel.querySelector('#openxInstantSizeValue');
       sizeInput.addEventListener('input', () => {
-        if (!currentTool || currentTool === 'select') return;
-        const max = toolMaxSizes[currentTool] || 60;
-        let value = Math.max(1, Math.min(max, parseInt(sizeInput.value, 10) || 1));
-        if (typeof setToolSize === 'function') setToolSize(currentTool, value);
-        else toolSizes[currentTool] = value;
-        currentSize = toolSizes[currentTool] || value;
-        sizeValue.textContent = `${currentSize}px`;
-        if (typeof updateSizePreview === 'function') updateSizePreview();
+        if (!window.currentTool || window.currentTool === 'select') return;
+        const max = toolMaxSizes[window.currentTool] || 60;
+        const value = Math.max(1, Math.min(max, parseInt(sizeInput.value, 10) || 1));
+        if (typeof window.setToolSize === 'function') window.setToolSize(window.currentTool, value);
+        else toolSizes[window.currentTool] = value;
+        window.currentSize = toolSizes[window.currentTool] || value;
+        sizeValue.textContent = `${window.currentSize}px`;
+        if (typeof window.updateSizePreview === 'function') window.updateSizePreview();
       });
 
       const colorInput = panel.querySelector('#openxInstantColor');
       colorInput.addEventListener('input', () => {
-        if (!currentTool || currentTool === 'select' || currentTool === 'eraser') return;
-        currentColor = colorInput.value;
-        toolColors[currentTool] = currentColor;
-        if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = currentColor;
-        if (typeof updateToolIcons === 'function') updateToolIcons();
-        if (typeof updateSizePreview === 'function') updateSizePreview();
+        if (!window.currentTool || window.currentTool === 'select' || window.currentTool === 'eraser') return;
+        window.currentColor = colorInput.value;
+        toolColors[window.currentTool] = window.currentColor;
+        const mainColorPicker = document.getElementById('colorPicker');
+        if (mainColorPicker) mainColorPicker.value = window.currentColor;
+        if (typeof window.updateToolIcons === 'function') window.updateToolIcons();
+        if (typeof window.updateSizePreview === 'function') window.updateSizePreview();
       });
 
       panel.querySelectorAll('[data-color]').forEach(btn => {
         btn.addEventListener('click', () => {
-          if (!currentTool || currentTool === 'select' || currentTool === 'eraser') return;
+          if (!window.currentTool || window.currentTool === 'select' || window.currentTool === 'eraser') return;
           const color = btn.dataset.color;
           colorInput.value = color;
-          currentColor = color;
-          toolColors[currentTool] = color;
-          if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = color;
-          if (typeof updateToolIcons === 'function') updateToolIcons();
-          if (typeof updateSizePreview === 'function') updateSizePreview();
+          window.currentColor = color;
+          toolColors[window.currentTool] = color;
+          const mainColorPicker = document.getElementById('colorPicker');
+          if (mainColorPicker) mainColorPicker.value = color;
+          if (typeof window.updateToolIcons === 'function') window.updateToolIcons();
+          if (typeof window.updateSizePreview === 'function') window.updateSizePreview();
         });
       });
 
@@ -197,23 +188,22 @@
     function openSettings() {
       const panel = createSettingsPanel();
       const center = currentCenter();
-      const currentName = (currentTool || 'pen')
-        .replace('marker','Rainbow Pen')
-        .replace('textpen','Text Pen')
-        .replace('glitter','Magic Pen');
-      panel.querySelector('#openxInstantCurrentTool').textContent =
-        currentName.charAt(0).toUpperCase() + currentName.slice(1);
+      const currentName = (window.currentTool || 'pen')
+        .replace('marker', 'Rainbow Pen')
+        .replace('textpen', 'Text Pen')
+        .replace('glitter', 'Magic Pen');
+      panel.querySelector('#openxInstantCurrentTool').textContent = currentName.charAt(0).toUpperCase() + currentName.slice(1);
 
-      const max = toolMaxSizes[currentTool] || 60;
-      const value = toolSizes[currentTool] || currentSize || 3;
+      const max = toolMaxSizes[window.currentTool] || 60;
+      const value = toolSizes[window.currentTool] || window.currentSize || 3;
       const sizeInput = panel.querySelector('#openxInstantSize');
       sizeInput.max = max;
       sizeInput.value = Math.min(max, value);
       panel.querySelector('#openxInstantSizeValue').textContent = `${value}px`;
 
       const colorInput = panel.querySelector('#openxInstantColor');
-      colorInput.value = toolColors[currentTool] || currentColor || '#000000';
-      colorInput.disabled = (currentTool === 'eraser' || currentTool === 'select');
+      colorInput.value = toolColors[window.currentTool] || window.currentColor || '#000000';
+      colorInput.disabled = (window.currentTool === 'eraser' || window.currentTool === 'select');
 
       panel.style.left = `${Math.min(window.innerWidth - 360, Math.max(10, center.x + 70))}px`;
       panel.style.top = `${Math.min(window.innerHeight - 270, Math.max(10, center.y - 110))}px`;
@@ -252,7 +242,7 @@
       const status = panel.querySelector('.openx-browser-status');
       const results = panel.querySelector('.openx-browser-results');
 
-      const esc = (value='') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const esc = (value = '') => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const linkify = (url) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>` : '';
 
       async function searchInsideOpenX(query) {
@@ -287,7 +277,6 @@
         if (answer) {
           html += `<section class="openx-browser-answer"><div class="openx-browser-badge">INSTANT ANSWER</div><h2>${esc(ddg?.Heading || q)}</h2><p>${esc(answer)}</p>${answerSource ? `<div class="openx-browser-source">${linkify(answerSource)}</div>` : ''}</section>`;
         }
-
         if (related.length) {
           html += `<section class="openx-browser-section"><h3>Related results</h3>`;
           related.slice(0, 6).forEach(item => {
@@ -295,7 +284,6 @@
           });
           html += `</section>`;
         }
-
         if (wikiItems.length) {
           html += `<section class="openx-browser-section"><h3>Knowledge results</h3>`;
           wikiItems.forEach(item => {
@@ -304,7 +292,6 @@
           });
           html += `</section>`;
         }
-
         if (!html) {
           html = `<div class="openx-browser-empty"><div>🔎</div><h2>No in-app answer found</h2><p>Try a more specific search. The OpenX Browser keeps search answers inside the Smartboard whenever a public answer source is available.</p></div>`;
         }
@@ -322,62 +309,37 @@
     function openBrowser() {
       const panel = createBrowserPanel();
       panel.classList.add('show');
-      const input = panel.querySelector('input');
-      setTimeout(() => input.focus(), 0);
+      setTimeout(() => panel.querySelector('input').focus(), 0);
     }
 
     function performAction(key) {
-      if (allTools.has(key)) {
-        selectRealTool(key);
-        return;
-      }
+      if (allTools.has(key)) { selectRealTool(key); return; }
 
       if (key === 'delete') {
-        // Instant Delete always clears the ENTIRE current page in one tap.
-        if (shapes.length > 0) {
-          shapes = [];
-          selectedShapes = [];
-          lassoBox = null;
-          isDragging = false;
-          isResizing = false;
-          resizeShape = null;
-          selectionResizeState = null;
-          selectionMenu.style.display = 'none';
-          saveState();
-          redrawBoard();
+        if (S.shapes.length > 0) {
+          S.shapes = [];
+          S.selectedShapes = [];
+          S.lassoBox = null;
+          S.isDragging = false;
+          S.isResizing = false;
+          S.resizeShape = null;
+          S.selectionResizeState = null;
+          const menu = document.getElementById('floatingSelectionMenu');
+          if (menu) menu.style.display = 'none';
+          window.saveState?.();
+          window.redrawBoard?.();
         }
-        currentTool = 'select';
+        window.currentTool = 'select';
         return;
       }
-
-      if (key === 'sticky') {
-        document.getElementById('moreSticky')?.click();
-        return;
-      }
-
-      if (key === 'page') {
-        document.getElementById('btnAddPage')?.click();
-        return;
-      }
-
-      if (key === 'mindmap') {
-        // The Mind Map button is converted to data-openx-mindmap during initialization.
-        document.querySelector('[data-openx-mindmap]')?.click();
-        return;
-      }
-
-      if (key === 'settings') {
-        openSettings();
-        return;
-      }
-
-      if (key === 'browser') {
-        openBrowser();
-      }
+      if (key === 'sticky') { document.getElementById('moreSticky')?.click(); return; }
+      if (key === 'page')   { document.getElementById('btnAddPage')?.click(); return; }
+      if (key === 'mindmap') { document.querySelector('[data-openx-mindmap]')?.click(); return; }
+      if (key === 'settings') { openSettings(); return; }
+      if (key === 'browser')  { openBrowser(); }
     }
 
     function renderMenu() {
-      // Completely remove the previous level before showing the new submenu.
       ring.classList.add('hidden');
       ring.replaceChildren();
       const items = menus[level] || menus.root;
@@ -396,15 +358,8 @@
 
         b.addEventListener('pointerdown', e => e.stopPropagation());
         b.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-
-          if (item[2] === 'stylus' || item[2] === 'shapes') {
-            level = item[2];
-            renderMenu();
-            return;
-          }
-
+          e.preventDefault(); e.stopPropagation();
+          if (item[2] === 'stylus' || item[2] === 'shapes') { level = item[2]; renderMenu(); return; }
           performAction(item[2]);
           if (item[2] !== 'settings' && item[2] !== 'browser') closeMenu();
         });
@@ -419,10 +374,8 @@
         back.style.setProperty('--pos', 'translate(0px,0px)');
         back.innerHTML = '<i>↩</i><span>Back</span>';
         back.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          level = 'root';
-          renderMenu();
+          e.preventDefault(); e.stopPropagation();
+          level = 'root'; renderMenu();
         });
         ring.appendChild(back);
       }
@@ -432,24 +385,16 @@
     }
 
     core.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (moved) {
-        moved = false;
-        return;
-      }
+      e.preventDefault(); e.stopPropagation();
+      if (moved) { moved = false; return; }
       closeFloatingPanels();
       if (ring.classList.contains('hidden')) {
         level = 'root';
-        renderMenu(); // Ye class 'open' add karta hai
-        
-        // Menu open hote hi usko safe canvas bounds mein slide karne ke liye:
+        renderMenu();
         const c = currentCenter();
-        clampPosition(c.x, c.y); 
+        clampPosition(c.x, c.y);
       } else {
-        closeMenu(); // Ye class 'open' hata deta hai
-        
-        // Menu close hone par normal boundaries waapas set karne ke liye:
+        closeMenu();
         const c = currentCenter();
         clampPosition(c.x, c.y);
       }
@@ -458,18 +403,13 @@
     let activePointerId = null;
     core.addEventListener('pointerdown', e => {
       if (e.button !== undefined && e.button !== 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      dragging = true;
-      moved = false;
+      e.preventDefault(); e.stopPropagation();
+      dragging = true; moved = false;
       activePointerId = e.pointerId;
-      sx = e.clientX;
-      sy = e.clientY;
+      sx = e.clientX; sy = e.clientY;
       const c = currentCenter();
-      bx = c.x;
-      by = c.y;
+      bx = c.x; by = c.y;
       core.setPointerCapture?.(e.pointerId);
-      closeMenu();
     });
 
     function moveInstantHub(e) {
@@ -487,7 +427,6 @@
       dragging = false;
       activePointerId = null;
       try { core.releasePointerCapture?.(e.pointerId); } catch (_) {}
-      // Keep the moved flag through the synthetic click so dragging never opens the menu.
       if (moved) setTimeout(() => { moved = false; }, 0);
     }
     core.addEventListener('pointerup', endDrag);
@@ -508,14 +447,9 @@
       clampPosition(c.x, c.y);
     });
 
-    // Start in the actual center of the Smartboard workspace.
-    // Start the Instant hub at the exact visual center of the Smartboard.
-    clampPosition(window.innerWidth * 0.5, window.innerHeight * 0.5);
+    clampPosition(66, window.innerHeight * 0.5);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initInstant, { once: true });
-  } else {
-    initInstant();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initInstant, { once: true });
+  else initInstant();
 })();
