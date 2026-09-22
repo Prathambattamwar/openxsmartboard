@@ -1,10 +1,8 @@
-// OpenX Smartboard — split app loader
-// IMPORTANT: keep this as a normal classic <script>. It synchronously loads
-// every split part in original source order so shared top-level state remains intact.
+// OpenX Smartboard — legacy split loader
+// All split files live in this same folder and are loaded in original source order.
+// index.html loads the same files directly for maximum compatibility.
 (function () {
   'use strict';
-  var current = document.currentScript;
-  var base = new URL('./', current && current.src ? current.src : window.location.href);
   var parts = [
     'app-00-runtime-profile.js',
     'app-01-canvas-pages.js',
@@ -22,10 +20,8 @@
     'app-13-import-export-clean.js',
     'app-14-instant-radial.js',
     'app-15-action-highlighter.js',
-
   ];
   for (var i = 0; i < parts.length; i += 1) {
-    var src = new URL(parts[i], base).href;
-    document.write('<script src="' + src.replace(/"/g, '&quot;') + '"><\/script>');
+    document.write('<script src=\"' + parts[i] + '\"><\/script>');
   }
 })();
