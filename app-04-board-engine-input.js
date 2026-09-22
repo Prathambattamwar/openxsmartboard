@@ -78,6 +78,14 @@ function getClusters(pointersMap, radius) {
   return clusters;
 }
 
+let draftRenderFrame = null;
+
+function scheduleDraftRender() {
+  needsDraftRender = true;
+  if (draftRenderFrame !== null) return;
+  draftRenderFrame = requestAnimationFrame(renderDraftLayer);
+}
+
 function processEraserClusters() {
   if (activePointers.size === 0 && activeErasers.size === 0) return;
   const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
@@ -106,7 +114,7 @@ function processEraserClusters() {
       ctx.fill();
       ctx.restore();
 
-      needsDraftRender = true;
+      scheduleDraftRender();
     }
   });
 
@@ -613,6 +621,7 @@ function redrawBoard() {
 }
 
 function renderDraftLayer() {
+  draftRenderFrame = null;
   if (needsDraftRender) {
     draftCtx.clearRect(0, 0, canvas.width, canvas.height);
     
@@ -677,9 +686,8 @@ function renderDraftLayer() {
     
     needsDraftRender = false;
   }
-  requestAnimationFrame(renderDraftLayer);
+  if (needsDraftRender) scheduleDraftRender();
 }
-requestAnimationFrame(renderDraftLayer);
 
 let normalEraserCursor = null;
 
@@ -1073,7 +1081,7 @@ canvas.addEventListener('pointermove', (e) => {
       }
     }
     if (stroke.tool === 'highlighter' || ['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
-      needsDraftRender = true;
+      scheduleDraftRender();
     }
   }
 });
@@ -1190,7 +1198,7 @@ function handlePointerEnd(e) {
   activePointers.delete(e.pointerId);
   if (stroke.tool === 'eraser') hideNormalEraserCursor();
   processEraserClusters();
-  needsDraftRender = true; 
+  scheduleDraftRender(); 
 
   if (activePointers.size === 0) {
     saveState();
