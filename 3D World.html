@@ -161,9 +161,12 @@
 
         // Prevent Android/touch-panel browser gestures from taking over the globe.
         const globeViz = document.getElementById('globeViz');
-        globeViz.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-        globeViz.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-
+               globeViz.addEventListener('touchstart', e => {
+          if (e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+        globeViz.addEventListener('touchmove', e => {
+          if (e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
         // PERFECT CENTER CALCULATION LOGIC
         function getCountryCenter(feature) {
             let coords = feature.geometry.coordinates;

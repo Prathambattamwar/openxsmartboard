@@ -47,12 +47,12 @@ async function processTextPen() {
     input_type: 0,
     options: 'enable_pre_space',
     requests: [{
-      writing_guide: {
-        writing_area: {
-          width: Math.max(1, canvas.width),
-          height: Math.max(1, canvas.height)
-        }
-      },
+            writing_guide: {
+        writing_area: {
+          width: Math.max(1, window.innerWidth),
+          height: Math.max(1, window.innerHeight)
+        }
+      },
       pre_context: '',
       max_num_results: 1,
       max_completions: 0,

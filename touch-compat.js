@@ -46,7 +46,8 @@
   if (forceBridge) {
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(type => {
       document.addEventListener(type, (e) => {
-        if (e.pointerType === 'touch' && !e.__openxSynthetic) {
+        if ((e.pointerType === 'touch' || e.pointerType === 'pen')
+            && !e.__openxSynthetic) {
           e.stopImmediatePropagation();
           e.stopPropagation();
         }
@@ -81,7 +82,7 @@
       button: type === 'pointerup' || type === 'pointercancel' ? 0 : 0,
       buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
       pointerId: identifier + 1000,
-      pointerType: 'touch',
+      pointerType: (touch.touchType === 'stylus') ? 'pen' : 'touch',
       isPrimary: primary,
       pressure: type === 'pointerup' || type === 'pointercancel' ? 0 : 0.5,
       width: touch.radiusX ? Math.max(1, touch.radiusX * 2) : 1,
