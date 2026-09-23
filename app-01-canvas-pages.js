@@ -923,40 +923,62 @@ document.addEventListener('click', (e) => {
 });
 
 function handleScreenAutoAdjust() {
-  const dpr = window.devicePixelRatio || 1;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  
-  [bgCanvas, canvas, draftCanvas].forEach(c => {
-    c.width = w * dpr;
-    c.height = h * dpr;
-    c.style.width = `${w}px`;
-    c.style.height = `${h}px`;
-  });
-  
-  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  draftCtx.setTransform(1, 0, 0, 1, 0, 0);
-  
-  bgCtx.scale(dpr, dpr);
-  ctx.scale(dpr, dpr);
-  draftCtx.scale(dpr, dpr);
-  
-  redrawBoard();
+  const dpr = window.devicePixelRatio || 1;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  [bgCanvas, canvas, draftCanvas].forEach(c => {
+    c.width = w * dpr;
+    c.height = h * dpr;
+    c.style.width = `${w}px`;
+    c.style.height = `${h}px`;
+  });
+
+  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  draftCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+  bgCtx.scale(dpr, dpr);
+  ctx.scale(dpr, dpr);
+  draftCtx.scale(dpr, dpr);
+
+  // Guard: redrawBoard lives in app-04, which may not be evaluated yet.
+  if (typeof redrawBoard === 'function') redrawBoard();
 }
 
 function initCanvas() {
-  handleScreenAutoAdjust();
-  undoStack = [];
-  redoStack = [];
-  saveState();
+  handleScreenAutoAdjust();
+  undoStack = [];
+  redoStack = [];
+  // Guard: saveState lives in app-04 as well.
+  if (typeof saveState === 'function') saveState();
 }
 
 window.addEventListener('resize', handleScreenAutoAdjust);
 window.addEventListener('orientationchange', handleScreenAutoAdjust);
-// app-04 defines redrawBoard/saveState later in the classic script chain.
-// Always defer initialization so app-04 and the remaining split files finish loading first.
-setTimeout(() => initCanvas(), 0);
+
+// --- OpenX robust boot: wait until app-04 has actually defined its API ---
+(function openxWaitForBoardReady() {
+  const isReady =
+    typeof redrawBoard === 'function' &&
+    typeof saveState === 'function' &&
+    typeof drawBackground === 'function';
+
+  if (isReady) {
+    initCanvas();
+    return;
+  }
+
+  // Safety cap: after ~5s, force init anyway so the board never stays blank forever.
+  openxWaitForBoardReady.started = openxWaitForBoardReady.started || Date.now();
+  if (Date.now() - openxWaitForBoardReady.started > 5000) {
+    console.warn('[OpenX] Board API never became ready — forcing initCanvas().');
+    initCanvas();
+    return;
+  }
+
+  setTimeout(openxWaitForBoardReady, 20);
+})();
 
 function getCoordinates(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
