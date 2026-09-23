@@ -1064,58 +1064,137 @@ function updatePaginationUI() {
   }
 }
 
-const addPageButton = document.getElementById('btnAddPage');
+// ============================================================================
+// MERGED PAGE NAVIGATION / ADD PAGE FIX
+// Previously this logic lived in app-16-add-page.js. Keep ONE handler per
+// button here so a single mouse, touch, or pen tap can never create 2 pages.
+// Do not also load app-16-add-page.js after this file.
+// ============================================================================
 
-if (addPageButton) {
-  // Use onclick so this remains reliable even when other split modules
-  // attach pointer/touch handlers to the same toolbar button.
-  addPageButton.onclick = (event) => {
-    event?.preventDefault();
-    event?.stopPropagation();
+function refreshPageNavState() {
+  const pageDisplay = document.getElementById('pageDisplay');
+  const prevBtn = document.getElementById('btnPrevPage');
+  const nextBtn = document.getElementById('btnNextPage');
 
-    try {
-      syncCurrentPage();
+  if (pageDisplay) pageDisplay.textContent = `${currentPageIndex + 1}/${pagesData.length}`;
+  if (prevBtn) prevBtn.classList.toggle('disabled', currentPageIndex <= 0);
+  if (nextBtn) nextBtn.classList.toggle('disabled', currentPageIndex >= pagesData.length - 1);
+}
+window.openxRefreshPageNav = refreshPageNavState;
 
-      pagesData.push({
-        shapes: [],
-        undoStack: [],
-        redoStack: []
-      });
+function addNewPage(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
 
-      currentPageIndex = pagesData.length - 1;
-      shapes = [];
-      selectedShapes = [];
-      selectedEraserLasso = null;
-      lassoBox = null;
-      isDragging = false;
-      isResizing = false;
-      resizeShape = null;
-      undoStack = [];
-      redoStack = [];
+  try {
+    // Save the page we are leaving.
+    syncCurrentPage();
 
-      // Keep the new page immediately usable and undoable.
-      saveState();
-      redrawBoard();
-      updatePaginationUI();
-    } catch (error) {
-      console.error('OpenX Add Page failed:', error);
+    // Create exactly ONE new blank page.
+    pagesData.push({
+      shapes: [],
+      undoStack: [],
+      redoStack: []
+    });
 
-      // Do not leave the board half-switched if page snapshotting fails.
-      currentPageIndex = Math.max(0, Math.min(currentPageIndex, pagesData.length - 1));
-      const page = pagesData[currentPageIndex] || { shapes: [], undoStack: [], redoStack: [] };
-      shapes = Array.isArray(page.shapes) ? JSON.parse(JSON.stringify(page.shapes)) : [];
-      undoStack = Array.isArray(page.undoStack) ? [...page.undoStack] : [];
-      redoStack = Array.isArray(page.redoStack) ? [...page.redoStack] : [];
-      redrawBoard();
-      updatePaginationUI();
-    }
-  };
+    currentPageIndex = pagesData.length - 1;
+
+    // Reset current canvas state for the new page.
+    shapes = [];
+    selectedShapes = [];
+    selectedEraserLasso = null;
+    lassoBox = null;
+    isDragging = false;
+    isResizing = false;
+    resizeShape = null;
+    if (typeof selectionResizeState !== 'undefined') selectionResizeState = null;
+    undoStack = [];
+    redoStack = [];
+
+    document.getElementById('floatingSelectionMenu')?.style.setProperty('display', 'none');
+
+    // Keep the new page immediately undoable and repaint it.
+    saveState();
+    redrawBoard();
+    updatePaginationUI();
+    refreshPageNavState();
+
+    console.log('[OpenX] New page added. Total pages:', pagesData.length);
+  } catch (error) {
+    console.error('OpenX Add Page failed:', error);
+
+    // Recover the current page if anything unexpected fails.
+    currentPageIndex = Math.max(0, Math.min(currentPageIndex, pagesData.length - 1));
+    const page = pagesData[currentPageIndex] || { shapes: [], undoStack: [], redoStack: [] };
+    shapes = Array.isArray(page.shapes) ? JSON.parse(JSON.stringify(page.shapes)) : [];
+    undoStack = Array.isArray(page.undoStack) ? [...page.undoStack] : [];
+    redoStack = Array.isArray(page.redoStack) ? [...page.redoStack] : [];
+    redrawBoard();
+    updatePaginationUI();
+    refreshPageNavState();
+  }
+}
+window.openxAddPage = addNewPage;
+
+function goPrevPage(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  if (currentPageIndex > 0) {
+    loadPage(currentPageIndex - 1);
+    refreshPageNavState();
+  }
 }
 
-document.getElementById('btnPrevPage')?.addEventListener('click', () => {
-  if (currentPageIndex > 0) loadPage(currentPageIndex - 1);
-});
+function goNextPage(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  if (currentPageIndex < pagesData.length - 1) {
+    loadPage(currentPageIndex + 1);
+    refreshPageNavState();
+  }
+}
 
-document.getElementById('btnNextPage')?.addEventListener('click', () => {
-  if (currentPageIndex < pagesData.length - 1) loadPage(currentPageIndex + 1);
-});
+// Install ONE capture-phase click handler for each page button.
+// Capture + stopImmediatePropagation prevents any older/bundled onclick
+// handler from firing a second time. This is intentionally click-only:
+// browsers normalize mouse, touch, and pen activation to a single click.
+function installMergedPageNavigation() {
+  const addBtn = document.getElementById('btnAddPage');
+  const prevBtn = document.getElementById('btnPrevPage');
+  const nextBtn = document.getElementById('btnNextPage');
+
+  if (addBtn && addBtn.dataset.openxMergedPageNav !== '1') {
+    addBtn.dataset.openxMergedPageNav = '1';
+    // Compatibility flags: make any still-loaded app-16 file skip these buttons.
+    addBtn.dataset.openxAddPageFixed = '1';
+    addBtn.onclick = null;
+    addBtn.style.pointerEvents = 'auto';
+    addBtn.addEventListener('click', addNewPage, true);
+  }
+
+  if (prevBtn && prevBtn.dataset.openxMergedPageNav !== '1') {
+    prevBtn.dataset.openxMergedPageNav = '1';
+    prevBtn.dataset.openxNavFixed = '1';
+    prevBtn.onclick = null;
+    prevBtn.style.pointerEvents = 'auto';
+    prevBtn.addEventListener('click', goPrevPage, true);
+  }
+
+  if (nextBtn && nextBtn.dataset.openxMergedPageNav !== '1') {
+    nextBtn.dataset.openxMergedPageNav = '1';
+    nextBtn.dataset.openxNavFixed = '1';
+    nextBtn.onclick = null;
+    nextBtn.style.pointerEvents = 'auto';
+    nextBtn.addEventListener('click', goNextPage, true);
+  }
+
+  refreshPageNavState();
+}
+
+installMergedPageNavigation();
