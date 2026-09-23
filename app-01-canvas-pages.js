@@ -954,17 +954,33 @@ function initCanvas() {
 
 window.addEventListener('resize', handleScreenAutoAdjust);
 window.addEventListener('orientationchange', handleScreenAutoAdjust);
-initCanvas();
+window.addEventListener('DOMContentLoaded', initCanvas);
 
 function getCoordinates(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   return { x: clientX - rect.left, y: clientY - rect.top };
 }
 
+function snapshotPageShapes(sourceShapes) {
+  return JSON.parse(JSON.stringify((sourceShapes || []).map(shape => {
+    if (!shape || typeof shape !== 'object') return shape;
+    const copy = { ...shape };
+    // Canvas media objects are DOM objects and must never be JSON-cloned.
+    // Their serializable source (imgSrc/videoSrc) is retained.
+    delete copy.imgObj;
+    delete copy.videoObj;
+    return copy;
+  })));
+}
+
 function syncCurrentPage() {
-  pagesData[currentPageIndex].shapes = JSON.parse(JSON.stringify(shapes));
-  pagesData[currentPageIndex].undoStack = [...undoStack];
-  pagesData[currentPageIndex].redoStack = [...redoStack];
+  if (!pagesData[currentPageIndex]) {
+    pagesData[currentPageIndex] = { shapes: [], undoStack: [], redoStack: [] };
+  }
+
+  pagesData[currentPageIndex].shapes = snapshotPageShapes(shapes);
+  pagesData[currentPageIndex].undoStack = JSON.parse(JSON.stringify(undoStack || []));
+  pagesData[currentPageIndex].redoStack = JSON.parse(JSON.stringify(redoStack || []));
 }
 
 function loadPage(index, options = {}) {
@@ -1024,18 +1040,53 @@ function updatePaginationUI() {
   }
 }
 
-document.getElementById('btnAddPage')?.addEventListener('click', () => {
-  syncCurrentPage();
-  pagesData.push({ shapes: [], undoStack: [], redoStack: [] });
-  currentPageIndex = pagesData.length - 1;
-  
-  shapes = [];
-  undoStack = [];
-  redoStack = [];
-  saveState();
-  redrawBoard();
-  updatePaginationUI();
-});
+const addPageButton = document.getElementById('btnAddPage');
+
+if (addPageButton) {
+  // Use onclick so this remains reliable even when other split modules
+  // attach pointer/touch handlers to the same toolbar button.
+  addPageButton.onclick = (event) => {
+    event?.preventDefault();
+    event?.stopPropagation();
+
+    try {
+      syncCurrentPage();
+
+      pagesData.push({
+        shapes: [],
+        undoStack: [],
+        redoStack: []
+      });
+
+      currentPageIndex = pagesData.length - 1;
+      shapes = [];
+      selectedShapes = [];
+      selectedEraserLasso = null;
+      lassoBox = null;
+      isDragging = false;
+      isResizing = false;
+      resizeShape = null;
+      undoStack = [];
+      redoStack = [];
+
+      // Keep the new page immediately usable and undoable.
+      saveState();
+      redrawBoard();
+      updatePaginationUI();
+    } catch (error) {
+      console.error('OpenX Add Page failed:', error);
+
+      // Do not leave the board half-switched if page snapshotting fails.
+      currentPageIndex = Math.max(0, Math.min(currentPageIndex, pagesData.length - 1));
+      const page = pagesData[currentPageIndex] || { shapes: [], undoStack: [], redoStack: [] };
+      shapes = Array.isArray(page.shapes) ? JSON.parse(JSON.stringify(page.shapes)) : [];
+      undoStack = Array.isArray(page.undoStack) ? [...page.undoStack] : [];
+      redoStack = Array.isArray(page.redoStack) ? [...page.redoStack] : [];
+      redrawBoard();
+      updatePaginationUI();
+    }
+  };
+}
 
 document.getElementById('btnPrevPage')?.addEventListener('click', () => {
   if (currentPageIndex > 0) loadPage(currentPageIndex - 1);
