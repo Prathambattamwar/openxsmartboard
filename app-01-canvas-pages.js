@@ -954,7 +954,12 @@ function initCanvas() {
 
 window.addEventListener('resize', handleScreenAutoAdjust);
 window.addEventListener('orientationchange', handleScreenAutoAdjust);
-window.addEventListener('DOMContentLoaded', initCanvas);
+// app-04 defines redrawBoard/saveState, so initialize only after all classic scripts are loaded.
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initCanvas, { once: true });
+} else {
+  initCanvas();
+}
 
 function getCoordinates(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
