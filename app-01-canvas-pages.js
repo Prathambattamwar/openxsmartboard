@@ -922,6 +922,17 @@ document.addEventListener('click', (e) => {
   document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
 });
 
+function fitImportedPageToCanvas(sourceWidth, sourceHeight) {
+  const cw = Math.max(1, window.innerWidth);
+  const ch = Math.max(1, window.innerHeight);
+  const sw = Math.max(1, Number(sourceWidth) || 16);
+  const sh = Math.max(1, Number(sourceHeight) || 9);
+  const scale = Math.min(cw / sw, ch / sh);
+  const w = sw * scale;
+  const h = sh * scale;
+  return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+}
+
 function handleScreenAutoAdjust() {
   const dpr = window.devicePixelRatio || 1;
   const w = window.innerWidth;
@@ -941,6 +952,19 @@ function handleScreenAutoAdjust() {
   bgCtx.scale(dpr, dpr);
   ctx.scale(dpr, dpr);
   draftCtx.scale(dpr, dpr);
+
+  // Imported PPT/PDF pages always fit the complete document page inside the current OpenX canvas.
+  if (Array.isArray(shapes)) {
+    shapes.forEach(shape => {
+      if (shape?.tool === 'image' && shape.fitCanvas && shape.sourceWidth && shape.sourceHeight) {
+        const fit = fitImportedPageToCanvas(shape.sourceWidth, shape.sourceHeight);
+        shape.x = fit.x;
+        shape.y = fit.y;
+        shape.w = fit.w;
+        shape.h = fit.h;
+      }
+    });
+  }
 
   // Guard: redrawBoard lives in app-04, which may not be evaluated yet.
   if (typeof redrawBoard === 'function') redrawBoard();

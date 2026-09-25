@@ -66,7 +66,17 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       const overlay = get3DWorldOverlay();
-      if (overlay && !overlay.classList.contains('hidden')) closeOpenX3DWorld(event);
+      if (overlay && !overlay.classList.contains('hidden')) {
+        closeOpenX3DWorld(event);
+        return;
+      }
+      const circuit = document.getElementById('openxCircuitLabOverlay');
+      if (circuit && !circuit.classList.contains('hidden')) {
+        circuit.classList.add('hidden');
+        circuit.setAttribute('aria-hidden', 'true');
+        const frame = document.getElementById('openxCircuitLabFrame');
+        if (frame) frame.src = 'about:blank';
+      }
     }
   }, true);
 })();
@@ -101,6 +111,31 @@
     overlay?.classList.add('hidden');
     overlay?.setAttribute('aria-hidden', 'true');
     if (frame) frame.setAttribute('src', 'about:blank');
+  });
+
+  // Circuit Lab is a standalone HTML module. Open it inside OpenX without merging its code into app.js.
+  byId('moreCircuitLab')?.addEventListener('click', e => {
+    e.stopPropagation();
+    hideMore();
+    const overlay = byId('openxCircuitLabOverlay');
+    const frame = byId('openxCircuitLabFrame');
+    if (!overlay || !frame) return;
+    if (frame.getAttribute('src') !== './circuit-lab.html') frame.setAttribute('src', './circuit-lab.html');
+    overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
+  });
+
+  byId('closeCircuitLab')?.addEventListener('click', () => {
+    const overlay = byId('openxCircuitLabOverlay');
+    const frame = byId('openxCircuitLabFrame');
+    overlay?.classList.add('hidden');
+    overlay?.setAttribute('aria-hidden', 'true');
+    if (frame) frame.setAttribute('src', 'about:blank');
+  });
+
+  byId('openxCircuitLabOverlay')?.addEventListener('click', e => {
+    if (e.target?.id !== 'openxCircuitLabOverlay') return;
+    byId('closeCircuitLab')?.click();
   });
 
   document.querySelectorAll('.openx-submenu-btn').forEach(btn => btn.addEventListener('click', e => {

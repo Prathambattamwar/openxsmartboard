@@ -1,8 +1,6 @@
 // OPENX SPLIT PART: app-12-import-export-final.js
-// Source lines 5645-6042; logic preserved exactly from original app.js.
-// Final import/export/theme working patch
+// Updated from monolith: true PPTX rendering + imported-page fitting.
 
-// =========================================================
 // OPENX IMPORT / EXPORT / THEME FINAL WORKING PATCH
 // Keeps the existing OpenX buttons and menu UI unchanged.
 // =========================================================
@@ -60,42 +58,6 @@
     loadPage(currentPageIndex, { saveCurrent: false });
   }
 
-  function xmlDecode(value) {
-    const el = document.createElement('textarea');
-    el.innerHTML = value || '';
-    return el.value;
-  }
-
-  function makeVisiblePptSlideImage(slideNumber, text) {
-    const safe = String(text || `Slide ${slideNumber}`)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-    const words = safe.split(/\s+/).filter(Boolean);
-    const lines = [];
-    let line = '';
-    for (const word of words) {
-      if ((line + ' ' + word).trim().length > 58) {
-        if (line) lines.push(line);
-        line = word;
-      } else {
-        line = (line + ' ' + word).trim();
-      }
-    }
-    if (line) lines.push(line);
-    const shown = lines.slice(0, 18);
-    const textNodes = shown.map((lineText, i) =>
-      `<text x="70" y="${155 + i * 34}" font-family="Arial, sans-serif" font-size="22" fill="#172033">${lineText}</text>`
-    ).join('');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
-      <rect width="1280" height="720" fill="#ffffff"/>
-      <rect x="0" y="0" width="1280" height="92" fill="#5b35d5"/>
-      <text x="70" y="59" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff">Slide ${slideNumber}</text>
-      ${textNodes || '<text x="70" y="155" font-family="Arial, sans-serif" font-size="22" fill="#172033">(No readable text found on this slide)</text>'}
-      <text x="70" y="680" font-family="Arial, sans-serif" font-size="15" fill="#64748b">Imported by OpenX Smartboard • PPTX text preview</text>
-    </svg>`;
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  }
-
   async function importPdf(file) {
     if (!window.pdfjsLib) throw new Error('PDF import library could not be loaded.');
     showBusy(true, 'Importing PDF pages...');
@@ -117,15 +79,8 @@
           i.onerror = () => reject(new Error(`Unable to decode PDF page ${pageNo}.`));
           i.src = src;
         });
-        const maxW = Math.max(220, Math.min(900, window.innerWidth * 0.72));
-        const maxH = Math.max(180, Math.min(650, window.innerHeight * 0.72));
-        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
-        const w = Math.max(20, img.width * scale);
-        const h = Math.max(20, img.height * scale);
         importedPages.push({
-          shapes: [{tool: 'image', imgObj: null, imgSrc: src,
-            x: Math.max(20, window.innerWidth / 2 - w / 2),
-            y: Math.max(20, window.innerHeight / 2 - h / 2), w, h}],
+          shapes: [createImportedSlideShape(src, img.width, img.height, 'pdf')],
           undoStack: [], redoStack: []
         });
       }
@@ -134,46 +89,73 @@
     } finally { showBusy(false); }
   }
 
-  async function importPptx(file) {
-    if (!window.JSZip) throw new Error('PPTX import library could not be loaded.');
-    showBusy(true, 'Importing PowerPoint slides...');
+ 
+  // =========================================================
+  // OPENX PPTX IMPORT — TRUE SLIDE RENDERING
+  // Renders the original PPTX slide instead of extracting/rebuilding text.
+  // =========================================================
+  let openxPptxRendererPromise = null;
+
+  async function getOpenXPptxRenderer() {
+    if (!openxPptxRendererPromise) {
+      openxPptxRendererPromise = import('https://cdn.jsdelivr.net/npm/pptx-svg@0.6.5/dist/index.js')
+        .then(async mod => {
+          if (!mod?.PptxRenderer) throw new Error('PPTX renderer library loaded without PptxRenderer.');
+          const renderer = new mod.PptxRenderer({ logLevel: 'error' });
+          await renderer.init();
+          return renderer;
+        })
+        .catch(err => { openxPptxRendererPromise = null; throw err; });
+    }
+    return openxPptxRendererPromise;
+  }
+
+  function svgToDataUrl(svg) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+
+  function getSvgAspectRatio(svg) {
     try {
-      const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
-      const slideNames = Object.keys(zip.files)
-        .filter(n => /^ppt\/slides\/slide\d+\.xml$/i.test(n))
-        .sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+      const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+      const vb = (root.getAttribute('viewBox') || '').trim().split(/[ ,]+/).map(Number);
+      if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) return { width: vb[2], height: vb[3] };
+      const w = parseFloat(root.getAttribute('width')), h = parseFloat(root.getAttribute('height'));
+      if (w > 0 && h > 0) return { width: w, height: h };
+    } catch (_) {}
+    return { width: 16, height: 9 };
+  }
+
+  function fitImportedPageToCanvas(sourceWidth, sourceHeight) {
+    const cw = Math.max(1, window.innerWidth), ch = Math.max(1, window.innerHeight);
+    const sw = Math.max(1, Number(sourceWidth) || 16), sh = Math.max(1, Number(sourceHeight) || 9);
+    const scale = Math.min(cw / sw, ch / sh), w = sw * scale, h = sh * scale;
+    return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+  }
+
+  function createImportedSlideShape(src, sourceWidth, sourceHeight, kind) {
+    const fit = fitImportedPageToCanvas(sourceWidth, sourceHeight);
+    return { tool: 'image', imgObj: null, imgSrc: src, x: fit.x, y: fit.y, w: fit.w, h: fit.h, sourceWidth, sourceHeight, fitCanvas: true, importedDocumentType: kind || 'document', lockedImport: true };
+  }
+
+  async function importPptx(file) {
+    showBusy(true, 'Rendering PowerPoint slides...');
+    try {
+      const renderer = await getOpenXPptxRenderer();
+      const loaded = await renderer.loadPptx(await file.arrayBuffer());
+      const slideCount = Number(loaded?.slideCount || renderer.getSlideCount?.() || 0);
+      if (!slideCount) throw new Error('No slides found in this PPTX.');
       const importedPages = [];
-      for (let i = 0; i < slideNames.length; i++) {
-        const name = slideNames[i];
-        const xml = await zip.files[name].async('text');
-        let text = '';
-        try {
-          const doc = new DOMParser().parseFromString(xml, 'application/xml');
-          text = Array.from(doc.getElementsByTagNameNS('*', 't'))
-            .map(n => n.textContent || '').join(' ').trim();
-        } catch (_) {}
-        if (!text) {
-          text = Array.from(xml.matchAll(/<[^:>]*:?t(?:\s[^>]*)?>([\s\S]*?)<\/[^:>]*:?t>/gi))
-            .map(m => xmlDecode(m[1]).trim()).filter(Boolean).join(' ').trim();
-        }
-        const slideNo = i + 1;
-        const src = makeVisiblePptSlideImage(slideNo, text);
-        importedPages.push({
-          shapes: [{
-            tool: 'image', imgObj: null, imgSrc: src,
-            x: Math.max(20, window.innerWidth / 2 - 480),
-            y: Math.max(20, window.innerHeight / 2 - 270),
-            w: 960, h: 540
-          }],
-          undoStack: [], redoStack: []
-        });
+      for (let i = 0; i < slideCount; i++) {
+        if (typeof renderer.isSlideHidden === 'function' && renderer.isSlideHidden(i)) continue;
+        const svg = renderer.renderSlideSvg(i);
+        if (!svg || typeof svg !== 'string') throw new Error(`Unable to render PowerPoint slide ${i + 1}.`);
+        const meta = getSvgAspectRatio(svg);
+        importedPages.push({ shapes: [createImportedSlideShape(svgToDataUrl(svg), meta.width, meta.height, 'pptx')], undoStack: [], redoStack: [] });
       }
-      if (!importedPages.length) throw new Error('No slides found in this PPTX.');
+      if (!importedPages.length) throw new Error('The PPTX contains no visible slides.');
       insertImportedPages(importedPages);
     } finally { showBusy(false); }
   }
 
-  async function importVideo(file) {
+ async function importVideo(file) {
     showBusy(true,'Importing video...');
     try {
       const url=URL.createObjectURL(file);
@@ -400,3 +382,4 @@
 
 
 
+// =========================================================
