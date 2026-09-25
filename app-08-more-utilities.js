@@ -113,31 +113,69 @@
     if (frame) frame.setAttribute('src', 'about:blank');
   });
 
-  // Circuit Lab is a standalone HTML module. Open it inside OpenX without merging its code into app.js.
-  byId('moreCircuitLab')?.addEventListener('click', e => {
-    e.stopPropagation();
-    hideMore();
+  // Circuit Lab is a standalone HTML module. The viewer is created in the live DOM
+  // because this project contains a large <template> section; elements placed inside
+  // that template are inert and cannot be found with document.getElementById().
+  function ensureCircuitLabViewer() {
+    let overlay = byId('openxCircuitLabOverlay');
+    let frame = byId('openxCircuitLabFrame');
+
+    // If the static viewer happens to be inside an inert template, create a real
+    // viewer directly under <body>. This keeps Circuit Lab completely standalone.
+    if (!overlay || !frame || !document.body.contains(overlay)) {
+      overlay = document.createElement('div');
+      overlay.id = 'openxCircuitLabOverlay';
+      overlay.className = 'openx-circuit-lab-overlay hidden';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.innerHTML = `
+        <div class="openx-circuit-lab-frame">
+          <button id="closeCircuitLab" class="openx-circuit-lab-close" type="button" aria-label="Close Circuit Lab">×</button>
+          <iframe id="openxCircuitLabFrame" title="OpenX Circuit Lab" allow="fullscreen" allowfullscreen></iframe>
+        </div>`;
+      document.body.appendChild(overlay);
+      frame = overlay.querySelector('#openxCircuitLabFrame');
+
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) closeCircuitLab();
+      });
+      overlay.querySelector('#closeCircuitLab')?.addEventListener('click', closeCircuitLab);
+    }
+    return { overlay, frame };
+  }
+
+  function closeCircuitLab() {
     const overlay = byId('openxCircuitLabOverlay');
     const frame = byId('openxCircuitLabFrame');
-    if (!overlay || !frame) return;
-    if (frame.getAttribute('src') !== './circuit-lab.html') frame.setAttribute('src', './circuit-lab.html');
+    if (!overlay) return;
+    overlay.classList.add('hidden');
+    overlay.setAttribute('aria-hidden', 'true');
+    if (frame) frame.src = 'about:blank';
+  }
+
+  byId('moreCircuitLab')?.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    hideMore();
+
+    const { overlay, frame } = ensureCircuitLabViewer();
+    // Resolve relative to the current OpenX page so this also works on Firebase Hosting.
+    const circuitLabUrl = new URL('./circuit-lab.html', document.baseURI).href;
+    if (frame.src !== circuitLabUrl) frame.src = circuitLabUrl;
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
   });
 
-  byId('closeCircuitLab')?.addEventListener('click', () => {
-    const overlay = byId('openxCircuitLabOverlay');
-    const frame = byId('openxCircuitLabFrame');
-    overlay?.classList.add('hidden');
-    overlay?.setAttribute('aria-hidden', 'true');
-    if (frame) frame.setAttribute('src', 'about:blank');
-  });
-
+  // Close an already-existing static viewer too, if one is ever moved outside the template.
+  byId('closeCircuitLab')?.addEventListener('click', closeCircuitLab);
   byId('openxCircuitLabOverlay')?.addEventListener('click', e => {
-    if (e.target?.id !== 'openxCircuitLabOverlay') return;
-    byId('closeCircuitLab')?.click();
+    if (e.target?.id === 'openxCircuitLabOverlay') closeCircuitLab();
   });
 
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && byId('openxCircuitLabOverlay') && !byId('openxCircuitLabOverlay').classList.contains('hidden')) {
+      closeCircuitLab();
+    }
+  });
   document.querySelectorAll('.openx-submenu-btn').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
     const target = byId(btn.dataset.target); if (!target) return;
