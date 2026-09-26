@@ -1,8 +1,3 @@
-// OPENX SPLIT PART: app-05-simulations.js
-// Source lines 3291-3981; logic preserved exactly from original app.js.
-// Simulations modal, tree data, Sketchfab, content filtering
-
-// ============================================================================
 // --- PREMIUM SIMULATIONS INTEGRATION ---
 // ============================================================================
 
@@ -340,22 +335,16 @@ const videoData = {
 // 3. e-Book Library Data
 // -----------------------------------------
 const eBooksData = {
-  maharashtra: {
-    title: "Maharashtra State Board",
-    chapters: {
-      "Classes 1 to 12": [
-        { name: "Class 1 to 12 Books", url: "https://books.ebalbharati.in/ebook.aspx" }
-      ]
-    }
-  },
-  ncert: {
-    title: "NCERT",
-    chapters: {
-      "All Classes": [
-        { name: "NCERT Textbooks ↗", url: "https://www.ncert.nic.in/textbook.php", external: true }
-      ]
-    }
-  }
+  maharashtra: {
+    title: "Maharashtra State Board",
+    chapters: {
+      "Classes 1 to 12": [
+        { name: "Balbharati Books ↗", url: "https://books.ebalbharati.in/ebook.aspx", external: true }
+      ]
+    }
+  },
+  // Cloudinary Root Folders (e.g., NCERT BOOKS) will automatically build inside this object
+
 };
 
 
@@ -486,66 +475,176 @@ window.toggleSidebar = function() {
   }
 };
 
-// Render static tree data for PhET, Videos, and eBooks
+// Render static tree data for PhET, Videos, and eBooks (Upgraded for Deep Folders)
 function renderTree() {
-  const container = document.getElementById("simTree");
-  if (!container) return;
+  const container = document.getElementById("simTree");
+  if (!container) return;
+  container.innerHTML = "";
 
-  container.innerHTML = "";
+  let activeData;
+  if (currentMode === 'phet') activeData = phetData;
+  else if (currentMode === 'videos') activeData = videoData;
+  else if (currentMode === 'ebooks') activeData = eBooksData;
+  else return;
 
-  let activeData;
-  if (currentMode === 'phet') activeData = phetData;
-  else if (currentMode === 'videos') activeData = videoData;
-  else if (currentMode === 'ebooks') activeData = eBooksData;
-  else return;
+  for (const [key, category] of Object.entries(activeData)) {
+    const catHeader = document.createElement("div");
+    catHeader.className = "subject-header";
+    catHeader.innerHTML = `<span style="display:flex; align-items:center;">${category.title || key}</span> <span style="font-size:1.1rem; margin-left:auto;">▼</span>`;
 
-  for (const [subjKey, subject] of Object.entries(activeData)) {
-    const subjHeader = document.createElement("div");
-    subjHeader.className = "subject-header";
-    subjHeader.innerHTML = `<span>${subject.title}</span> <span class="material-symbols-outlined" style="font-size: 1.2rem;">⌄</span>`;
+    const catContent = document.createElement("div");
+    catContent.classList.add("hidden");
+    catContent.style.paddingLeft = "8px"; 
 
-    const subjContent = document.createElement("div");
-    subjContent.id = `subj-${subjKey}`;
-    subjContent.classList.add("hidden");
+    if (category.chapters) {
+      for (const [chapName, sims] of Object.entries(category.chapters)) {
+        const chapHeader = document.createElement("div");
+        chapHeader.className = "subject-header";
+        chapHeader.style.backgroundColor = "transparent";
+        chapHeader.style.borderLeft = "2px solid var(--border)";
+        chapHeader.style.marginTop = "4px";
+        chapHeader.innerHTML = `<span style="font-size:0.85rem; color:var(--primary); font-weight:700; text-transform:uppercase;">${chapName}</span> <span style="font-size:1.1rem; margin-left:auto;">▼</span>`;
 
-    for (const [chapterName, sims] of Object.entries(subject.chapters)) {
-      const chapTitle = document.createElement("div");
-      chapTitle.className = "chapter-title";
-      chapTitle.innerText = chapterName;
-      subjContent.appendChild(chapTitle);
+        const chapContent = document.createElement("div");
+        chapContent.classList.add("hidden");
 
-      if (sims.length === 0) {
-        const emptyEl = document.createElement("div");
-        emptyEl.className = "sim-item";
-        emptyEl.innerText = "Coming Soon...";
-        emptyEl.style.cursor = "default";
-        emptyEl.style.opacity = "0.6";
-        subjContent.appendChild(emptyEl);
-      } else {
-        sims.forEach(sim => {
-          const simEl = document.createElement("div");
-          simEl.className = "sim-item";
-          simEl.innerText = sim.name;
-          simEl.onclick = () => loadSimulation(sim.name, sim.url, sim.external);
-          subjContent.appendChild(simEl);
-        });
-      }
-    }
+        if (sims.length === 0) {
+          chapContent.innerHTML = `<div class="sim-item" style="opacity:0.6; cursor:default;">Coming Soon...</div>`;
+        } else {
+          sims.forEach(sim => {
+            const simEl = document.createElement("div");
+            simEl.className = "sim-item";
+            simEl.innerText = sim.name;
+            simEl.onclick = () => loadSimulation(sim.name, sim.url, sim.external);
+            chapContent.appendChild(simEl);
+          });
+        }
 
-    // Dropdown expanding/collapsing logic
-    subjHeader.onclick = () => {
-      subjContent.classList.toggle("hidden");
-      const icon = subjHeader.querySelector('.material-symbols-outlined');
-      if (icon) {
-        icon.innerText = subjContent.classList.contains("hidden") ? "⌄" : "^";
-      }
-    };
+        chapHeader.onclick = (e) => {
+          e.stopPropagation();
+          chapContent.classList.toggle("hidden");
+          chapHeader.querySelector('span:last-child').innerText = chapContent.classList.contains("hidden") ? "▼" : "▲";
+        };
+        catContent.appendChild(chapHeader);
+        catContent.appendChild(chapContent);
+      }
+    }
 
-    container.appendChild(subjHeader);
-    container.appendChild(subjContent);
-  }
+    if (category.folders) {
+      buildRecursiveFolders(category.folders, catContent);
+    }
+
+    catHeader.onclick = () => {
+      catContent.classList.toggle("hidden");
+      catHeader.querySelector('span:last-child').innerText = catContent.classList.contains("hidden") ? "▼" : "▲";
+    };
+
+    container.appendChild(catHeader);
+    container.appendChild(catContent);
+  }
 }
 
+function buildRecursiveFolders(folderObj, parentContainer) {
+  const sortedKeys = Object.keys(folderObj).sort();
+
+  sortedKeys.forEach(folderName => {
+    const contents = folderObj[folderName];
+
+    if (folderName === "_files") {
+      contents.forEach(file => {
+        const fileEl = document.createElement("div");
+        fileEl.className = "sim-item";
+        fileEl.innerHTML = `<span style="font-size: 1.1rem; margin-right: 8px;">📄</span> ${file.name}`;
+        
+        // FIX: Safely call the function regardless of its global window scope
+        fileEl.onclick = () => {
+            if (typeof loadSimulation === 'function') {
+                loadSimulation(file.name, file.url, file.external);
+            } else if (typeof window.loadSimulation === 'function') {
+                window.loadSimulation(file.name, file.url, file.external);
+            } else {
+                console.error("loadSimulation function is not accessible from this scope.");
+            }
+        };
+        
+        parentContainer.appendChild(fileEl);
+      });
+    } else {
+      const folderHeader = document.createElement("div");
+      folderHeader.className = "subject-header";
+      folderHeader.style.backgroundColor = "transparent";
+      folderHeader.style.borderLeft = "2px solid var(--border)";
+      folderHeader.style.marginTop = "4px";
+      folderHeader.innerHTML = `<span style="font-size:0.85rem; color:var(--text-main); font-weight:600; display:flex; align-items:center;"><span style="font-size:1.1rem; margin-right:8px;">📁</span>${folderName}</span> <span style="font-size:1.1rem; margin-left:auto;">▼</span>`;
+
+      const folderContent = document.createElement("div");
+      folderContent.classList.add("hidden");
+      folderContent.style.paddingLeft = "12px";
+
+      buildRecursiveFolders(contents, folderContent);
+
+      folderHeader.onclick = (e) => {
+        e.stopPropagation();
+        folderContent.classList.toggle("hidden");
+        folderHeader.querySelector('span:last-child').innerText = folderContent.classList.contains("hidden") ? "▼" : "▲";
+      };
+
+      parentContainer.appendChild(folderHeader);
+      parentContainer.appendChild(folderContent);
+    }
+  });
+}
+
+// -----------------------------------------
+// Cloudinary Automated E-Books Fetch
+// -----------------------------------------
+async function fetchBooksFromCloudinary() {
+  const cloudName = 'jkhyxfzz';
+  const tagName = 'books'; 
+  const listUrl = `https://res.cloudinary.com/${cloudName}/image/list/${tagName}.json`;
+
+  try {
+    const response = await fetch(listUrl + "?v=" + new Date().getTime());
+    if (!response.ok) return;
+
+    const data = await response.json();
+    const cloudinaryTree = {};
+
+    data.resources.forEach(file => {
+        const parts = file.public_id.split('/');
+        const fileName = parts.pop(); 
+        const rootFolderName = parts.length > 0 ? parts.shift() : "Uncategorized Books";
+        const rootKey = "cloud_" + rootFolderName.replace(/\s+/g, '_').toLowerCase();
+
+        if (!eBooksData[rootKey]) {
+            eBooksData[rootKey] = { title: rootFolderName, folders: {} };
+        }
+
+        let currentLevel = eBooksData[rootKey].folders;
+        parts.forEach(folderName => {
+            if (!currentLevel[folderName]) currentLevel[folderName] = {};
+            currentLevel = currentLevel[folderName];
+        });
+
+        if (!currentLevel._files) currentLevel._files = [];
+
+        const encodedPublicId = file.public_id.split('/').map(encodeURIComponent).join('/');
+        let format = file.format || 'pdf';
+        
+        // This direct URL will be caught and made full-screen by loadSimulation
+        let directPdfUrl = `https://res.cloudinary.com/${cloudName}/image/upload/v${file.version}/${encodedPublicId}.${format}`;
+
+        currentLevel._files.push({ name: fileName, url: directPdfUrl, external: false });
+    });
+
+    eBooksData.cloudinary.folders = cloudinaryTree;
+    if (currentMode === 'ebooks') renderTree();
+
+  } catch (error) {
+    console.error('Error fetching Cloudinary Books:', error);
+  }
+}
+window.addEventListener('load', fetchBooksFromCloudinary);
 
 // -----------------------------------------
 // 4. Sketchfab 3D Models Integration (API)
@@ -642,54 +741,61 @@ window.pauseAnimation = function() {
   if (viewerAPI) viewerAPI.pause();
 }
 
-
 // -----------------------------------------
-// General Content loading and filtering 
+// General Content loading and filtering 
 // -----------------------------------------
-window.loadSimulation = function(name, url, external = false) {
-  if (external) {
-    window.open(url, '_blank');
-    return;
-  }
+window.loadSimulation = function loadSimulation(name, url, external = false) {
+  if (external) {
+    window.open(url, '_blank');
+    return;
+  }
 
-  // Hide 3D playback controls if switching away from 3D models to standard iframe logic
-  const modelControls = document.getElementById("sketchfabControls");
-  if (modelControls) modelControls.classList.add("hidden");
-  viewerAPI = null;
+  // Hide Sketchfab controls
+  const sketchControls = document.getElementById("sketchfabControls");
+  if (sketchControls) sketchControls.style.display = "none";
+  
+  const fsBtn = document.getElementById("fullscreenBtn");
+  if (fsBtn) fsBtn.classList.remove("hidden");
+  
+  if (typeof viewerAPI !== 'undefined') viewerAPI = null;
 
-  const iframe = document.getElementById("phetIframe");
-  const placeholder = document.getElementById("whiteboardPlaceholder");
-  const titleSpan = document.getElementById("active-sim-title");
+  const placeholder = document.getElementById("whiteboardPlaceholder");
+  const iframeOriginal = document.getElementById("phetIframe");
+  const titleSpan = document.getElementById("active-sim-title");
 
-  if (iframe && placeholder) {
-    iframe.src = url;
-    iframe.classList.remove("hidden");
-    placeholder.classList.add("hidden");
-    
-    let icon = "science";
-    if(currentMode === "videos") icon = "smart_display";
-    if(currentMode === "ebooks") icon = "menu_book";
-    
-    if (titleSpan) {
-        titleSpan.innerHTML = `<span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: text-bottom; color: var(--primary);">${icon}</span> ${name}`;
-    }
-  }
-}
+  // Clean up any stray viewers from our previous attempts
+  const existingViewer = document.getElementById("activeViewer");
+  if (existingViewer) existingViewer.remove();
 
-window.filterSimulations = function() {
-  const searchInput = document.getElementById("searchInput");
-  if (!searchInput) return;
+  if (placeholder) placeholder.classList.add("hidden");
+  
+  // FIX: Route the content directly into your existing right-side iframe layout
+  if (iframeOriginal) {
+    iframeOriginal.classList.remove("hidden");
+    
+    if (url.toLowerCase().includes('.pdf')) {
+      // Use proxy for PDFs to bypass browser blocks
+      iframeOriginal.src = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
+      iframeOriginal.style.backgroundColor = "#ffffff";
+    } else {
+      iframeOriginal.src = url;
+      iframeOriginal.style.backgroundColor = "#000000";
+    }
+  }
+  
+  let icon = "science";
+  if (typeof currentMode !== 'undefined') {
+      if(currentMode === "videos") icon = "smart_display";
+      if(currentMode === "ebooks") icon = "menu_book";
+  }
+  
+  if (titleSpan) {
+    titleSpan.innerHTML = `<span class="material-symbols-outlined" style="font-size: 1.2rem; vertical-align: text-bottom; color: var(--primary); margin-right: 8px;">${icon}</span><span id="title-text">${name}</span>`;
+  }
+};
 
-  const query = searchInput.value.toLowerCase();
-  const items = document.querySelectorAll(".sim-item");
+// Guarantee global scope access
+if (typeof globalThis !== 'undefined') globalThis.loadSimulation = window.loadSimulation;
 
-  items.forEach(item => {
-    const text = item.innerText.toLowerCase();
-    if (text.includes(query)) {
-      item.classList.remove("hidden");
-    } else {
-      item.classList.add("hidden");
-    }
-  });
-}
 
+// ============================================================================

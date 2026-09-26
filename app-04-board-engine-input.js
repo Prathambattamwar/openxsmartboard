@@ -1,7 +1,3 @@
-// OPENX SPLIT PART: app-04-board-engine-input.js
-// Source lines 2039-3290; logic preserved exactly from original app.js.
-// History, hit-testing, selection, drawing, pointer input, sticky notes
-
 function saveState() {
   undoStack.push(JSON.parse(JSON.stringify(shapes.map(s => {
     if (s.tool === 'image') return { ...s, imgObj: null };
@@ -78,14 +74,6 @@ function getClusters(pointersMap, radius) {
   return clusters;
 }
 
-let draftRenderFrame = null;
-
-function scheduleDraftRender() {
-  needsDraftRender = true;
-  if (draftRenderFrame !== null) return;
-  draftRenderFrame = requestAnimationFrame(renderDraftLayer);
-}
-
 function processEraserClusters() {
   if (activePointers.size === 0 && activeErasers.size === 0) return;
   const clusters = getClusters(activePointers, CLUSTER_PROXIMITY_RADIUS);
@@ -114,7 +102,7 @@ function processEraserClusters() {
       ctx.fill();
       ctx.restore();
 
-      scheduleDraftRender();
+      needsDraftRender = true;
     }
   });
 
@@ -621,7 +609,6 @@ function redrawBoard() {
 }
 
 function renderDraftLayer() {
-  draftRenderFrame = null;
   if (needsDraftRender) {
     draftCtx.clearRect(0, 0, canvas.width, canvas.height);
     
@@ -686,8 +673,9 @@ function renderDraftLayer() {
     
     needsDraftRender = false;
   }
-  if (needsDraftRender) scheduleDraftRender();
+  requestAnimationFrame(renderDraftLayer);
 }
+requestAnimationFrame(renderDraftLayer);
 
 let normalEraserCursor = null;
 
@@ -1081,7 +1069,7 @@ canvas.addEventListener('pointermove', (e) => {
       }
     }
     if (stroke.tool === 'highlighter' || ['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
-      scheduleDraftRender();
+      needsDraftRender = true;
     }
   }
 });
@@ -1198,7 +1186,7 @@ function handlePointerEnd(e) {
   activePointers.delete(e.pointerId);
   if (stroke.tool === 'eraser') hideNormalEraserCursor();
   processEraserClusters();
-  scheduleDraftRender(); 
+  needsDraftRender = true; 
 
   if (activePointers.size === 0) {
     saveState();
@@ -1262,3 +1250,4 @@ function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight
   document.body.appendChild(note);
 }
 
+// ============================================================================
