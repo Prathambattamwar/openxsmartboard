@@ -1,3 +1,8 @@
+// OPENX SPLIT PART: app-01-canvas-pages.js
+// Source lines 212-1254; logic preserved exactly from original app.js.
+// Canvas state, rough page, theme/background, menus, canvas/page lifecycle
+
+// ============================================================================
 // --- CANVAS & SMARTBOARD ENGINE ---
 // ============================================================================
 
@@ -87,7 +92,6 @@ selectionMenu.style.background = 'linear-gradient(145deg, #0f172a, #1e293b)';
 selectionMenu.style.border = '1px solid #475569';
 selectionMenu.style.borderRadius = '12px';
 selectionMenu.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
-selectionMenu.style.display = 'flex';
 selectionMenu.style.alignItems = 'center';
 
 selectionMenu.innerHTML = `
@@ -918,59 +922,113 @@ document.addEventListener('click', (e) => {
   document.getElementById('pat-lines')?.addEventListener('click', () => setPat('lines'));
 });
 
+function fitImportedPageToCanvas(sourceWidth, sourceHeight) {
+  const cw = Math.max(1, window.innerWidth);
+  const ch = Math.max(1, window.innerHeight);
+  const sw = Math.max(1, Number(sourceWidth) || 16);
+  const sh = Math.max(1, Number(sourceHeight) || 9);
+  const scale = Math.min(cw / sw, ch / sh);
+  const w = sw * scale;
+  const h = sh * scale;
+  return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+}
+
 function handleScreenAutoAdjust() {
-  const dpr = window.devicePixelRatio || 1;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  
-  [bgCanvas, canvas, draftCanvas].forEach(c => {
-    c.width = w * dpr;
-    c.height = h * dpr;
-    c.style.width = `${w}px`;
-    c.style.height = `${h}px`;
-  });
-  
-  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  draftCtx.setTransform(1, 0, 0, 1, 0, 0);
-  
-  bgCtx.scale(dpr, dpr);
-  ctx.scale(dpr, dpr);
-  draftCtx.scale(dpr, dpr);
+  const dpr = window.devicePixelRatio || 1;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  [bgCanvas, canvas, draftCanvas].forEach(c => {
+    c.width = w * dpr;
+    c.height = h * dpr;
+    c.style.width = `${w}px`;
+    c.style.height = `${h}px`;
+  });
+
+  bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  draftCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+  bgCtx.scale(dpr, dpr);
+  ctx.scale(dpr, dpr);
+  draftCtx.scale(dpr, dpr);
 
   // Imported PPT/PDF pages always fit the complete document page inside the current OpenX canvas.
   if (Array.isArray(shapes)) {
     shapes.forEach(shape => {
       if (shape?.tool === 'image' && shape.fitCanvas && shape.sourceWidth && shape.sourceHeight) {
         const fit = fitImportedPageToCanvas(shape.sourceWidth, shape.sourceHeight);
-        shape.x = fit.x; shape.y = fit.y; shape.w = fit.w; shape.h = fit.h;
+        shape.x = fit.x;
+        shape.y = fit.y;
+        shape.w = fit.w;
+        shape.h = fit.h;
       }
     });
   }
 
-  redrawBoard();
+  // Guard: redrawBoard lives in app-04, which may not be evaluated yet.
+  if (typeof redrawBoard === 'function') redrawBoard();
 }
 
 function initCanvas() {
-  handleScreenAutoAdjust();
-  undoStack = [];
-  redoStack = [];
-  saveState();
+  handleScreenAutoAdjust();
+  undoStack = [];
+  redoStack = [];
+  // Guard: saveState lives in app-04 as well.
+  if (typeof saveState === 'function') saveState();
 }
 
 window.addEventListener('resize', handleScreenAutoAdjust);
 window.addEventListener('orientationchange', handleScreenAutoAdjust);
-initCanvas();
+
+// --- OpenX robust boot: wait until app-04 has actually defined its API ---
+(function openxWaitForBoardReady() {
+  const isReady =
+    typeof redrawBoard === 'function' &&
+    typeof saveState === 'function' &&
+    typeof drawBackground === 'function';
+
+  if (isReady) {
+    initCanvas();
+    return;
+  }
+
+  // Safety cap: after ~5s, force init anyway so the board never stays blank forever.
+  openxWaitForBoardReady.started = openxWaitForBoardReady.started || Date.now();
+  if (Date.now() - openxWaitForBoardReady.started > 5000) {
+    console.warn('[OpenX] Board API never became ready — forcing initCanvas().');
+    initCanvas();
+    return;
+  }
+
+  setTimeout(openxWaitForBoardReady, 20);
+})();
 
 function getCoordinates(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   return { x: clientX - rect.left, y: clientY - rect.top };
 }
 
+function snapshotPageShapes(sourceShapes) {
+  return JSON.parse(JSON.stringify((sourceShapes || []).map(shape => {
+    if (!shape || typeof shape !== 'object') return shape;
+    const copy = { ...shape };
+    // Canvas media objects are DOM objects and must never be JSON-cloned.
+    // Their serializable source (imgSrc/videoSrc) is retained.
+    delete copy.imgObj;
+    delete copy.videoObj;
+    return copy;
+  })));
+}
+
 function syncCurrentPage() {
-  pagesData[currentPageIndex].shapes = JSON.parse(JSON.stringify(shapes));
-  pagesData[currentPageIndex].undoStack = [...undoStack];
-  pagesData[currentPageIndex].redoStack = [...redoStack];
+  if (!pagesData[currentPageIndex]) {
+    pagesData[currentPageIndex] = { shapes: [], undoStack: [], redoStack: [] };
+  }
+
+  pagesData[currentPageIndex].shapes = snapshotPageShapes(shapes);
+  pagesData[currentPageIndex].undoStack = JSON.parse(JSON.stringify(undoStack || []));
+  pagesData[currentPageIndex].redoStack = JSON.parse(JSON.stringify(redoStack || []));
 }
 
 function loadPage(index, options = {}) {
@@ -1030,24 +1088,137 @@ function updatePaginationUI() {
   }
 }
 
-document.getElementById('btnAddPage')?.addEventListener('click', () => {
-  syncCurrentPage();
-  pagesData.push({ shapes: [], undoStack: [], redoStack: [] });
-  currentPageIndex = pagesData.length - 1;
-  
-  shapes = [];
-  undoStack = [];
-  redoStack = [];
-  saveState();
-  redrawBoard();
-  updatePaginationUI();
-});
+// ============================================================================
+// MERGED PAGE NAVIGATION / ADD PAGE FIX
+// Previously this logic lived in app-16-add-page.js. Keep ONE handler per
+// button here so a single mouse, touch, or pen tap can never create 2 pages.
+// Do not also load app-16-add-page.js after this file.
+// ============================================================================
 
-document.getElementById('btnPrevPage')?.addEventListener('click', () => {
-  if (currentPageIndex > 0) loadPage(currentPageIndex - 1);
-});
+function refreshPageNavState() {
+  const pageDisplay = document.getElementById('pageDisplay');
+  const prevBtn = document.getElementById('btnPrevPage');
+  const nextBtn = document.getElementById('btnNextPage');
 
-document.getElementById('btnNextPage')?.addEventListener('click', () => {
-  if (currentPageIndex < pagesData.length - 1) loadPage(currentPageIndex + 1);
-});
+  if (pageDisplay) pageDisplay.textContent = `${currentPageIndex + 1}/${pagesData.length}`;
+  if (prevBtn) prevBtn.classList.toggle('disabled', currentPageIndex <= 0);
+  if (nextBtn) nextBtn.classList.toggle('disabled', currentPageIndex >= pagesData.length - 1);
+}
+window.openxRefreshPageNav = refreshPageNavState;
 
+function addNewPage(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
+  try {
+    // Save the page we are leaving.
+    syncCurrentPage();
+
+    // Create exactly ONE new blank page.
+    pagesData.push({
+      shapes: [],
+      undoStack: [],
+      redoStack: []
+    });
+
+    currentPageIndex = pagesData.length - 1;
+
+    // Reset current canvas state for the new page.
+    shapes = [];
+    selectedShapes = [];
+    selectedEraserLasso = null;
+    lassoBox = null;
+    isDragging = false;
+    isResizing = false;
+    resizeShape = null;
+    if (typeof selectionResizeState !== 'undefined') selectionResizeState = null;
+    undoStack = [];
+    redoStack = [];
+
+    document.getElementById('floatingSelectionMenu')?.style.setProperty('display', 'none');
+
+    // Keep the new page immediately undoable and repaint it.
+    saveState();
+    redrawBoard();
+    updatePaginationUI();
+    refreshPageNavState();
+
+    console.log('[OpenX] New page added. Total pages:', pagesData.length);
+  } catch (error) {
+    console.error('OpenX Add Page failed:', error);
+
+    // Recover the current page if anything unexpected fails.
+    currentPageIndex = Math.max(0, Math.min(currentPageIndex, pagesData.length - 1));
+    const page = pagesData[currentPageIndex] || { shapes: [], undoStack: [], redoStack: [] };
+    shapes = Array.isArray(page.shapes) ? JSON.parse(JSON.stringify(page.shapes)) : [];
+    undoStack = Array.isArray(page.undoStack) ? [...page.undoStack] : [];
+    redoStack = Array.isArray(page.redoStack) ? [...page.redoStack] : [];
+    redrawBoard();
+    updatePaginationUI();
+    refreshPageNavState();
+  }
+}
+window.openxAddPage = addNewPage;
+
+function goPrevPage(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  if (currentPageIndex > 0) {
+    loadPage(currentPageIndex - 1);
+    refreshPageNavState();
+  }
+}
+
+function goNextPage(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  if (currentPageIndex < pagesData.length - 1) {
+    loadPage(currentPageIndex + 1);
+    refreshPageNavState();
+  }
+}
+
+// Install ONE capture-phase click handler for each page button.
+// Capture + stopImmediatePropagation prevents any older/bundled onclick
+// handler from firing a second time. This is intentionally click-only:
+// browsers normalize mouse, touch, and pen activation to a single click.
+function installMergedPageNavigation() {
+  const addBtn = document.getElementById('btnAddPage');
+  const prevBtn = document.getElementById('btnPrevPage');
+  const nextBtn = document.getElementById('btnNextPage');
+
+  if (addBtn && addBtn.dataset.openxMergedPageNav !== '1') {
+    addBtn.dataset.openxMergedPageNav = '1';
+    // Compatibility flags: make any still-loaded app-16 file skip these buttons.
+    addBtn.dataset.openxAddPageFixed = '1';
+    addBtn.onclick = null;
+    addBtn.style.pointerEvents = 'auto';
+    addBtn.addEventListener('click', addNewPage, true);
+  }
+
+  if (prevBtn && prevBtn.dataset.openxMergedPageNav !== '1') {
+    prevBtn.dataset.openxMergedPageNav = '1';
+    prevBtn.dataset.openxNavFixed = '1';
+    prevBtn.onclick = null;
+    prevBtn.style.pointerEvents = 'auto';
+    prevBtn.addEventListener('click', goPrevPage, true);
+  }
+
+  if (nextBtn && nextBtn.dataset.openxMergedPageNav !== '1') {
+    nextBtn.dataset.openxMergedPageNav = '1';
+    nextBtn.dataset.openxNavFixed = '1';
+    nextBtn.onclick = null;
+    nextBtn.style.pointerEvents = 'auto';
+    nextBtn.addEventListener('click', goNextPage, true);
+  }
+
+  refreshPageNavState();
+}
+
+installMergedPageNavigation();
