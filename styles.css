@@ -1504,6 +1504,8 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 #openxMenuFlyout{pointer-events:auto!important;z-index:2147483646!important;}
 #openxMenuFlyout .menu-btn{pointer-events:auto!important;cursor:pointer!important;}
 #openxThemeModal{pointer-events:auto!important;z-index:2147483647!important;}
+#openxThemeModal:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;}
+#openxThemeModal.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important;}
 
 
 /* OPENX CLEAN IMPORT / EXPORT / THEME REBUILD */

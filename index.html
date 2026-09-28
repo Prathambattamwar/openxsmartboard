@@ -6,6 +6,56 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>OpenX Smartboard</title>
 <link href="styles.css" rel="stylesheet"/>
+<!-- OpenX THEME BUTTON EMERGENCY BRIDGE
+     Installed before application scripts so legacy menu listeners cannot block Theme. -->
+<script id="openxThemeEarlyBridge">
+(function () {
+  function openThemeModal(event) {
+    var target = event && event.target;
+    if (!target || !target.closest) return;
+    var button = target.closest('#openxThemeMenuBtn');
+    if (!button) return;
+    var modal = document.getElementById('openxThemeModal');
+    if (!modal) return;
+
+    if (event.cancelable) event.preventDefault();
+    event.stopImmediatePropagation();
+    event.stopPropagation();
+
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+    modal.style.display = 'flex';
+    modal.style.zIndex = '2147483647';
+
+    var flyout = document.getElementById('openxMenuFlyout');
+    if (flyout) flyout.classList.add('hidden');
+
+    // The main menu can have its own closing logic. Hide it once Theme is open.
+    var mainMenu = document.getElementById('mainMenuDropdown');
+    if (mainMenu) mainMenu.classList.add('hidden');
+  }
+
+  // Capture-phase handlers run before the application's menu handlers.
+  ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (type) {
+    document.addEventListener(type, openThemeModal, true);
+  });
+
+  window.openxOpenTheme = function () {
+    var modal = document.getElementById('openxThemeModal');
+    if (!modal) return false;
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+    modal.style.display = 'flex';
+    modal.style.zIndex = '2147483647';
+    var flyout = document.getElementById('openxMenuFlyout');
+    if (flyout) flyout.classList.add('hidden');
+    var mainMenu = document.getElementById('mainMenuDropdown');
+    if (mainMenu) mainMenu.classList.add('hidden');
+    return false;
+  };
+})();
+</script>
+
 <style id="openxCodingCompilerStyles">
 .openx-coding-compiler-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.78);backdrop-filter:blur(8px)}
 .openx-coding-compiler-overlay.hidden{display:none!important}
@@ -438,7 +488,7 @@
 <!-- Import / Export / Theme: fixed-size menu actions -->
 <button class="menu-btn openx-main-menu-action" id="openxImportMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">📥 Import <span>▸</span></button>
 <button class="menu-btn openx-main-menu-action" id="openxExportMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">📤 Export <span>▸</span></button>
-<button class="menu-btn openx-main-menu-action" id="openxThemeMenuBtn" onclick="window.openxOpenTheme && window.openxOpenTheme();" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">🎨 Theme <span>▸</span></button>
+<button class="menu-btn openx-main-menu-action" id="openxThemeMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">🎨 Theme <span>▸</span></button>
 <!-- Settings Submenu -->
 <div class="menu-accordion" style="width: 100%;">
 <button class="menu-btn" onclick="this.nextElementSibling.classList.toggle('hidden')" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;">⚙️ Settings <span>▾</span></button>
@@ -1877,9 +1927,6 @@
   const storageKey = 'openx-ui-color';
   const fallback = '#5d35ff';
 
-  function safeStorageGet(key){ try { return localStorage.getItem(key); } catch (_) { return null; } }
-  function safeStorageSet(key, value){ try { localStorage.setItem(key, value); } catch (_) {} }
-
   function hexToRgb(hex){
     const m = String(hex || '').trim().match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
     return m ? { r: parseInt(m[1],16), g: parseInt(m[2],16), b: parseInt(m[3],16) } : null;
@@ -1912,114 +1959,53 @@
     if(dot){ dot.style.background = color; dot.style.boxShadow = `0 0 0 4px ${rgba(color,.14)}, 0 0 18px ${rgba(color,.35)}`; }
     if(text) text.textContent = `Interface color: ${color.toUpperCase()}`;
 
-    let presetMatched = false;
     document.querySelectorAll('.openx-ui-swatch').forEach(btn => {
-      const selected = normalizeHex(btn.dataset.openxUiColor) === color;
-      btn.classList.toggle('selected', selected);
-      if(selected) presetMatched = true;
+      btn.classList.toggle('selected', normalizeHex(btn.dataset.openxUiColor) === color);
     });
     const custom = document.getElementById('openxThemeCustomUIColor');
-    const customWrap = custom?.closest('.openx-ui-custom');
     if(custom && custom.value !== color) custom.value = color;
-    customWrap?.classList.toggle('selected', !presetMatched);
   }
 
   function bind(){
-    const saved = normalizeHex(safeStorageGet(storageKey) || root.dataset.openxUiColor || fallback);
+    const saved = normalizeHex(localStorage.getItem(storageKey) || root.dataset.openxUiColor || fallback);
     applyUIColor(saved);
 
-    const modal = document.getElementById('openxThemeModal');
-    const openBtn = document.getElementById('openxThemeMenuBtn');
-    const applyBtn = document.getElementById('openxThemeApply');
-    const cancelBtn = document.getElementById('openxThemeCancel');
-    const closeBtn = document.getElementById('openxThemeClose');
-    const custom = document.getElementById('openxThemeCustomUIColor');
-    const tabs = Array.from(document.querySelectorAll('[data-openx-theme-tab]'));
-    const panes = Array.from(document.querySelectorAll('[data-openx-theme-pane]'));
-    let snapshot = saved;
-
-    function closeTheme(){
-      if(!modal) return;
-      modal.classList.add('hidden');
-      modal.setAttribute('aria-hidden','true');
-    }
-
-    function openTheme(){
-      if(!modal) return;
-      snapshot = normalizeHex(safeStorageGet(storageKey) || root.dataset.openxUiColor || fallback);
-      applyUIColor(root.dataset.openxUiColor || snapshot);
-      document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-      document.getElementById('openxMenuFlyout')?.classList.add('hidden');
-      modal.classList.remove('hidden');
-      modal.setAttribute('aria-hidden','false');
-    }
-
-    // Theme menu button fallback: keeps the modal usable even when the external
-    // menu script is unavailable or its event order changes.
-    openBtn?.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      openTheme();
-    }, true);
-
-    // UI preset colors. Use one delegated handler so each tap is applied once.
-    modal?.addEventListener('click', e => {
-      const target = e.target.closest('.openx-ui-swatch');
-      if(target) {
-        e.preventDefault();
-        e.stopPropagation();
-        applyUIColor(target.dataset.openxUiColor);
-        return;
-      }
-
-      const tab = e.target.closest('[data-openx-theme-tab]');
-      if(tab) {
-        const name = tab.dataset.openxThemeTab;
-        tabs.forEach(t => t.classList.toggle('active', t === tab));
-        panes.forEach(p => p.classList.toggle('hidden', p.dataset.openxThemePane !== name));
-      }
+    document.querySelectorAll('.openx-ui-swatch').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        applyUIColor(btn.dataset.openxUiColor);
+      }, true);
     });
 
+    const custom = document.getElementById('openxThemeCustomUIColor');
     custom?.addEventListener('input', e => applyUIColor(e.target.value));
     custom?.addEventListener('change', e => applyUIColor(e.target.value));
 
-    // Track the currently applied color so Cancel/Close can restore it.
+    const modal = document.getElementById('openxThemeModal');
+    const applyBtn = document.getElementById('openxThemeApply');
+    const cancelBtn = document.getElementById('openxThemeCancel');
+    const closeBtn = document.getElementById('openxThemeClose');
+    let snapshot = saved;
+
+    function openSnapshot(){ snapshot = normalizeHex(root.dataset.openxUiColor || localStorage.getItem(storageKey) || fallback); }
+    modal?.addEventListener('click', e => {
+      const target = e.target.closest('.openx-ui-swatch');
+      if(target) applyUIColor(target.dataset.openxUiColor);
+    }, true);
     const observer = new MutationObserver(() => {
-      if(modal?.classList.contains('hidden')) return;
-      snapshot = normalizeHex(safeStorageGet(storageKey) || root.dataset.openxUiColor || fallback);
+      if(modal && !modal.classList.contains('hidden')) openSnapshot();
     });
     if(modal) observer.observe(modal, { attributes:true, attributeFilter:['class'] });
 
-    applyBtn?.addEventListener('click', e => {
-      e.preventDefault();
+    applyBtn?.addEventListener('click', () => {
       const color = normalizeHex(root.dataset.openxUiColor || fallback);
-      safeStorageSet(storageKey, color);
+      localStorage.setItem(storageKey, color);
       applyUIColor(color);
-      snapshot = color;
-      closeTheme();
     });
-
-    const revert = () => {
-      applyUIColor(snapshot);
-      closeTheme();
-    };
-
-    cancelBtn?.addEventListener('click', e => {
-      e.preventDefault();
+    const revert = () => applyUIColor(snapshot);
+    cancelBtn?.addEventListener('click', revert);
+    closeBtn?.addEventListener('click', () => {
       revert();
-    });
-
-    closeBtn?.addEventListener('click', e => {
-      e.preventDefault();
-      revert();
-    });
-
-    modal?.addEventListener('click', e => {
-      if(e.target === modal) revert();
-    });
-
-    document.addEventListener('keydown', e => {
-      if(e.key === 'Escape' && modal && !modal.classList.contains('hidden')) revert();
     });
 
     window.addEventListener('storage', e => {
@@ -2182,56 +2168,21 @@
 <!-- OpenX Theme hard-open repair: survives menu click handlers and menu auto-close logic. -->
 <script id="openxThemeHardOpenRepair">
 (function(){
-  function install(){
-    const modal = document.getElementById('openxThemeModal');
-    const menu = document.getElementById('mainMenuDropdown');
-    const btn = document.getElementById('openxThemeMenuBtn');
-    if(!modal || !btn) return;
-
-    const show = function(){
+  function bind(){
+    var modal=document.getElementById('openxThemeModal');
+    if(!modal) return;
+    window.openxOpenTheme=function(){
       modal.classList.remove('hidden');
       modal.setAttribute('aria-hidden','false');
-      modal.style.display = 'flex';
-      // Put the Theme dialog above every toolbar/menu layer.
-      modal.style.zIndex = '2147483647';
+      modal.style.display='flex';
+      modal.style.zIndex='2147483647';
       document.getElementById('openxMenuFlyout')?.classList.add('hidden');
-      // External main-menu handlers may close overlays after their click handler.
-      window.setTimeout(function(){
-        if(modal.classList.contains('hidden')){
-          modal.classList.remove('hidden');
-          modal.setAttribute('aria-hidden','false');
-          modal.style.display = 'flex';
-        }
-      }, 0);
+      document.getElementById('mainMenuDropdown')?.classList.add('hidden');
+      return false;
     };
-
-    window.openxOpenTheme = show;
-
-    // Use both pointer and click so mouse, pen and touch all work.
-    const openFromEvent = function(e){
-      const target = e.target && e.target.closest ? e.target.closest('#openxThemeMenuBtn') : null;
-      if(!target) return;
-      e.preventDefault();
-      e.stopPropagation();
-      // Let any legacy menu handler finish, then open Theme last.
-      window.setTimeout(show, 0);
-    };
-
-    btn.addEventListener('pointerup', openFromEvent, true);
-    btn.addEventListener('click', openFromEvent, true);
-    if(menu) menu.addEventListener('click', openFromEvent, true);
-
-    // Allow programmatic/keyboard access as well.
-    btn.addEventListener('keydown', function(e){
-      if(e.key === 'Enter' || e.key === ' '){
-        e.preventDefault();
-        show();
-      }
-    }, true);
   }
-
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once:true});
-  else install();
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bind,{once:true});
+  else bind();
 })();
 </script>
 
