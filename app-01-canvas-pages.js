@@ -92,6 +92,7 @@ selectionMenu.style.background = 'linear-gradient(145deg, #0f172a, #1e293b)';
 selectionMenu.style.border = '1px solid #475569';
 selectionMenu.style.borderRadius = '12px';
 selectionMenu.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
+selectionMenu.style.display = 'flex';
 selectionMenu.style.alignItems = 'center';
 
 selectionMenu.innerHTML = `
@@ -598,12 +599,50 @@ function updateToolIcons() {
   });
 }
 
+// --- OPENX ADAPTIVE STYLUS INK COLORS ---
+// Default behavior: keep all six stylus inks readable against the canvas.
+function applyAdaptiveStylusColors(hex) {
+  if (!hex || typeof hex !== 'string') return;
+  let value = hex.replace('#', '');
+  if (value.length === 3) value = value.split('').map(ch => ch + ch).join('');
+  if (value.length < 6) return;
+
+  const r = parseInt(value.slice(0, 2), 16);
+  const g = parseInt(value.slice(2, 4), 16);
+  const b = parseInt(value.slice(4, 6), 16);
+  if (![r, g, b].every(Number.isFinite)) return;
+
+  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+  const darkCanvas = brightness < 130;
+
+  const darkCanvasColors = {
+    pen: '#ffffff', marker: '#ff4d6d', highlighter: '#ffe600',
+    chinese: '#ffffff', textpen: '#ffffff', glitter: '#d8b4fe'
+  };
+  const lightCanvasColors = {
+    pen: '#111827', marker: '#ef4444', highlighter: '#d4a500',
+    chinese: '#111827', textpen: '#111827', glitter: '#7c3aed'
+  };
+
+  const palette = darkCanvas ? darkCanvasColors : lightCanvasColors;
+  Object.keys(palette).forEach(tool => { toolColors[tool] = palette[tool]; });
+
+  if (['pen','marker','highlighter','chinese','textpen','glitter'].includes(currentTool)) {
+    currentColor = toolColors[currentTool];
+    if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = currentColor;
+  }
+  if (typeof updateSizePreview === 'function') updateSizePreview();
+  if (typeof updateToolIcons === 'function') updateToolIcons();
+}
+
 function updateTheme(hex) {
   let r = parseInt(hex.substring(1,3), 16) || 255;
   let g = parseInt(hex.substring(3,5), 16) || 255;
   let b = parseInt(hex.substring(5,7), 16) || 255;
   let brightness = (r * 299 + g * 587 + b * 114) / 1000;
   let isDark = brightness < 130;
+
+  applyAdaptiveStylusColors(hex);
   
   let bgR = isDark ? Math.min(255, r + 25) : Math.max(0, r - 15);
   let bgG = isDark ? Math.min(255, g + 25) : Math.max(0, g - 15);

@@ -92,7 +92,10 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
     const style = document.createElement('style');
     style.id = 'stylus-panel-override';
     style.innerHTML = `
-    #openxStylusModal {
+     .openx-stylus-panel {
+        width: min(896px, 96vw) !important;
+      }
+      #openxStylusModal {
         top: auto !important;
         bottom: 85px !important; 
         left: 50% !important; 
@@ -100,18 +103,31 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
         transform-origin: bottom center !important;
       }
       #openxStylusColors {
-        display: block !important; /* Grid ko hata kar block banayega */
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 145px !important;
+        min-width: 0 !important;
+        max-width: 145px !important;
+        height: 176px !important;
+        min-height: 176px !important;
+        max-height: 176px !important;
+        padding: 6px !important;
+        overflow: hidden !important;
       }
       .custom-spectrum-picker {
-        width: 100%;
-        height: 100%;
-        min-height: 220px; /* <--- Pura space lene ke liye nayi height */
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 164px !important;
+        min-height: 164px !important;
+        max-height: 164px !important;
+        margin: 0 !important;
         border-radius: 8px;
         cursor: crosshair;
         box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
         border: 2px solid #475569;
         touch-action: none;
-        display: block;
       }
     `;
     document.head.appendChild(style);
@@ -123,7 +139,7 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
   const spectrumCanvas = document.createElement('canvas');
   spectrumCanvas.className = 'custom-spectrum-picker';
   spectrumCanvas.width = 140;
-  spectrumCanvas.height = 220; // <--- YAHAN 95 SE 220 KAREIN
+  spectrumCanvas.height = 176; // Reduced from 220 for the shorter stylus palette
   const sCtx = spectrumCanvas.getContext('2d');
   
   // Horizontal Hue Gradient (Rainbow Spectrum)
@@ -154,8 +170,8 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
   const pickColor = (e) => {
     const rect = spectrumCanvas.getBoundingClientRect();
     // Scale adjustment due to CSS transform scale(0.70)
-    const scaleY = spectrumCanvas.height / rect.height;
-    const scaleX = spectrumCanvas.width / rect.width;
+    const scaleY = spectrumCanvas.height / Math.max(1, rect.height);
+    const scaleX = spectrumCanvas.width / Math.max(1, rect.width);
     
     let x = (e.clientX - rect.left) * scaleX;
     let y = (e.clientY - rect.top) * scaleY;
@@ -195,7 +211,10 @@ document.getElementById('btnGeoRuler')?.addEventListener('click', (e) => {
 
   const refresh = () => {
     const c = toolColors[currentTool] || '#000000';
-    preview.style.background = c; picker.value = c;
+    preview.style.background = currentTool === 'marker'
+      ? 'linear-gradient(90deg,#ff3030 0%,#ff9f00 16%,#ffe600 32%,#35d05f 48%,#00cfff 64%,#3478ff 80%,#b45cff 100%)'
+      : c;
+    picker.value = c;
     size.max = toolMaxSizes[currentTool] || 100; size.value = toolSizes[currentTool] || 3;
     title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
   };
