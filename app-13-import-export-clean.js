@@ -85,9 +85,7 @@
       html.openx-ui-color-active #eraser-popover,
       html.openx-ui-color-active #openxInstantSettings,
       html.openx-ui-color-active #openxInstantBrowser{
-        background:
-          linear-gradient(145deg,rgba(var(--openx-ui-rgb),.19),rgba(var(--openx-ui-rgb),.055)),
-          rgba(11,16,28,.94)!important;
+        background:var(--tb-bg)!important;
         border-color:rgba(var(--openx-ui-rgb),.42)!important;
         box-shadow:
           0 16px 38px rgba(0,0,0,.34),
@@ -206,8 +204,9 @@
       '--ui-accent-border':`rgba(${rgb},.52)`,
       '--ui-accent-shadow':`rgba(${rgb},.30)`,
       '--ui-accent-text':color,
-      '--tb-border':`rgba(${rgb},.38)`,
-      '--tb-hover':`linear-gradient(145deg,rgba(${rgb},.24),rgba(${rgb},.09))`,
+      '--tb-bg':`linear-gradient(145deg,rgba(${rgb},.34),rgba(${rgb},.18)),rgba(11,16,28,.96)`,
+      '--tb-border':`rgba(${rgb},.48)`,
+      '--tb-hover':`linear-gradient(145deg,rgba(${rgb},.38),rgba(${rgb},.16))`,
       '--tb-active':color,
       '--openx-ui-panel-bg':`linear-gradient(145deg,rgba(${rgb},.19),rgba(${rgb},.055)),rgba(11,16,28,.94)`,
       '--openx-ui-control-bg':`linear-gradient(180deg,rgba(${rgb},.10),rgba(${rgb},.035)),rgba(18,24,38,.92)`,
