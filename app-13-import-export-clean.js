@@ -21,7 +21,7 @@
     style.textContent=`
       .openx-clean-ui-section{margin-top:28px}
       .openx-clean-ui-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%}
-      .openx-clean-ui-swatch{min-height:48px;padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #d7deea;border-radius:10px;background:#f8fafc;color:#0f172a;font:600 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
+      .openx-clean-ui-swatch{min-height:48px;padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #d7deea;border-radius:10px;background:#f8fafc;color:#0f172a;font:600 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease,background .14s ease}
       .openx-clean-ui-swatch:hover{transform:translateY(-1px)}
       .openx-clean-ui-swatch .openx-ui-dot{width:14px;height:14px;flex:0 0 14px;border-radius:50%;background:var(--ui-swatch);border:1px solid rgba(15,23,42,.16);box-shadow:0 1px 4px rgba(0,0,0,.18)}
       .openx-clean-ui-swatch.selected{border-color:var(--openx-ui-accent,#5d35ff)!important;box-shadow:0 0 0 2px var(--openx-ui-soft,rgba(93,53,255,.12)),0 6px 16px var(--openx-ui-shadow,rgba(93,53,255,.18));background:var(--openx-ui-soft,rgba(93,53,255,.07))}
@@ -29,14 +29,92 @@
       .openx-clean-ui-custom input{width:30px;height:30px;padding:0;border:0;background:transparent;cursor:pointer}
       .openx-clean-ui-preview{margin-top:10px;display:flex;align-items:center;gap:9px;font-size:12px;color:#64748b}
       .openx-clean-ui-preview-dot{width:13px;height:13px;border-radius:50%;display:inline-block;border:1px solid rgba(15,23,42,.18)}
-      :root{--openx-ui-accent:#5d35ff;--openx-ui-hover:rgba(93,53,255,.14);--openx-ui-soft:rgba(93,53,255,.12);--openx-ui-border:rgba(93,53,255,.34);--openx-ui-shadow:rgba(93,53,255,.30)}
-      .tool.active,.tool.selected{border-color:var(--openx-ui-accent)!important;box-shadow:0 0 0 1px var(--openx-ui-accent),0 0 16px var(--openx-ui-shadow)!important}
-      .tool:focus-visible,.menu-btn:focus-visible,.openx-more-tile:focus-visible{outline:2px solid var(--openx-ui-accent)!important;outline-offset:2px}
-      .tool:hover,.menu-btn:hover,.openx-more-tile:hover,.geometry-menu-btn:hover{border-color:var(--openx-ui-border)!important;box-shadow:0 0 0 1px var(--openx-ui-border),0 4px 14px var(--openx-ui-shadow)!important}
+      :root{--openx-ui-accent:#5d35ff;--openx-ui-hover:rgba(93,53,255,.14);--openx-ui-soft:rgba(93,53,255,.12);--openx-ui-border:rgba(93,53,255,.34);--openx-ui-shadow:rgba(93,53,255,.30);--openx-ui-strong:#5d35ff}
+
+      /* ================================================================
+         OPENX UI COLOR LAYER
+         IMPORTANT: this changes accent/highlight styling only.
+         The existing board background/theme variables are NOT changed.
+         ================================================================ */
+      .toolbar-container{
+        border-color:var(--openx-ui-border)!important;
+        box-shadow:0 15px 35px rgba(0,0,0,.35),inset 0 2px 3px rgba(255,255,255,.7),inset 0 -2px 5px rgba(0,0,0,.2),0 0 0 1px var(--openx-ui-border),0 0 24px var(--openx-ui-shadow)!important;
+      }
+      .toolbar-container .tool{
+        transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease,transform .12s ease!important;
+      }
+      .toolbar-container .tool:hover:not(.disabled),
+      .toolbar-container .tool.active,
+      .toolbar-container .tool.selected,
+      .toolbar-container .tool[aria-pressed="true"]{
+        background:var(--openx-ui-soft)!important;
+        border-color:var(--openx-ui-accent)!important;
+        color:var(--openx-ui-accent)!important;
+        box-shadow:inset 0 0 0 1px var(--openx-ui-accent),0 0 18px var(--openx-ui-shadow)!important;
+      }
+      .toolbar-container .tool:hover:not(.disabled) .tool-label,
+      .toolbar-container .tool.active .tool-label,
+      .toolbar-container .tool.selected .tool-label{
+        color:var(--openx-ui-accent)!important;
+      }
+      .toolbar-container .tool:hover:not(.disabled) svg,
+      .toolbar-container .tool.active svg,
+      .toolbar-container .tool.selected svg{
+        filter:drop-shadow(0 0 5px var(--openx-ui-shadow));
+      }
+      .toolbar-container .tool:not(#btnDirectExit):hover:not(.disabled) svg,
+      .toolbar-container .tool:not(#btnDirectExit).active svg,
+      .toolbar-container .tool:not(#btnDirectExit).selected svg{
+        stroke:currentColor!important;
+      }
+      #btnAddPage, #btnMainMenu.active, #btnSelect.active, #btnStylusGroup.active, #btnShapesGroup.active, #btnEraserMenu.active, #btnGeometryTools.active, #btnOpenSimulations.active, #btnUndo.active, #btnRedo.active, #btnMainExport.active, #btnMore.active{
+        border-color:var(--openx-ui-accent)!important;
+      }
+      #btnAddPage:hover:not(.disabled){
+        background:var(--openx-ui-soft)!important;
+        color:var(--openx-ui-accent)!important;
+        box-shadow:inset 0 0 0 1px var(--openx-ui-accent),0 0 18px var(--openx-ui-shadow)!important;
+      }
+      .dropdown-menu,.popover,.page-card,.profile-modal-content,.sim-modal-content{
+        border-color:var(--openx-ui-border)!important;
+      }
+      .menu-btn:hover,.menu-btn:focus-visible,.geometry-menu-btn:hover,.geometry-menu-btn:focus-visible,
+      .openx-more-tile:hover,.openx-more-tile:focus-visible,
+      .openx-main-menu-action:hover,.openx-main-menu-action:focus-visible{
+        background:var(--openx-ui-soft)!important;
+        border-color:var(--openx-ui-accent)!important;
+        color:var(--openx-ui-accent)!important;
+        box-shadow:inset 0 0 0 1px var(--openx-ui-accent),0 0 14px var(--openx-ui-shadow)!important;
+      }
+      .menu-btn:hover svg,.menu-btn:focus-visible svg,.geometry-menu-btn:hover svg,.geometry-menu-btn:focus-visible svg,
+      .openx-more-tile:hover svg,.openx-more-tile:focus-visible svg{stroke:currentColor!important}
+      .menu-section-title,.openx-more-section h3,.openx-subpanel-title{
+        text-shadow:0 0 10px var(--openx-ui-shadow);
+      }
+      .page-card.active{
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:0 0 0 2px var(--openx-ui-soft),0 8px 20px var(--openx-ui-shadow)!important;
+      }
+      .page-display-number{
+        border-color:var(--openx-ui-border)!important;
+        box-shadow:0 0 12px var(--openx-ui-shadow);
+      }
+      input[type="range"]{accent-color:var(--openx-ui-accent)!important;}
+      .openx-stylus-tool.active,.openx-stylus-tool.selected{
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:0 0 0 2px var(--openx-ui-soft),0 0 18px var(--openx-ui-shadow)!important;
+      }
+      .openx-stylus-tool:hover{border-color:var(--openx-ui-border)!important}
+      .openx-stylus-color-preview{box-shadow:0 0 0 2px var(--openx-ui-soft),0 0 18px var(--openx-ui-shadow)!important;border-color:var(--openx-ui-accent)!important}
+      .openx-clean-theme-card{border-color:var(--openx-ui-border)!important;box-shadow:0 20px 55px rgba(0,0,0,.30),0 0 0 1px var(--openx-ui-border),0 0 28px var(--openx-ui-shadow)!important}
+      .openx-clean-theme-head{border-bottom-color:var(--openx-ui-border)!important}
+      .openx-clean-theme-head button:hover{color:var(--openx-ui-accent)!important;background:var(--openx-ui-soft)!important}
+      .openx-clean-grid button.selected,.openx-clean-custom.selected{
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:0 0 0 2px var(--openx-ui-soft),0 0 14px var(--openx-ui-shadow)!important;
+      }
       .openx-clean-theme-foot button:last-child{background:var(--openx-ui-accent)!important;border-color:var(--openx-ui-accent)!important;color:#fff!important;box-shadow:0 8px 18px var(--openx-ui-shadow)!important}
-      .openx-clean-theme-foot button:last-child:hover{filter:brightness(1.04)}
-      .openx-main-menu-action:hover,#btnAddPage:hover,#btnOpenSimulations:hover{border-color:var(--openx-ui-accent)!important;box-shadow:0 0 0 1px var(--openx-ui-border),0 7px 18px var(--openx-ui-shadow)!important}
-      .page-card.active{border-color:var(--openx-ui-accent)!important;box-shadow:0 0 0 2px var(--openx-ui-soft),0 8px 20px var(--openx-ui-shadow)!important}
+      .openx-clean-theme-foot button:last-child:hover{filter:brightness(1.05)}
       @media (max-width:620px){.openx-clean-ui-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     `;
     document.head.appendChild(style);
@@ -59,11 +137,10 @@
     root.style.setProperty('--openx-ui-border',border,'important');
     root.style.setProperty('--openx-ui-shadow',shadow,'important');
 
-    // Bridge only interface accent variables. --tb-bg is never touched.
-    root.style.setProperty('--tb-active',color,'important');
-    root.style.setProperty('--tb-hover',hover,'important');
-    root.style.setProperty('--tb-border',uiRgba(color,.28),'important');
+    // Keep the existing board-theme variables completely untouched.
+    // The UI color layer above targets interface controls independently.
     root.dataset.openxUiColor=color;
+    root.style.setProperty('--openx-ui-strong',color,'important');
 
     document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-swatch').forEach(btn=>{
       btn.classList.toggle('selected',normalizeUIColor(btn.dataset.uiColor)===color);
@@ -77,6 +154,7 @@
   }
   function ready(){
     ensureUIColorStyles();
+    try { applyUIColor(normalizeUIColor(localStorage.getItem('openx-ui-color') || '#5d35ff')); } catch(_) { applyUIColor('#5d35ff'); }
     // Remove old UI if present, then create fresh UI.
     ['openxMenuFlyout','openxThemeModal','openxCleanFlyout','openxCleanThemeModal'].forEach(id => {
       const el=$(id); if(el) el.remove();
