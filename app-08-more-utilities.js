@@ -92,6 +92,7 @@
     if (frame.getAttribute('src') !== './3D World.html') frame.setAttribute('src', './3D World.html');
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
+    window.__openxWire3DExit?.();
   });
   // Circuit Lab is a standalone HTML module. The viewer is created in the live DOM
   // because this project contains a large <template> section; elements placed inside
@@ -156,6 +157,129 @@
       closeCircuitLab();
     }
   });
+
+// ===== OPENX 3D WORLD — EXIT BRIDGE =====
+// The red X shown in 3D World is Mapbox Geocoder's clear button.
+// It lives INSIDE the iframe, so the parent document cannot catch it
+// with a normal document click handler. Wire that button from the
+// iframe itself and close the OpenX 3D World overlay in the parent.
+(() => {
+  'use strict';
+
+  const byId = id => document.getElementById(id);
+
+  function close3DWorldFromParent() {
+    const overlay = byId('openx3DWorldOverlay');
+    const frame = byId('openx3DWorldFrame');
+    if (!overlay) return;
+
+    overlay.classList.add('hidden');
+    overlay.setAttribute('aria-hidden', 'true');
+
+    if (frame) {
+      try {
+        frame.setAttribute('src', 'about:blank');
+      } catch (_) {
+        frame.src = 'about:blank';
+      }
+    }
+  }
+
+  function wireMapboxExitInsideFrame(frame) {
+    if (!frame || frame.dataset.openxExitBridge === '1') return;
+    frame.dataset.openxExitBridge = '1';
+
+    const handleFrameEvent = event => {
+      let doc = null;
+      try {
+        doc = frame.contentDocument || frame.contentWindow?.document;
+      } catch (_) {
+        return;
+      }
+      if (!doc) return;
+
+      const target = event.target instanceof Element ? event.target : null;
+      const exitButton = target?.closest(
+        '.mapboxgl-ctrl-geocoder--button, .mapboxgl-ctrl-geocoder .mapboxgl-ctrl-geocoder--button'
+      );
+
+      if (!exitButton) return;
+
+      // Treat the visible red Mapbox X as the OpenX 3D World exit.
+      event.preventDefault();
+      event.stopPropagation();
+      if (typeof event.stopImmediatePropagation === 'function') {
+        event.stopImmediatePropagation();
+      }
+
+      close3DWorldFromParent();
+    };
+
+    const install = () => {
+      let doc = null;
+      try {
+        doc = frame.contentDocument || frame.contentWindow?.document;
+      } catch (_) {
+        return;
+      }
+      if (!doc || doc.__openxExitBridgeInstalled) return;
+      doc.__openxExitBridgeInstalled = true;
+
+      // Capture phase catches the tap before Mapbox's own handler.
+      ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'].forEach(type => {
+        doc.addEventListener(type, handleFrameEvent, true);
+      });
+    };
+
+    frame.addEventListener('load', install, true);
+
+    // Also try immediately in case the iframe is already loaded.
+    install();
+
+    // Mapbox can rebuild the geocoder control after style/plugin updates.
+    // The delegated document listeners continue to work after that rebuild.
+  }
+
+  function init3DExitBridge() {
+    const frame = byId('openx3DWorldFrame');
+    if (!frame) return;
+    wireMapboxExitInsideFrame(frame);
+
+    // Parent-side close button still works too.
+    const closeButton = byId('close3DWorld');
+    if (closeButton && closeButton.dataset.openxCloseWired !== '1') {
+      closeButton.dataset.openxCloseWired = '1';
+      ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'].forEach(type => {
+        closeButton.addEventListener(type, event => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === 'function') {
+            event.stopImmediatePropagation();
+          }
+          close3DWorldFromParent();
+        }, true);
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init3DExitBridge, { once: true });
+  } else {
+    init3DExitBridge();
+  }
+
+  // The existing app-08 code opens the iframe later, so expose a small helper
+  // that can be called each time 3D World is opened.
+  window.__openxWire3DExit = init3DExitBridge;
+
+  // Re-wire whenever the iframe element is replaced/added.
+  const observer = new MutationObserver(() => {
+    const frame = byId('openx3DWorldFrame');
+    if (frame) wireMapboxExitInsideFrame(frame);
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+
   byId('close3DWorld')?.addEventListener('click', () => {
     const overlay = byId('openx3DWorldOverlay');
     const frame = byId('openx3DWorldFrame');
