@@ -3890,3 +3890,82 @@ input[type="range"]::-moz-range-thumb { border-color:var(--ui-accent)!important;
 @media (max-width:460px) {
   .openx-ui-color-row { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
+
+
+/* =========================================================
+   OPENX THEME UI COLOR — FINAL VISIBLE PICKER
+   ========================================================= */
+.openx-theme-modal {
+  width: min(680px, 94vw) !important;
+  max-height: 92vh !important;
+  overflow: hidden !important;
+}
+.openx-theme-body {
+  max-height: calc(92vh - 150px) !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 20px 22px !important;
+}
+.openx-theme-ui-section {
+  display: block !important;
+  visibility: visible !important;
+  margin-top: 18px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid var(--tb-border, rgba(100,116,139,.45)) !important;
+}
+.openx-ui-theme-subtitle {
+  margin: -6px 0 12px !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+  opacity: .72;
+}
+.openx-ui-color-row {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+.openx-ui-swatch, .openx-ui-custom {
+  min-width: 0 !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  border-radius: 10px !important;
+  border: 2px solid rgba(255,255,255,.3) !important;
+  background: var(--ui-swatch, transparent) !important;
+  color: #fff !important;
+  cursor: pointer !important;
+  position: relative !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 5px !important;
+  overflow: hidden !important;
+  font: 700 10px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.45);
+}
+.openx-ui-swatch > span { position: relative !important; z-index: 1 !important; }
+.openx-ui-custom {
+  background: conic-gradient(from 45deg,#ff5f6d,#ffc371,#47cf73,#5d8bff,#a855f7,#ff5f6d) !important;
+  align-items: center !important;
+  font-size: 22px !important;
+}
+.openx-ui-custom input { position:absolute !important; inset:0 !important; width:100% !important; height:100% !important; opacity:0 !important; cursor:pointer !important; }
+.openx-ui-swatch.selected, .openx-ui-custom.selected {
+  outline: 3px solid var(--ui-accent, #5d35ff) !important;
+  outline-offset: 2px !important;
+  border-color: #fff !important;
+  box-shadow: 0 0 0 1px var(--ui-accent, #5d35ff), 0 6px 14px var(--ui-accent-shadow, rgba(93,53,255,.3)) !important;
+}
+.openx-ui-swatch.selected::after {
+  content: "✓" !important; position: absolute !important; right: 4px !important; top: 3px !important;
+  width: 15px !important; height: 15px !important; border-radius: 50% !important;
+  display: grid !important; place-items: center !important; background: rgba(0,0,0,.28) !important; color:#fff !important; font-size:10px !important;
+}
+.openx-ui-color-preview { margin-top: 10px !important; min-height: 34px !important; padding: 7px 10px !important; }
+@media (max-width:700px) {
+  .openx-ui-color-row { grid-template-columns: repeat(4, minmax(0,1fr)) !important; }
+}
+@media (max-width:460px) {
+  .openx-ui-color-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; }
+}
