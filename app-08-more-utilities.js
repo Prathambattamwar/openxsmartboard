@@ -1,84 +1,73 @@
-// OPENX SPLIT PART: app-08-more-utilities.js
-// Source lines 4915-5077; logic preserved exactly from original app.js.
-// More menu and utility windows
-
-// ===== OPENX 3D WORLD — EARLY DELEGATED HANDLERS =====
-// This split file is loaded before the 3D World overlay markup exists in index.html.
-// Use document-level delegation so the handlers still work when the button is created later.
+// ===== OPENX CODING COMPILER — DELEGATED HANDLER =====
 (() => {
-  const get3DWorldOverlay = () => document.getElementById('openx3DWorldOverlay');
-  const get3DWorldFrame = () => document.getElementById('openx3DWorldFrame');
+  const COMPILER_FILE = 'OpenX_Compiler (1).html';
+  const get = id => document.getElementById(id);
 
-  function closeOpenX3DWorld(event) {
+  function closeCompiler(event) {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
       if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
     }
-    const overlay = get3DWorldOverlay();
-    const frame = get3DWorldFrame();
+    const overlay = get('openxCodingCompilerOverlay');
+    const frame = get('openxCodingCompilerFrame');
     if (!overlay) return;
     overlay.classList.add('hidden');
     overlay.setAttribute('aria-hidden', 'true');
     if (frame) frame.src = 'about:blank';
   }
 
-  function openOpenX3DWorld(event) {
+  function openCompiler(event) {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
       if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
     }
-    const overlay = get3DWorldOverlay();
-    const frame = get3DWorldFrame();
-    if (!overlay || !frame) return;
-    document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-    overlay.classList.remove('hidden');
-    overlay.setAttribute('aria-hidden', 'false');
-    if (frame.getAttribute('src') !== './3D World.html') frame.setAttribute('src', './3D World.html');
-  }
 
-  window.closeOpenX3DWorld = closeOpenX3DWorld;
-  window.openOpenX3DWorld = openOpenX3DWorld;
-
-  document.addEventListener('pointerdown', (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const closeButton = target?.closest('#close3DWorld');
-    if (closeButton) closeOpenX3DWorld(event);
-  }, true);
-
-  document.addEventListener('click', (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('#close3DWorld')) {
-      closeOpenX3DWorld(event);
+    const overlay = get('openxCodingCompilerOverlay');
+    const frame = get('openxCodingCompilerFrame');
+    if (!overlay || !frame) {
+      console.error('OpenX Coding Compiler: overlay/frame missing from live DOM.');
       return;
     }
-    if (target?.closest('#more3DWorld')) {
-      openOpenX3DWorld(event);
-    }
-  }, true);
 
-  document.addEventListener('touchend', (event) => {
+    const more = get('moreDropdownMenu');
+    if (more) more.classList.add('hidden');
+
+    const compilerUrl = new URL(COMPILER_FILE, document.baseURI).href;
+    if (frame.getAttribute('src') !== compilerUrl) frame.setAttribute('src', compilerUrl);
+    overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+
+  document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('#close3DWorld')) closeOpenX3DWorld(event);
-  }, { capture: true, passive: false });
+    if (!target) return;
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      const overlay = get3DWorldOverlay();
-      if (overlay && !overlay.classList.contains('hidden')) {
-        closeOpenX3DWorld(event);
-        return;
-      }
-      const circuit = document.getElementById('openxCircuitLabOverlay');
-      if (circuit && !circuit.classList.contains('hidden')) {
-        circuit.classList.add('hidden');
-        circuit.setAttribute('aria-hidden', 'true');
-        const frame = document.getElementById('openxCircuitLabFrame');
-        if (frame) frame.src = 'about:blank';
-      }
+    if (target.closest('#moreCodingCompiler')) {
+      openCompiler(event);
+      return;
+    }
+
+    if (target.closest('#closeCodingCompiler')) {
+      closeCompiler(event);
+      return;
+    }
+
+    if (target.id === 'openxCodingCompilerOverlay') {
+      closeCompiler(event);
     }
   }, true);
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      const overlay = get('openxCodingCompilerOverlay');
+      if (overlay && !overlay.classList.contains('hidden')) closeCompiler(event);
+    }
+  }, true);
+
+  window.openOpenXCodingCompiler = openCompiler;
+  window.closeOpenXCodingCompiler = closeCompiler;
 })();
 
 // ===== OPENX MORE MENU: RESTORED FUNCTIONALITY =====
@@ -105,14 +94,6 @@
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
   });
-  byId('close3DWorld')?.addEventListener('click', () => {
-    const overlay = byId('openx3DWorldOverlay');
-    const frame = byId('openx3DWorldFrame');
-    overlay?.classList.add('hidden');
-    overlay?.setAttribute('aria-hidden', 'true');
-    if (frame) frame.setAttribute('src', 'about:blank');
-  });
-
   // Circuit Lab is a standalone HTML module. The viewer is created in the live DOM
   // because this project contains a large <template> section; elements placed inside
   // that template are inert and cannot be found with document.getElementById().
@@ -152,48 +133,6 @@
     if (frame) frame.src = 'about:blank';
   }
 
-
-  // OpenX Coding Compiler — standalone HTML module.
-  // No compiler code is embedded here; this only opens the supplied module in an iframe.
-  function closeCodingCompiler() {
-    const overlay = byId('openxCodingCompilerOverlay');
-    const frame = byId('openxCodingCompilerFrame');
-    if (!overlay) return;
-    overlay.classList.add('hidden');
-    overlay.setAttribute('aria-hidden', 'true');
-    if (frame) frame.src = 'about:blank';
-  }
-
-  byId('moreCodingCompiler')?.addEventListener('click', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    hideMore();
-
-    const overlay = byId('openxCodingCompilerOverlay');
-    const frame = byId('openxCodingCompilerFrame');
-    if (!overlay || !frame) return;
-
-    // The uploaded compiler file is kept as a separate module.
-    const compilerUrl = new URL('./OpenX_Compiler%20(1).html', document.baseURI).href;
-    if (frame.src !== compilerUrl) frame.src = compilerUrl;
-
-    overlay.classList.remove('hidden');
-    overlay.setAttribute('aria-hidden', 'false');
-  });
-
-  byId('closeCodingCompiler')?.addEventListener('click', closeCodingCompiler);
-  byId('openxCodingCompilerOverlay')?.addEventListener('click', e => {
-    if (e.target?.id === 'openxCodingCompilerOverlay') closeCodingCompiler();
-  });
-
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && byId('openxCodingCompilerOverlay') &&
-        !byId('openxCodingCompilerOverlay').classList.contains('hidden')) {
-      closeCodingCompiler();
-    }
-  });
-
-
   byId('moreCircuitLab')?.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
@@ -218,6 +157,14 @@
       closeCircuitLab();
     }
   });
+  byId('close3DWorld')?.addEventListener('click', () => {
+    const overlay = byId('openx3DWorldOverlay');
+    const frame = byId('openx3DWorldFrame');
+    overlay?.classList.add('hidden');
+    overlay?.setAttribute('aria-hidden', 'true');
+    if (frame) frame.setAttribute('src', 'about:blank');
+  });
+
   document.querySelectorAll('.openx-submenu-btn').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
     const target = byId(btn.dataset.target); if (!target) return;
