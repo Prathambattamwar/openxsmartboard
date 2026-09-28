@@ -329,6 +329,15 @@
 
 </head>
 <body class="openx-unlocked">
+<!-- OPENX CODING COMPILER — LIVE VIEWER (live DOM) -->
+<div class="openx-coding-compiler-overlay hidden" id="openxCodingCompilerOverlay" aria-hidden="true">
+  <div class="openx-coding-compiler-frame">
+    <button class="openx-coding-compiler-close" id="closeCodingCompiler" type="button" aria-label="Close Coding Compiler">×</button>
+    <iframe id="openxCodingCompilerFrame" title="OpenX Coding Compiler" allow="clipboard-read; clipboard-write"></iframe>
+  </div>
+</div>
+
+
 <!-- Authentication/license gate removed: Smartboard starts unlocked. -->
 <!-- OpenX intro video temporarily disabled for bandwidth testing. -->
 <!-- ========================================== -->
@@ -1426,14 +1435,6 @@
     </style>
 </head>
 <body>
-<!-- OPENX CODING COMPILER — LIVE VIEWER (must stay outside <template>) -->
-<div class="openx-coding-compiler-overlay hidden" id="openxCodingCompilerOverlay" aria-hidden="true">
-  <div class="openx-coding-compiler-frame">
-    <button class="openx-coding-compiler-close" id="closeCodingCompiler" type="button" aria-label="Close Coding Compiler">×</button>
-    <iframe id="openxCodingCompilerFrame" title="OpenX Coding Compiler" allow="clipboard-read; clipboard-write"></iframe>
-  </div>
-</div>
-
 <div class="hud-header">Cinematic <span>Solar System</span> Command</div>
 <div id="info-card">
 <h2 id="planet-title">Sun</h2>

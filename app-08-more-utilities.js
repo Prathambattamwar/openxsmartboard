@@ -1,73 +1,72 @@
-// ===== OPENX CODING COMPILER — DELEGATED HANDLER =====
+// ===== OPENX CODING COMPILER — LIVE MODULE HANDLER =====
 (() => {
+  'use strict';
   const COMPILER_FILE = 'OpenX_Compiler (1).html';
-  const get = id => document.getElementById(id);
+  const $ = id => document.getElementById(id);
 
-  function closeCompiler(event) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+  function hideMoreMenu() {
+    const menu = $('moreDropdownMenu');
+    if (menu) menu.classList.add('hidden');
+  }
+
+  function closeCodingCompiler(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
     }
-    const overlay = get('openxCodingCompilerOverlay');
-    const frame = get('openxCodingCompilerFrame');
+    const overlay = $('openxCodingCompilerOverlay');
+    const frame = $('openxCodingCompilerFrame');
     if (!overlay) return;
     overlay.classList.add('hidden');
     overlay.setAttribute('aria-hidden', 'true');
     if (frame) frame.src = 'about:blank';
   }
 
-  function openCompiler(event) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+  function openCodingCompiler(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
     }
-
-    const overlay = get('openxCodingCompilerOverlay');
-    const frame = get('openxCodingCompilerFrame');
+    const overlay = $('openxCodingCompilerOverlay');
+    const frame = $('openxCodingCompilerFrame');
     if (!overlay || !frame) {
-      console.error('OpenX Coding Compiler: overlay/frame missing from live DOM.');
+      console.error('[OpenX] Coding Compiler overlay is missing from the live DOM.');
       return;
     }
-
-    const more = get('moreDropdownMenu');
-    if (more) more.classList.add('hidden');
-
-    const compilerUrl = new URL(COMPILER_FILE, document.baseURI).href;
-    if (frame.getAttribute('src') !== compilerUrl) frame.setAttribute('src', compilerUrl);
+    hideMoreMenu();
+    frame.src = new URL(COMPILER_FILE, document.baseURI).href;
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
   }
 
-  document.addEventListener('click', event => {
-    const target = event.target instanceof Element ? event.target : null;
+  // Delegation is intentional: this remains reliable regardless of script/body order.
+  document.addEventListener('click', e => {
+    const target = e.target instanceof Element ? e.target : null;
     if (!target) return;
-
-    if (target.closest('#moreCodingCompiler')) {
-      openCompiler(event);
+    const compilerButton = target.closest('#moreCodingCompiler');
+    if (compilerButton) {
+      openCodingCompiler(e);
       return;
     }
-
-    if (target.closest('#closeCodingCompiler')) {
-      closeCompiler(event);
+    const closeButton = target.closest('#closeCodingCompiler');
+    if (closeButton) {
+      closeCodingCompiler(e);
       return;
     }
-
     if (target.id === 'openxCodingCompilerOverlay') {
-      closeCompiler(event);
+      closeCodingCompiler(e);
     }
   }, true);
 
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      const overlay = get('openxCodingCompilerOverlay');
-      if (overlay && !overlay.classList.contains('hidden')) closeCompiler(event);
+  document.addEventListener('keydown', e => {
+    const overlay = $('openxCodingCompilerOverlay');
+    if (e.key === 'Escape' && overlay && !overlay.classList.contains('hidden')) {
+      closeCodingCompiler(e);
     }
   }, true);
 
-  window.openOpenXCodingCompiler = openCompiler;
-  window.closeOpenXCodingCompiler = closeCompiler;
+  window.openOpenXCodingCompiler = openCodingCompiler;
+  window.closeOpenXCodingCompiler = closeCodingCompiler;
 })();
 
 // ===== OPENX MORE MENU: RESTORED FUNCTIONALITY =====
