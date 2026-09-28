@@ -42,6 +42,20 @@
         .custom-menu li { cursor: pointer; color: #333; padding: 10px 15px; border-bottom: 1px solid #eee; transition: background 0.2s;}
         .custom-menu li:last-child { border-bottom: none; }
         .custom-menu li:hover { background-color: #f4f4f4; }
+
+        /* OPENX: Mapbox search clear button must remain above the map canvas */
+        .mapboxgl-ctrl-geocoder,
+        .mapboxgl-ctrl-geocoder *,
+        .mapboxgl-ctrl-geocoder--button {
+            pointer-events: auto !important;
+        }
+
+        .mapboxgl-ctrl-geocoder--button {
+            position: relative !important;
+            z-index: 50 !important;
+            cursor: pointer !important;
+            touch-action: manipulation !important;
+        }
     </style>
 </head>
 <body>
@@ -100,49 +114,120 @@
             mapboxgl: mapboxgl,
             placeholder: 'Search for places...'
         });
-
         map.addControl(geocoder, 'top-right');
 
-        // OpenX FIX: Mapbox's built-in geocoder clear (X) button can be swallowed
-        // by pointer handling in embedded/in-app viewers. Handle it explicitly.
+        // OPENX HARD FIX: Make the Mapbox Geocoder clear (X) button work
+        // reliably inside the OpenX iframe, including touch/stylus input.
         (() => {
-            const isGeocoderClearButton = (target) => {
-                if (!(target instanceof Element)) return false;
-                return !!target.closest('.mapboxgl-ctrl-geocoder--button');
-            };
+            let wiredButtons = new WeakSet();
 
-            const forceClearGeocoder = (event) => {
-                if (!isGeocoderClearButton(event.target)) return;
-
-                event.preventDefault();
-                event.stopPropagation();
-                if (typeof event.stopImmediatePropagation === 'function') {
-                    event.stopImmediatePropagation();
-                }
-
-                try {
-                    // Official MapboxGeocoder API.
-                    geocoder.clear(event);
-                } catch (error) {
-                    // Fallback for plugin/browser edge cases.
-                    const input = document.querySelector('.mapboxgl-ctrl-geocoder--input');
-                    if (input) {
-                        input.value = '';
-                        input.dispatchEvent(new Event('input', { bubbles: true }));
-                        input.dispatchEvent(new Event('change', { bubbles: true }));
+            const clearSearch = (event) => {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (typeof event.stopImmediatePropagation === 'function') {
+                        event.stopImmediatePropagation();
                     }
                 }
+
+                // Prefer the plugin's own API.
+                try {
+                    if (geocoder && typeof geocoder.clear === 'function') {
+                        geocoder.clear();
+                    }
+                } catch (_) {}
+
+                // Also clear the actual input so the UI is guaranteed to reset.
+                const inputs = document.querySelectorAll(
+                    '.mapboxgl-ctrl-geocoder--input'
+                );
+                inputs.forEach((input) => {
+                    input.value = '';
+                    input.removeAttribute('value');
+                    input.classList.remove('mapboxgl-ctrl-geocoder--input--loading');
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+
+                // Hide any result list left open by the geocoder.
+                document.querySelectorAll(
+                    '.mapboxgl-ctrl-geocoder .suggestions'
+                ).forEach((list) => {
+                    list.innerHTML = '';
+                    list.style.display = 'none';
+                });
+
+                // Keep focus on the search field for immediate re-use.
+                const input = document.querySelector(
+                    '.mapboxgl-ctrl-geocoder--input'
+                );
+                if (input) {
+                    try { input.focus({ preventScroll: true }); }
+                    catch (_) { input.focus(); }
+                }
+
+                return false;
             };
 
-            // Capture phase makes the X work even when another Mapbox control
-            // or embedded-viewer handler consumes the normal click.
-            document.addEventListener('pointerdown', forceClearGeocoder, true);
-            document.addEventListener('click', forceClearGeocoder, true);
-            document.addEventListener('touchend', forceClearGeocoder, {
-                capture: true,
-                passive: false
-            });
+            const wire = () => {
+                document.querySelectorAll('.mapboxgl-ctrl-geocoder--button').forEach((button) => {
+                    if (wiredButtons.has(button)) return;
+                    wiredButtons.add(button);
+
+                    // Do not let the browser treat this as a form submission.
+                    button.type = 'button';
+                    button.setAttribute('aria-label', 'Clear search');
+
+                    // Make the control clickable above the map canvas.
+                    button.style.pointerEvents = 'auto';
+                    button.style.zIndex = '20';
+
+                    const handler = (event) => clearSearch(event);
+
+                    button.addEventListener('pointerdown', handler, { capture: true, passive: false });
+                    button.addEventListener('click', handler, { capture: true, passive: false });
+                    button.addEventListener('touchstart', handler, { capture: true, passive: false });
+                    button.addEventListener('touchend', handler, { capture: true, passive: false });
+                });
+            };
+
+            // Wire immediately and keep watching because Mapbox may recreate
+            // the control/button after style changes or resize events.
+            wire();
+
+            const observer = new MutationObserver(wire);
+            observer.observe(document.body, { childList: true, subtree: true });
+
+            // Extra safety after Mapbox finishes its first render.
+            setTimeout(wire, 0);
+            setTimeout(wire, 250);
+            setTimeout(wire, 1000);
+            setTimeout(wire, 2500);
+
+            // Capture clicks/touches anywhere in case a recreated button
+            // appears between observer cycles.
+            document.addEventListener('pointerdown', (event) => {
+                const button = event.target instanceof Element
+                    ? event.target.closest('.mapboxgl-ctrl-geocoder--button')
+                    : null;
+                if (button) clearSearch(event);
+            }, true);
+
+            document.addEventListener('click', (event) => {
+                const button = event.target instanceof Element
+                    ? event.target.closest('.mapboxgl-ctrl-geocoder--button')
+                    : null;
+                if (button) clearSearch(event);
+            }, true);
+
+            document.addEventListener('touchend', (event) => {
+                const button = event.target instanceof Element
+                    ? event.target.closest('.mapboxgl-ctrl-geocoder--button')
+                    : null;
+                if (button) clearSearch(event);
+            }, { capture: true, passive: false });
         })();
+
 
         // 3. Geolocation (Find My Location) - Top Right below Geocoder
         const geolocate = new mapboxgl.GeolocateControl({
