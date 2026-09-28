@@ -173,6 +173,36 @@
       html.openx-ui-color-active .sim-item::before{color:var(--openx-ui-accent)!important}
       html.openx-ui-color-active .sketchfab-card:hover{border-color:var(--openx-ui-accent)!important}
 
+      /* ICON CONTAINERS: tint the square behind each icon with the selected UI color.
+       * The SVG/icon artwork itself is intentionally NOT recolored. */
+      html.openx-ui-color-active .neon-toolbar .icon-box{
+        background:
+          linear-gradient(145deg,rgba(var(--openx-ui-rgb),.34),rgba(var(--openx-ui-rgb),.14)),
+          rgba(30,41,59,.72)!important;
+        border-color:rgba(var(--openx-ui-rgb),.42)!important;
+        box-shadow:
+          inset 0 1px 1px rgba(255,255,255,.10),
+          0 5px 14px rgba(var(--openx-ui-rgb),.12)!important;
+      }
+
+      /* Active icon container uses the exact selected color, while the icon
+       * remains governed by the existing SVG rules. */
+      html.openx-ui-color-active .neon-toolbar .tool.active .icon-box{
+        background:linear-gradient(135deg,var(--openx-ui-accent),rgba(var(--openx-ui-rgb),.82))!important;
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:
+          0 8px 20px rgba(var(--openx-ui-rgb),.28),
+          inset 0 2px 4px rgba(255,255,255,.22)!important;
+      }
+
+      /* Right-side page controls use the same selected-color icon tint. */
+      html.openx-ui-color-active .toolbar-right .icon-box{
+        background:
+          linear-gradient(145deg,rgba(var(--openx-ui-rgb),.34),rgba(var(--openx-ui-rgb),.14)),
+          rgba(30,41,59,.72)!important;
+        border-color:rgba(var(--openx-ui-rgb),.42)!important;
+      }
+
       /* Keep icon colors untouched. */
       html.openx-ui-color-active input[type="range"],
       html.openx-ui-color-active input[type="checkbox"]{accent-color:var(--openx-ui-accent)!important}
