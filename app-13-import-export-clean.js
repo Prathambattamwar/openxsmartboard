@@ -203,6 +203,34 @@
         border-color:rgba(var(--openx-ui-rgb),.42)!important;
       }
 
+      /* FINAL ICON-BACKGROUND OVERRIDE: the original CSS contains hard-coded
+       * !important colors for .icon-box and the active icon. Override those
+       * exact selectors with the currently selected UI color. Icons/SVGs are
+       * not recolored. */
+      html.openx-ui-color-active .neon-toolbar .tool .icon-box,
+      html.openx-ui-color-active .neon-toolbar .tool.active .icon-box,
+      html.openx-ui-color-active .toolbar-profile-left .icon-box,
+      html.openx-ui-color-active .toolbar-bottom .icon-box,
+      html.openx-ui-color-active .toolbar-right .icon-box{
+        background:linear-gradient(145deg,
+          rgba(var(--openx-ui-rgb),.72),
+          rgba(var(--openx-ui-rgb),.40))!important;
+        border:1px solid rgba(var(--openx-ui-rgb),.78)!important;
+        box-shadow:
+          inset 0 1px 1px rgba(255,255,255,.18),
+          0 5px 14px rgba(var(--openx-ui-rgb),.22)!important;
+      }
+
+      html.openx-ui-color-active .neon-toolbar .tool.active .icon-box{
+        background:linear-gradient(145deg,
+          var(--openx-ui-accent),
+          rgba(var(--openx-ui-rgb),.78))!important;
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:
+          0 8px 20px rgba(var(--openx-ui-rgb),.36),
+          inset 0 2px 4px rgba(255,255,255,.22)!important;
+      }
+
       /* Keep icon colors untouched. */
       html.openx-ui-color-active input[type="range"],
       html.openx-ui-color-active input[type="checkbox"]{accent-color:var(--openx-ui-accent)!important}
@@ -402,7 +430,9 @@
       '--tb-active':color,
       '--openx-ui-panel-bg':`linear-gradient(145deg,rgba(${rgb},.19),rgba(${rgb},.055)),rgba(11,16,28,.94)`,
       '--openx-ui-control-bg':`linear-gradient(180deg,rgba(${rgb},.10),rgba(${rgb},.035)),rgba(18,24,38,.92)`,
-      '--openx-ui-active-bg':`linear-gradient(180deg,rgba(${rgb},.30),rgba(${rgb},.12)),rgba(18,24,38,.94)`
+      '--openx-ui-active-bg':`linear-gradient(180deg,rgba(${rgb},.30),rgba(${rgb},.12)),rgba(18,24,38,.94)`,
+      '--openx-ui-icon-bg':`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`,
+      '--openx-ui-icon-active-bg':`linear-gradient(145deg,${color},rgba(${rgb},.78))`
     };
 
     Object.entries(vars).forEach(([name,value])=>{
