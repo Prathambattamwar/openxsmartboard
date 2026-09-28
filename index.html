@@ -1830,11 +1830,26 @@
 <button class="openx-bg-swatch" data-openx-theme-bg="#7b341e" style="--swatch:#7b341e" title="Orange" type="button"></button>
 <label class="openx-bg-custom" title="Custom color">＋<input id="openxThemeCustomColor" type="color" value="#121212"/></label>
 </div>
+
+<div class="openx-theme-ui-section">
+  <div class="openx-theme-label">UI COLOR</div>
+  <div class="openx-ui-color-row" aria-label="Choose interface accent color">
+    <button class="openx-ui-swatch" data-openx-ui-color="#5d35ff" style="--ui-swatch:#5d35ff" title="Purple" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#2563eb" style="--ui-swatch:#2563eb" title="Blue" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#0891b2" style="--ui-swatch:#0891b2" title="Cyan" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#0f766e" style="--ui-swatch:#0f766e" title="Teal" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#16a34a" style="--ui-swatch:#16a34a" title="Green" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#ea580c" style="--ui-swatch:#ea580c" title="Orange" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#db2777" style="--ui-swatch:#db2777" title="Pink" type="button"></button>
+    <label class="openx-ui-custom" title="Custom UI color"><span>＋</span><input id="openxThemeCustomUIColor" type="color" value="#5d35ff"/></label>
+  </div>
+  <div class="openx-ui-color-preview"><span id="openxUIColorPreviewDot"></span><span id="openxUIColorPreviewText">Interface accents, selections and active controls</span></div>
+</div>
 </div>
 </div>
 <div class="openx-theme-footer">
         <button id="openxThemeCancel" type="button">Cancel</button>
-        <button id="openxThemeApply" type="button">OK</button>
+        <button id="openxThemeApply" type="button">Apply</button>
       </div>
     </section>
   </div>
@@ -1855,6 +1870,168 @@
     </div>
   </div>
   
+<script>
+/* OpenX Theme — UI accent color manager */
+(function(){
+  const root = document.documentElement;
+  const storageKey = 'openx-ui-color';
+  const fallback = '#5d35ff';
+
+  function safeStorageGet(key){ try { return localStorage.getItem(key); } catch (_) { return null; } }
+  function safeStorageSet(key, value){ try { localStorage.setItem(key, value); } catch (_) {} }
+
+  function hexToRgb(hex){
+    const m = String(hex || '').trim().match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
+    return m ? { r: parseInt(m[1],16), g: parseInt(m[2],16), b: parseInt(m[3],16) } : null;
+  }
+  function rgba(hex, alpha){
+    const rgb = hexToRgb(hex);
+    return rgb ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})` : `rgba(93,53,255,${alpha})`;
+  }
+  function normalizeHex(value){
+    return /^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback;
+  }
+
+  function applyUIColor(color){
+    color = normalizeHex(color);
+    const dark = root.classList.contains('openx-dark-theme') || root.dataset.openxTheme === 'dark';
+    const hover = dark ? rgba(color,.22) : rgba(color,.13);
+    root.style.setProperty('--ui-accent', color);
+    root.style.setProperty('--ui-accent-hover', hover);
+    root.style.setProperty('--ui-accent-soft', rgba(color,.14));
+    root.style.setProperty('--ui-accent-border', rgba(color,.55));
+    root.style.setProperty('--ui-accent-shadow', rgba(color,.30));
+    root.style.setProperty('--ui-accent-text', color);
+    root.style.setProperty('--tb-active', `linear-gradient(145deg, ${color}, ${color})`);
+    root.dataset.openxUiColor = color;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if(themeMeta) themeMeta.setAttribute('content', color);
+
+    const dot = document.getElementById('openxUIColorPreviewDot');
+    const text = document.getElementById('openxUIColorPreviewText');
+    if(dot){ dot.style.background = color; dot.style.boxShadow = `0 0 0 4px ${rgba(color,.14)}, 0 0 18px ${rgba(color,.35)}`; }
+    if(text) text.textContent = `Interface color: ${color.toUpperCase()}`;
+
+    let presetMatched = false;
+    document.querySelectorAll('.openx-ui-swatch').forEach(btn => {
+      const selected = normalizeHex(btn.dataset.openxUiColor) === color;
+      btn.classList.toggle('selected', selected);
+      if(selected) presetMatched = true;
+    });
+    const custom = document.getElementById('openxThemeCustomUIColor');
+    const customWrap = custom?.closest('.openx-ui-custom');
+    if(custom && custom.value !== color) custom.value = color;
+    customWrap?.classList.toggle('selected', !presetMatched);
+  }
+
+  function bind(){
+    const saved = normalizeHex(safeStorageGet(storageKey) || root.dataset.openxUiColor || fallback);
+    applyUIColor(saved);
+
+    const modal = document.getElementById('openxThemeModal');
+    const openBtn = document.getElementById('openxThemeMenuBtn');
+    const applyBtn = document.getElementById('openxThemeApply');
+    const cancelBtn = document.getElementById('openxThemeCancel');
+    const closeBtn = document.getElementById('openxThemeClose');
+    const custom = document.getElementById('openxThemeCustomUIColor');
+    const tabs = Array.from(document.querySelectorAll('[data-openx-theme-tab]'));
+    const panes = Array.from(document.querySelectorAll('[data-openx-theme-pane]'));
+    let snapshot = saved;
+
+    function closeTheme(){
+      if(!modal) return;
+      modal.classList.add('hidden');
+      modal.setAttribute('aria-hidden','true');
+    }
+
+    function openTheme(){
+      if(!modal) return;
+      snapshot = normalizeHex(safeStorageGet(storageKey) || root.dataset.openxUiColor || fallback);
+      applyUIColor(root.dataset.openxUiColor || snapshot);
+      document.getElementById('moreDropdownMenu')?.classList.add('hidden');
+      document.getElementById('openxMenuFlyout')?.classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden','false');
+    }
+
+    // Theme menu button fallback: keeps the modal usable even when the external
+    // menu script is unavailable or its event order changes.
+    openBtn?.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      openTheme();
+    }, true);
+
+    // UI preset colors. Use one delegated handler so each tap is applied once.
+    modal?.addEventListener('click', e => {
+      const target = e.target.closest('.openx-ui-swatch');
+      if(target) {
+        e.preventDefault();
+        e.stopPropagation();
+        applyUIColor(target.dataset.openxUiColor);
+        return;
+      }
+
+      const tab = e.target.closest('[data-openx-theme-tab]');
+      if(tab) {
+        const name = tab.dataset.openxThemeTab;
+        tabs.forEach(t => t.classList.toggle('active', t === tab));
+        panes.forEach(p => p.classList.toggle('hidden', p.dataset.openxThemePane !== name));
+      }
+    });
+
+    custom?.addEventListener('input', e => applyUIColor(e.target.value));
+    custom?.addEventListener('change', e => applyUIColor(e.target.value));
+
+    // Track the currently applied color so Cancel/Close can restore it.
+    const observer = new MutationObserver(() => {
+      if(modal?.classList.contains('hidden')) return;
+      snapshot = normalizeHex(safeStorageGet(storageKey) || root.dataset.openxUiColor || fallback);
+    });
+    if(modal) observer.observe(modal, { attributes:true, attributeFilter:['class'] });
+
+    applyBtn?.addEventListener('click', e => {
+      e.preventDefault();
+      const color = normalizeHex(root.dataset.openxUiColor || fallback);
+      safeStorageSet(storageKey, color);
+      applyUIColor(color);
+      snapshot = color;
+      closeTheme();
+    });
+
+    const revert = () => {
+      applyUIColor(snapshot);
+      closeTheme();
+    };
+
+    cancelBtn?.addEventListener('click', e => {
+      e.preventDefault();
+      revert();
+    });
+
+    closeBtn?.addEventListener('click', e => {
+      e.preventDefault();
+      revert();
+    });
+
+    modal?.addEventListener('click', e => {
+      if(e.target === modal) revert();
+    });
+
+    document.addEventListener('keydown', e => {
+      if(e.key === 'Escape' && modal && !modal.classList.contains('hidden')) revert();
+    });
+
+    window.addEventListener('storage', e => {
+      if(e.key === storageKey && e.newValue) applyUIColor(e.newValue);
+    });
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, {once:true});
+  else bind();
+})();
+</script>
+
   <script>
   (function(){
     const overlay=document.getElementById('openxFixOverlay');
