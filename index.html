@@ -438,7 +438,7 @@
 <!-- Import / Export / Theme: fixed-size menu actions -->
 <button class="menu-btn openx-main-menu-action" id="openxImportMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">📥 Import <span>▸</span></button>
 <button class="menu-btn openx-main-menu-action" id="openxExportMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">📤 Export <span>▸</span></button>
-<button class="menu-btn openx-main-menu-action" id="openxThemeMenuBtn" onclick="window.openxOpenTheme && window.openxOpenTheme();" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">🎨 Theme <span>▸</span></button>
+<button class="menu-btn openx-main-menu-action" id="openxThemeMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">🎨 Theme <span>▸</span></button>
 <!-- Settings Submenu -->
 <div class="menu-accordion" style="width: 100%;">
 <button class="menu-btn" onclick="this.nextElementSibling.classList.toggle('hidden')" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;">⚙️ Settings <span>▾</span></button>
@@ -1799,67 +1799,7 @@
 <div class="openx-flyout-title" id="openxFlyoutTitle">Import</div>
 <div class="openx-flyout-options" id="openxFlyoutOptions"></div>
 </div>
-<!-- OPENX THEME MODAL -->
-<div aria-hidden="true" class="openx-theme-overlay hidden" id="openxThemeModal">
-<section aria-label="Theme" aria-modal="true" class="openx-theme-modal" role="dialog">
-<div class="openx-theme-header">
-<h2>Theme</h2>
-<button aria-label="Close Theme" id="openxThemeClose" type="button">×</button>
-</div>
-<div class="openx-theme-tabs">
-<button class="openx-theme-tab active" data-openx-theme-tab="template" type="button">Template</button>
-<button class="openx-theme-tab" data-openx-theme-tab="background" type="button">Background</button>
-</div>
-<div class="openx-theme-body">
-  <div class="openx-theme-pane openx-theme-layout-pane" data-openx-theme-pane="template">
-    <div class="openx-theme-label">LAYOUT</div>
-    <div class="openx-template-grid">
-      <button class="openx-template-card" data-openx-theme-layout="plain" type="button"><span class="openx-preview plain"></span><b>Plain</b></button>
-      <button class="openx-template-card" data-openx-theme-layout="grid" type="button"><span class="openx-preview grid"></span><b>Grid</b></button>
-      <button class="openx-template-card" data-openx-theme-layout="lines" type="button"><span class="openx-preview lines"></span><b>Lines</b></button>
-    </div>
-  </div>
-
-  <div class="openx-theme-pane openx-theme-background-pane" data-openx-theme-pane="background">
-    <div class="openx-theme-label">BACKGROUND</div>
-    <div class="openx-bg-grid">
-      <button class="openx-bg-swatch" data-openx-theme-bg="#ffffff" style="--swatch:#ffffff" title="White" type="button"></button>
-      <button class="openx-bg-swatch" data-openx-theme-bg="#121212" style="--swatch:#121212" title="Black" type="button"></button>
-      <button class="openx-bg-swatch" data-openx-theme-bg="#1a4a28" style="--swatch:#1a4a28" title="Green" type="button"></button>
-      <button class="openx-bg-swatch" data-openx-theme-bg="#1f3b63" style="--swatch:#1f3b63" title="Blue" type="button"></button>
-      <button class="openx-bg-swatch" data-openx-theme-bg="#5b2c6f" style="--swatch:#5b2c6f" title="Purple" type="button"></button>
-      <button class="openx-bg-swatch" data-openx-theme-bg="#7b341e" style="--swatch:#7b341e" title="Orange" type="button"></button>
-      <label class="openx-bg-custom" title="Custom color">＋<input id="openxThemeCustomColor" type="color" value="#121212"/></label>
-    </div>
-  </div>
-
-  <!-- UI COLOR IS A TOP-LEVEL THEME CONTROL: it is never hidden with the Background tab. -->
-  <div class="openx-theme-ui-section" aria-label="UI color theme">
-    <div class="openx-theme-label">UI COLOR</div>
-    <div class="openx-ui-color-grid" role="group" aria-label="Choose interface color">
-      <button class="openx-ui-swatch" data-openx-ui-color="#5d35ff" style="--ui-swatch:#5d35ff" title="Purple" type="button"><span>Purple</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#2563eb" style="--ui-swatch:#2563eb" title="Blue" type="button"><span>Blue</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#0891b2" style="--ui-swatch:#0891b2" title="Cyan" type="button"><span>Cyan</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#0f766e" style="--ui-swatch:#0f766e" title="Teal" type="button"><span>Teal</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#16a34a" style="--ui-swatch:#16a34a" title="Green" type="button"><span>Green</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#f59e0b" style="--ui-swatch:#f59e0b" title="Amber" type="button"><span>Amber</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#ea580c" style="--ui-swatch:#ea580c" title="Orange" type="button"><span>Orange</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#db2777" style="--ui-swatch:#db2777" title="Pink" type="button"><span>Pink</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#dc2626" style="--ui-swatch:#dc2626" title="Red" type="button"><span>Red</span></button>
-      <button class="openx-ui-swatch" data-openx-ui-color="#64748b" style="--ui-swatch:#64748b" title="Slate" type="button"><span>Slate</span></button>
-      <label class="openx-ui-custom" title="Custom UI color"><span>Custom</span><input id="openxThemeCustomUIColor" type="color" value="#5d35ff" aria-label="Custom UI color" /></label>
-    </div>
-    <div class="openx-ui-color-preview"><span id="openxUIColorPreviewDot"></span><span id="openxUIColorPreviewText">Interface color: #5D35FF</span></div>
-  </div>
-</div>
-<div class="openx-theme-footer">
-        <button id="openxThemeCancel" type="button">Cancel</button>
-        <button id="openxThemeApply" type="button">Apply</button>
-      </div>
-    </section>
-  </div>
-
-  <!-- OpenX Utility Click Conflict Fix -->
+<!-- OpenX Utility Click Conflict Fix -->
   <style>
   #openxFixOverlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(7px)}
   #openxFixOverlay.show{display:flex}
@@ -2025,60 +1965,5 @@
 
 
 <!-- OpenX Theme hard-open repair: survives menu click handlers and menu auto-close logic. -->
-<script id="openxThemeHardOpenRepair">
-(function(){
-  function install(){
-    const modal = document.getElementById('openxThemeModal');
-    const menu = document.getElementById('mainMenuDropdown');
-    const btn = document.getElementById('openxThemeMenuBtn');
-    if(!modal || !btn) return;
-
-    const show = function(){
-      modal.classList.remove('hidden');
-      modal.setAttribute('aria-hidden','false');
-      modal.style.display = 'flex';
-      // Put the Theme dialog above every toolbar/menu layer.
-      modal.style.zIndex = '2147483647';
-      document.getElementById('openxMenuFlyout')?.classList.add('hidden');
-      // External main-menu handlers may close overlays after their click handler.
-      window.setTimeout(function(){
-        if(modal.classList.contains('hidden')){
-          modal.classList.remove('hidden');
-          modal.setAttribute('aria-hidden','false');
-          modal.style.display = 'flex';
-        }
-      }, 0);
-    };
-
-    window.openxOpenTheme = show;
-
-    // Use both pointer and click so mouse, pen and touch all work.
-    const openFromEvent = function(e){
-      const target = e.target && e.target.closest ? e.target.closest('#openxThemeMenuBtn') : null;
-      if(!target) return;
-      e.preventDefault();
-      e.stopPropagation();
-      // Let any legacy menu handler finish, then open Theme last.
-      window.setTimeout(show, 0);
-    };
-
-    btn.addEventListener('pointerup', openFromEvent, true);
-    btn.addEventListener('click', openFromEvent, true);
-    if(menu) menu.addEventListener('click', openFromEvent, true);
-
-    // Allow programmatic/keyboard access as well.
-    btn.addEventListener('keydown', function(e){
-      if(e.key === 'Enter' || e.key === ' '){
-        e.preventDefault();
-        show();
-      }
-    }, true);
-  }
-
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once:true});
-  else install();
-})();
-</script>
-
 </body>
 </html>
