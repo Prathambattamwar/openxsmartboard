@@ -3,231 +3,148 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D World Smartboard - Pro Map</title>
+    <title>Advanced Mapbox UI - Fullscreen</title>
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Mapbox GL JS v3 (Required for Globe & Standard 3D features) -->
+    <script src='https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.js'></script>
+    <link href='https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css' rel='stylesheet' />
     
-    <!-- 3D Globe -->
-    <script src="https://unpkg.com/three"></script>
-    <script src="https://unpkg.com/globe.gl"></script>
+    <!-- Mapbox Geocoder (Search Bar) -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.0/mapbox-gl-geocoder.min.js"></script>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.0/mapbox-gl-geocoder.css" type="text/css">
+    
+    <!-- Mapbox Directions (Routing) -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-directions/v4.1.1/mapbox-gl-directions.js"></script>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-directions/v4.1.1/mapbox-gl-directions.css" type="text/css">
 
-    <!-- Leaflet.js -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <!-- Mapbox Draw (Drawing Tools) -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.js"></script>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.css" type="text/css">
 
     <style>
-        body { margin: 0; padding: 0; overflow: hidden; background-color: black; }
+        body { margin: 0; padding: 0; overflow: hidden; font-family: Arial, sans-serif; }
         
-        .globe-tooltip {
-            background: rgba(15, 23, 42, 0.9) !important;
-            border: 2px solid #0ea5e9 !important;
-            border-radius: 8px !important;
-            padding: 12px 20px !important;
-            color: #fff !important;
-            font-size: 24px !important;
-            font-weight: bold !important;
-            box-shadow: 0 4px 20px rgba(14, 165, 233, 0.5) !important;
-            pointer-events: none;
-            font-family: sans-serif;
+        #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+        
+        /* Moved to Bottom-Left so it doesn't overlap with the Directions Panel */
+        .custom-menu {
+            position: absolute;
+            bottom: 30px;
+            left: 10px;
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            z-index: 1;
+            font-size: 14px;
+            width: 110px;
         }
-
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.9);
-        }
+        .custom-menu ul { list-style: none; margin: 0; padding: 0; }
+        .custom-menu li { cursor: pointer; color: #333; padding: 10px 15px; border-bottom: 1px solid #eee; transition: background 0.2s;}
+        .custom-menu li:last-child { border-bottom: none; }
+        .custom-menu li:hover { background-color: #f4f4f4; }
     </style>
 </head>
-<body class="text-white font-sans">
+<body>
 
-<!-- 3D Globe Container -->
-    <div id="globeViz" class="w-full h-screen cursor-grab active:cursor-grabbing"></div>
-
-    <!-- Pop-out Map Modal -->
-    <div id="countryModal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/80 transition-all">
-        
-        <div class="glass-panel w-[95%] h-[90%] rounded-2xl p-4 flex flex-col relative">
-            <button onclick="closeCountryModal()" class="absolute top-4 right-6 text-5xl text-gray-400 hover:text-red-500 z-50">&times;</button>
-            
-            <h1 id="countryTitle" class="text-4xl font-extrabold text-center mb-2 text-sky-400 tracking-wide">Country Map</h1>
-            <p class="text-center text-gray-300 text-md mb-4 bg-white/5 mx-auto px-6 py-1 rounded-full">
-                Click on any State/Region on the map below to see details and hear its name.
-            </p>
-
-            <div class="flex flex-1 gap-4 overflow-hidden relative">
-                <div id="leafletMap" class="flex-1 rounded-xl border-2 border-white/20 z-10 bg-gray-900"></div>
-
-                <div id="statePanel" style="display: none;" class="w-1/3 bg-black/70 rounded-xl p-6 flex-col border border-white/10 shadow-2xl">
-                    <h2 id="stateTitle" class="text-4xl font-bold text-emerald-400 mb-2 border-b border-white/10 pb-4">State Name</h2>
-                    
-                    <div class="mt-6 text-gray-200 space-y-6 text-xl">
-                        <p class="flex flex-col border-b border-white/5 pb-3">
-                            <span class="text-gray-400 text-sm uppercase mb-1">Country:</span> 
-                            <strong id="stateCountry" class="text-2xl">...</strong>
-                        </p>
-                        <p class="flex flex-col border-b border-white/5 pb-3">
-                            <span class="text-gray-400 text-sm uppercase mb-1">Location Data:</span> 
-                            <strong id="stateFullLoc" class="text-lg leading-relaxed text-gray-300">...</strong>
-                        </p>
-                    </div>
-                </div>
-                
-                <div id="loader" style="display: none;" class="absolute top-1/2 left-[33%] transform -translate-x-1/2 -translate-y-1/2 bg-sky-600 text-white px-8 py-4 rounded-full z-50 shadow-2xl font-bold text-lg animate-pulse">
-                    Scanning Location...
-                </div>
-            </div>
-        </div>
+    <div id="map"></div>
+    
+    <!-- The Bottom Left Style Menu -->
+    <div class="custom-menu">
+        <ul id="style-menu">
+            <li data-style="mapbox://styles/mapbox/standard">3D Standard</li>
+            <li data-style="mapbox://styles/mapbox/satellite-streets-v12">Satellite</li>
+            <li data-style="mapbox://styles/mapbox/outdoors-v12">Outdoors</li>
+            <li data-style="mapbox://styles/mapbox/dark-v11">Dark Mode</li>
+        </ul>
     </div>
 
     <script>
-        function speak(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const speech = new SpeechSynthesisUtterance(text);
-                speech.lang = 'en-IN';
-                speech.rate = 0.9;
-                window.speechSynthesis.speak(speech);
-            }
-        }
+        // INSERT YOUR MAPBOX TOKEN HERE
+        mapboxgl.accessToken = 'pk.eyJ1Ijoic2hhbXN1bmRhciIsImEiOiJjbXVhejlwNGIwaGJ3MndzOTljbTEzMXlxIn0.5ctjcOjVZn3t-cE7_CDIgA';
+        
+        const map = new mapboxgl.Map({
+            container: 'map',
+            style: 'mapbox://styles/mapbox/standard', // Uses new 3D models and lighting
+            center: [78.9629, 22.5937], // Center of India
+            zoom: 1.5, // Zoomed out to see the globe
+            pitch: 0,
+            projection: 'globe' // Displays the Earth as a 3D globe
+        });
 
-        let mapInstance = null; 
-
-        const world = Globe()
-            (document.getElementById('globeViz'))
-            .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
-            .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
-            .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
-            .polygonAltitude(0.015) 
-            .polygonCapColor(() => 'rgba(0, 150, 255, 0.2)')
-            .polygonSideColor(() => 'rgba(0, 0, 0, 0.6)')
-            .polygonStrokeColor(() => '#ffffff')
-            .polygonLabel(({ properties: d }) => `<div class="globe-tooltip">${d.ADMIN}</div>`)
-            .onPolygonHover(hoverD => {
-                world.polygonCapColor(d => d === hoverD ? 'rgba(0, 255, 100, 0.6)' : 'rgba(0, 150, 255, 0.2)');
-            })
-            .onPolygonClick((polygon, event, coords) => {
-                const countryName = polygon.properties.ADMIN;
-                speak(countryName);
-                world.pointOfView({ lat: coords.lat, lng: coords.lng, altitude: 0.6 }, 1000);
-                
-                setTimeout(() => {
-                    openPopOutMap(countryName, coords.lat, coords.lng);
-                }, 1000);
+        // 1. Atmosphere and 3D Terrain
+        map.on('style.load', () => {
+            // Adds atmosphere (stars and space background)
+            map.setFog({
+                'color': 'rgb(186, 210, 235)', // Lower atmosphere
+                'high-color': 'rgb(36, 92, 223)', // Higher atmosphere
+                'horizon-blend': 0.02, 
+                'space-color': 'rgb(11, 11, 25)', // Space background
+                'star-intensity': 0.6 // Stars in the background
             });
 
-        world.controls().enableZoom = true;
-        world.controls().autoRotate = false; 
-
-        // PERFECT CENTER CALCULATION LOGIC
-        function getCountryCenter(feature) {
-            let coords = feature.geometry.coordinates;
-            let points = [];
-            
-            // Check if it's a MultiPolygon (like countries with islands) or a normal Polygon
-            if (feature.geometry.type === 'MultiPolygon') {
-                // Find the largest landmass to place the text on
-                let maxPoly = coords[0];
-                coords.forEach(poly => {
-                    if (poly[0].length > maxPoly[0].length) maxPoly = poly;
+            // Adds 3D Terrain mapping (Mountains/Valleys)
+            if (!map.getSource('mapbox-dem')) {
+                map.addSource('mapbox-dem', {
+                    'type': 'raster-dem',
+                    'url': 'mapbox://mapbox.mapbox-terrain-dem-v1',
+                    'tileSize': 512,
+                    'maxzoom': 14
                 });
-                points = maxPoly[0]; 
-            } else if (feature.geometry.type === 'Polygon') {
-                points = coords[0]; 
+                map.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
             }
+        });
 
-            if (!points || points.length === 0) return { lat: 0, lng: 0 };
+        // 2. Search Bar (Geocoder) - Top Right
+        const geocoder = new MapboxGeocoder({
+            accessToken: mapboxgl.accessToken,
+            mapboxgl: mapboxgl,
+            placeholder: 'Search for places...'
+        });
+        map.addControl(geocoder, 'top-right');
 
-            let latSum = 0, lngSum = 0;
-            points.forEach(p => {
-                lngSum += p[0]; 
-                latSum += p[1]; 
+        // 3. Geolocation (Find My Location) - Top Right below Geocoder
+        const geolocate = new mapboxgl.GeolocateControl({
+            positionOptions: { enableHighAccuracy: true },
+            trackUserLocation: true,
+            showUserHeading: true
+        });
+        map.addControl(geolocate, 'top-right');
+
+        // 4. Zoom & Compass Controls - Top Right
+        map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+        // 5. Drawing Tools - Top Right
+        const draw = new MapboxDraw({
+            displayControlsDefault: false,
+            controls: { polygon: true, line_string: true, point: true, trash: true }
+        });
+        map.addControl(draw, 'top-right');
+
+        // 6. Directions & Routing (A to B driving/walking) - Top Left
+        const directions = new MapboxDirections({
+            accessToken: mapboxgl.accessToken,
+            unit: 'metric',
+            profile: 'mapbox/driving'
+        });
+        map.addControl(directions, 'top-left');
+
+        // 7. Interactive Marker & Popup for India
+        const popup = new mapboxgl.Popup({ offset: 25 })
+            .setHTML('<h3>India</h3><p>Center of the Map.</p>');
+
+        new mapboxgl.Marker({ color: '#FF0000' })
+            .setLngLat([78.9629, 22.5937])
+            .setPopup(popup)
+            .addTo(map);
+
+        // 8. Style Menu Logic
+        const menuItems = document.querySelectorAll('#style-menu li');
+        menuItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                const styleUrl = e.target.getAttribute('data-style');
+                map.setStyle(styleUrl);
             });
-
-            return {
-                lat: latSum / points.length,
-                lng: lngSum / points.length
-            };
-        }
-
-        fetch('https://raw.githubusercontent.com/vasturiano/react-globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson')
-            .then(res => res.json())
-            .then(countries => {
-                world.polygonsData(countries.features);
-                
-                // NO FILTERS - Ab har country draw hogi
-                world.labelsData(countries.features)
-                    .labelLat(d => getCountryCenter(d).lat)
-                    .labelLng(d => getCountryCenter(d).lng)
-                    .labelText(d => d.properties.ADMIN)
-                    .labelSize(0.6) // Size clear and concise
-                    .labelDotRadius(0) // No Dot
-                    .labelColor(() => 'rgba(255, 255, 255, 0.95)') 
-                    .labelResolution(4)
-                    .labelAltitude(0.016); // Zameen (0.015) ke theek upar
-            });
-
-        function openPopOutMap(countryName, lat, lng) {
-            const modal = document.getElementById('countryModal');
-            modal.style.display = 'flex'; 
-            
-            document.getElementById('countryTitle').innerText = countryName + " Map Overview";
-            document.getElementById('statePanel').style.display = 'none';
-
-            if (!mapInstance) {
-                mapInstance = L.map('leafletMap').setView([lat, lng], 5);
-                
-                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                    attribution: 'Tiles &copy; Esri',
-                    maxZoom: 18
-                }).addTo(mapInstance);
-
-                mapInstance.on('click', async function(e) {
-                    fetchStateDetails(e.latlng.lat, e.latlng.lng);
-                });
-            } else {
-                mapInstance.setView([lat, lng], 5);
-            }
-            
-            setTimeout(() => { mapInstance.invalidateSize(); }, 300);
-        }
-
-        function closeCountryModal() {
-            document.getElementById('countryModal').style.display = 'none';
-            const currentPOV = world.pointOfView();
-            world.pointOfView({ lat: currentPOV.lat, lng: currentPOV.lng, altitude: 2.2 }, 1000);
-        }
-
-        async function fetchStateDetails(lat, lng) {
-            const loader = document.getElementById('loader');
-            loader.style.display = 'block';
-            
-            try {
-                const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`);
-                const data = await response.json();
-                
-                loader.style.display = 'none';
-
-                if (data && data.address) {
-                    const stateName = data.address.state || data.address.region || data.address.county || data.address.city || "Unknown Region";
-                    const countryName = data.address.country || "Unknown Country";
-                    
-                    speak(stateName);
-
-                    const panel = document.getElementById('statePanel');
-                    panel.style.display = 'flex';
-                    
-                    document.getElementById('stateTitle').innerText = stateName;
-                    document.getElementById('stateCountry').innerText = countryName;
-                    document.getElementById('stateFullLoc').innerText = data.display_name;
-                }
-            } catch (error) {
-                console.error("Error API:", error);
-                loader.style.display = 'none';
-                speak("Location data unavailable");
-            }
-        }
+        });
     </script>
 </body>
 </html>
