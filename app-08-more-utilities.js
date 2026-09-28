@@ -23,110 +23,6 @@
     if (frame) frame.src = 'about:blank';
   }
 
-  // ===== OPENX 3D WORLD — INNER MAPBOX SEARCH CLEAR FIX =====
-  // The red X in the screenshot belongs to the Mapbox Geocoder INSIDE
-  // the 3D World iframe. Bind it from the parent JS after iframe load.
-  function bind3DWorldGeocoderClear(frame) {
-    if (!frame) return;
-
-    const wireInner = () => {
-      let innerDoc;
-      try {
-        innerDoc = frame.contentDocument || frame.contentWindow?.document;
-      } catch (_) {
-        return;
-      }
-      if (!innerDoc) return;
-
-      const wireButton = () => {
-        const button = innerDoc.querySelector('.mapboxgl-ctrl-geocoder--button');
-        if (!button || button.dataset.openxClearFix === '1') return;
-
-        // Replace the original button so competing/broken listeners are removed.
-        const cleanButton = button.cloneNode(true);
-        cleanButton.dataset.openxClearFix = '1';
-        cleanButton.type = 'button';
-        cleanButton.setAttribute('aria-label', 'Clear search');
-        cleanButton.style.pointerEvents = 'auto';
-        cleanButton.style.cursor = 'pointer';
-        cleanButton.style.zIndex = '9999';
-
-        button.replaceWith(cleanButton);
-
-        const clearInnerSearch = (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          if (typeof event.stopImmediatePropagation === 'function') {
-            event.stopImmediatePropagation();
-          }
-
-          const input = innerDoc.querySelector('.mapboxgl-ctrl-geocoder--input');
-
-          if (input) {
-            input.value = '';
-            input.removeAttribute('value');
-
-            // Trigger the same input/change path the geocoder listens for.
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-
-          innerDoc.querySelectorAll(
-            '.mapboxgl-ctrl-geocoder .suggestions'
-          ).forEach(list => {
-            list.innerHTML = '';
-            list.style.display = 'none';
-          });
-
-          try {
-            input?.focus({ preventScroll: true });
-          } catch (_) {
-            try { input?.focus(); } catch (_) {}
-          }
-        };
-
-        cleanButton.addEventListener('pointerdown', clearInnerSearch, {
-          capture: true,
-          passive: false
-        });
-        cleanButton.addEventListener('click', clearInnerSearch, {
-          capture: true,
-          passive: false
-        });
-        cleanButton.addEventListener('touchend', clearInnerSearch, {
-          capture: true,
-          passive: false
-        });
-      };
-
-      wireButton();
-
-      if (!innerDoc.documentElement.dataset.openxGeocoderObserver) {
-        innerDoc.documentElement.dataset.openxGeocoderObserver = '1';
-        try {
-          const observer = new MutationObserver(wireButton);
-          observer.observe(innerDoc.body || innerDoc.documentElement, {
-            childList: true,
-            subtree: true
-          });
-        } catch (_) {}
-      }
-
-      setTimeout(wireButton, 50);
-      setTimeout(wireButton, 250);
-      setTimeout(wireButton, 750);
-      setTimeout(wireButton, 1500);
-    };
-
-    // Run whenever the 3D World iframe loads/reloads.
-    if (frame.dataset.openxGeocoderFixWired !== '1') {
-      frame.dataset.openxGeocoderFixWired = '1';
-      frame.addEventListener('load', wireInner);
-    }
-
-    setTimeout(wireInner, 0);
-  }
-
   function openOpenX3DWorld(event) {
     if (event) {
       event.preventDefault();
@@ -139,12 +35,7 @@
     document.getElementById('moreDropdownMenu')?.classList.add('hidden');
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
-
-    if (frame.getAttribute('src') !== './3D World.html') {
-      frame.setAttribute('src', './3D World.html');
-    }
-
-    bind3DWorldGeocoderClear(frame);
+    if (frame.getAttribute('src') !== './3D World.html') frame.setAttribute('src', './3D World.html');
   }
 
   window.closeOpenX3DWorld = closeOpenX3DWorld;
@@ -213,7 +104,6 @@
     if (frame.getAttribute('src') !== './3D World.html') frame.setAttribute('src', './3D World.html');
     overlay.classList.remove('hidden');
     overlay.setAttribute('aria-hidden', 'false');
-    bind3DWorldGeocoderClear(frame);
   });
   byId('close3DWorld')?.addEventListener('click', () => {
     const overlay = byId('openx3DWorldOverlay');
@@ -417,3 +307,126 @@
   };
 })();
 
+
+
+// ===== OPENX CODING COMPILER — ROBUST HANDLER =====
+(() => {
+  const COMPILER_FILE = 'OpenX_Compiler (1).html';
+
+  const get = id => document.getElementById(id);
+
+  function hideMoreMenu() {
+    get('moreDropdownMenu')?.classList.add('hidden');
+  }
+
+  function closeCompiler() {
+    const overlay = get('openxCodingCompilerOverlay');
+    const frame = get('openxCodingCompilerFrame');
+    if (!overlay) return;
+
+    overlay.classList.add('hidden');
+    overlay.setAttribute('aria-hidden', 'true');
+
+    if (frame) {
+      // Unload the compiler while hidden.
+      frame.src = 'about:blank';
+    }
+  }
+
+  function openCompiler(event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (typeof event.stopImmediatePropagation === 'function') {
+        event.stopImmediatePropagation();
+      }
+    }
+
+    const tile = get('moreCodingCompiler');
+    const overlay = get('openxCodingCompilerOverlay');
+    const frame = get('openxCodingCompilerFrame');
+
+    if (!overlay || !frame) {
+      console.error(
+        'OpenX Coding Compiler: required HTML elements are missing.',
+        {
+          tile: !!tile,
+          overlay: !!overlay,
+          frame: !!frame
+        }
+      );
+      return;
+    }
+
+    hideMoreMenu();
+
+    // Resolve from the actual Smartboard page URL.
+    const compilerUrl = new URL(COMPILER_FILE, document.baseURI).href;
+
+    overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
+
+    // Use the absolute resolved URL so browsers do not mis-handle spaces.
+    if (frame.src !== compilerUrl) {
+      frame.src = compilerUrl;
+    }
+
+    // Helpful diagnostic if the standalone file cannot be loaded.
+    frame.onerror = () => {
+      console.error('OpenX Coding Compiler: failed to load:', compilerUrl);
+    };
+
+    try {
+      frame.focus();
+    } catch (_) {}
+  }
+
+  // The split scripts load before some HTML controls exist.
+  // Therefore use delegated capture handlers instead of direct getElementById()
+  // binding at script-evaluation time.
+  function isCompilerTile(target) {
+    return target instanceof Element &&
+      !!target.closest('#moreCodingCompiler');
+  }
+
+  document.addEventListener('pointerup', event => {
+    if (isCompilerTile(event.target)) openCompiler(event);
+  }, true);
+
+  document.addEventListener('click', event => {
+    if (isCompilerTile(event.target)) openCompiler(event);
+  }, true);
+
+  document.addEventListener('touchend', event => {
+    if (isCompilerTile(event.target)) openCompiler(event);
+  }, {
+    capture: true,
+    passive: false
+  });
+
+  document.addEventListener('click', event => {
+    if (event.target instanceof Element &&
+        event.target.closest('#closeCodingCompiler')) {
+      closeCompiler(event);
+    }
+  }, true);
+
+  document.addEventListener('click', event => {
+    if (event.target === get('openxCodingCompilerOverlay')) {
+      closeCompiler(event);
+    }
+  }, true);
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      const overlay = get('openxCodingCompilerOverlay');
+      if (overlay && !overlay.classList.contains('hidden')) {
+        closeCompiler(event);
+      }
+    }
+  }, true);
+
+  // Expose these for debugging / future modules without requiring globals.
+  window.openOpenXCodingCompiler = openCompiler;
+  window.closeOpenXCodingCompiler = closeCompiler;
+})();
