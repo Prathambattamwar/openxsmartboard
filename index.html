@@ -438,7 +438,7 @@
 <!-- Import / Export / Theme: fixed-size menu actions -->
 <button class="menu-btn openx-main-menu-action" id="openxImportMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">📥 Import <span>▸</span></button>
 <button class="menu-btn openx-main-menu-action" id="openxExportMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">📤 Export <span>▸</span></button>
-<button class="menu-btn openx-main-menu-action" id="openxThemeMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">🎨 Theme <span>▸</span></button>
+<button class="menu-btn openx-main-menu-action" id="openxThemeMenuBtn" onclick="window.openxOpenTheme && window.openxOpenTheme();" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">🎨 Theme <span>▸</span></button>
 <!-- Settings Submenu -->
 <div class="menu-accordion" style="width: 100%;">
 <button class="menu-btn" onclick="this.nextElementSibling.classList.toggle('hidden')" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;">⚙️ Settings <span>▾</span></button>
@@ -2177,6 +2177,63 @@
   </div>
 </div>
 
+
+
+<!-- OpenX Theme hard-open repair: survives menu click handlers and menu auto-close logic. -->
+<script id="openxThemeHardOpenRepair">
+(function(){
+  function install(){
+    const modal = document.getElementById('openxThemeModal');
+    const menu = document.getElementById('mainMenuDropdown');
+    const btn = document.getElementById('openxThemeMenuBtn');
+    if(!modal || !btn) return;
+
+    const show = function(){
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden','false');
+      modal.style.display = 'flex';
+      // Put the Theme dialog above every toolbar/menu layer.
+      modal.style.zIndex = '2147483647';
+      document.getElementById('openxMenuFlyout')?.classList.add('hidden');
+      // External main-menu handlers may close overlays after their click handler.
+      window.setTimeout(function(){
+        if(modal.classList.contains('hidden')){
+          modal.classList.remove('hidden');
+          modal.setAttribute('aria-hidden','false');
+          modal.style.display = 'flex';
+        }
+      }, 0);
+    };
+
+    window.openxOpenTheme = show;
+
+    // Use both pointer and click so mouse, pen and touch all work.
+    const openFromEvent = function(e){
+      const target = e.target && e.target.closest ? e.target.closest('#openxThemeMenuBtn') : null;
+      if(!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      // Let any legacy menu handler finish, then open Theme last.
+      window.setTimeout(show, 0);
+    };
+
+    btn.addEventListener('pointerup', openFromEvent, true);
+    btn.addEventListener('click', openFromEvent, true);
+    if(menu) menu.addEventListener('click', openFromEvent, true);
+
+    // Allow programmatic/keyboard access as well.
+    btn.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        show();
+      }
+    }, true);
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once:true});
+  else install();
+})();
+</script>
 
 </body>
 </html>
