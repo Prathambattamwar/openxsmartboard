@@ -407,6 +407,38 @@
   }
   function normalizeUIColor(value){return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value):'#7c3aed'}
   function hexToRgbString(hex){const h=normalizeUIColor(hex).slice(1);return `${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)}`}
+  function syncToolbarIconBackgrounds(color){
+    const safe=normalizeUIColor(color);
+    const rgb=hexToRgbString(safe);
+    const normalBg=`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`;
+    const activeBg=`linear-gradient(145deg,${safe},rgba(${rgb},.78))`;
+    document.querySelectorAll('.neon-toolbar .tool .icon-box, .toolbar-profile-left .icon-box, .toolbar-bottom .icon-box, .toolbar-right .icon-box').forEach(box=>{
+      const tool=box.closest('.tool');
+      const active=!!tool && tool.classList.contains('active');
+      box.style.setProperty('background',active?activeBg:normalBg,'important');
+      box.style.setProperty('border',`1px solid rgba(${rgb},${active?'.95':'.78'})`,'important');
+      box.style.setProperty('box-shadow',active
+        ? `0 8px 20px rgba(${rgb},.36), inset 0 2px 4px rgba(255,255,255,.22)`
+        : `inset 0 1px 1px rgba(255,255,255,.18), 0 5px 14px rgba(${rgb},.22)`,
+        'important');
+    });
+  }
+
+  let toolbarIconObserverStarted=false;
+  function ensureToolbarIconObserver(){
+    if(toolbarIconObserverStarted || typeof MutationObserver==='undefined') return;
+    toolbarIconObserverStarted=true;
+    const refresh=()=>{
+      const color=normalizeUIColor(document.documentElement.dataset.openxUiColor || localStorage.getItem('openx-ui-color') || '#5d35ff');
+      syncToolbarIconBackgrounds(color);
+    };
+    const observer=new MutationObserver(mutations=>{
+      if(mutations.some(m=>m.type==='attributes' && m.attributeName==='class')) refresh();
+    });
+    document.querySelectorAll('.neon-toolbar .tool').forEach(tool=>observer.observe(tool,{attributes:true,attributeFilter:['class']}));
+    refresh();
+  }
+
   function applyUIColor(color){
     color=normalizeUIColor(color);
 
@@ -441,6 +473,8 @@
 
     root.dataset.openxUiColor=color;
     root.classList.add('openx-ui-color-active');
+    syncToolbarIconBackgrounds(color);
+    ensureToolbarIconObserver();
 
     document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-swatch')
       .forEach(btn=>btn.classList.toggle('selected',normalizeUIColor(btn.dataset.uiColor)===color));
