@@ -70,33 +70,43 @@
 })();
 
 
-// ===== OPENX 3D WORLD — PARENT-SIDE EXIT HOTSPOT =====
-// IMPORTANT: 3D World.html is intentionally NOT modified.
-// The red X lives inside the iframe. The parent document cannot receive
-// that iframe click, so a tiny transparent hotspot is placed over the
-// same top-right area. The rest of the iframe remains interactive.
+// ===== OPENX 3D WORLD — PARENT-SIDE EXIT HOTSPOT (FIXED) =====
+// The red Mapbox X is inside the 3D World iframe, so the parent page cannot
+// receive that iframe click directly. We place a transparent button ABOVE
+// the iframe at the same top-right position and handle the 3D World controls
+// with event delegation so this still works even though app-08 loads before
+// the final live viewer markup is parsed.
 (() => {
   'use strict';
 
   const byId = id => document.getElementById(id);
 
-  function close3DWorldHost() {
+  function close3DWorldHost(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    }
+
     const overlay = byId('openx3DWorldOverlay');
     const frame = byId('openx3DWorldFrame');
     if (!overlay) return;
 
     overlay.classList.add('hidden');
     overlay.setAttribute('aria-hidden', 'true');
-
-    if (frame) frame.setAttribute('src', 'about:blank');
+    if (frame) frame.src = 'about:blank';
   }
 
   function ensure3DExitHotspot() {
     const overlay = byId('openx3DWorldOverlay');
     const frame = byId('openx3DWorldFrame');
-    if (!overlay || !frame) return;
+    const shell = overlay?.querySelector('.openx-3d-world-frame');
+    if (!overlay || !frame || !shell || !document.body.contains(overlay)) return;
 
-    let hotspot = overlay.querySelector('#openx3DWorldIframeExitHotspot');
+    // Put the hotspot INSIDE the viewer shell. This is more reliable than
+    // making it a sibling of the iframe because the shell is the same
+    // positioned stacking context as the iframe/close button.
+    let hotspot = shell.querySelector('#openx3DWorldIframeExitHotspot');
 
     if (!hotspot) {
       hotspot = document.createElement('button');
@@ -107,12 +117,14 @@
 
       Object.assign(hotspot.style, {
         position: 'absolute',
-        width: '58px',
-        height: '58px',
+        top: '0px',
+        right: '0px',
+        width: '70px',
+        height: '64px',
         padding: '0',
         margin: '0',
         border: '0',
-        borderRadius: '0',
+        borderRadius: '0 18px 0 0',
         background: 'transparent',
         color: 'transparent',
         cursor: 'pointer',
@@ -123,55 +135,58 @@
         opacity: '0'
       });
 
-      const close = event => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (typeof event.stopImmediatePropagation === 'function') {
-          event.stopImmediatePropagation();
-        }
-        close3DWorldHost();
-      };
-
+      const close = event => close3DWorldHost(event);
       hotspot.addEventListener('pointerdown', close, true);
       hotspot.addEventListener('pointerup', close, true);
       hotspot.addEventListener('click', close, true);
-      hotspot.addEventListener('touchend', close, {
-        capture: true,
-        passive: false
-      });
+      hotspot.addEventListener('touchend', close, { capture: true, passive: false });
 
-      overlay.appendChild(hotspot);
+      shell.appendChild(hotspot);
     }
-
-    const position = () => {
-      if (!document.body.contains(hotspot)) return;
-
-      const frameRect = frame.getBoundingClientRect();
-      const overlayRect = overlay.getBoundingClientRect();
-
-      // Mapbox Geocoder clear X is inside the search field near the
-      // iframe's upper-right edge.
-      hotspot.style.left = Math.max(
-        0,
-        frameRect.right - overlayRect.left - 64
-      ) + 'px';
-
-      hotspot.style.top = Math.max(
-        0,
-        frameRect.top - overlayRect.top + 1
-      ) + 'px';
-      hotspot.style.right = 'auto';
-    };
-
-    position();
-    requestAnimationFrame(position);
   }
 
-  function init3DExitHotspot() {
-    const overlay = byId('openx3DWorldOverlay');
-    const frame = byId('openx3DWorldFrame');
-    if (!overlay || !frame) return;
+  // DOM delegation: these elements are created later in index.html, after
+  // this script is loaded, so direct getElementById(...).addEventListener(...)
+  // at module-evaluation time is unreliable.
+  document.addEventListener('click', e => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
 
+    const closeButton = target.closest('#close3DWorld');
+    if (closeButton) {
+      close3DWorldHost(e);
+      return;
+    }
+
+    const openButton = target.closest('#more3DWorld');
+    if (openButton) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const overlay = byId('openx3DWorldOverlay');
+      const frame = byId('openx3DWorldFrame');
+      if (!overlay || !frame) return;
+
+      const worldUrl = new URL('./3D World.html', document.baseURI).href;
+      if (frame.src !== worldUrl) frame.src = worldUrl;
+
+      overlay.classList.remove('hidden');
+      overlay.setAttribute('aria-hidden', 'false');
+
+      ensure3DExitHotspot();
+      requestAnimationFrame(ensure3DExitHotspot);
+      setTimeout(ensure3DExitHotspot, 50);
+      return;
+    }
+
+    // Also close when the user clicks the backdrop.
+    if (target.id === 'openx3DWorldOverlay') {
+      close3DWorldHost(e);
+    }
+  }, true);
+
+  function init3DExitHotspot() {
+    if (!byId('openx3DWorldOverlay') || !byId('openx3DWorldFrame')) return;
     ensure3DExitHotspot();
 
     if (!window.__openx3DExitResizeWired) {
@@ -180,14 +195,14 @@
     }
 
     if (!window.__openx3DExitObserver) {
+      const overlay = byId('openx3DWorldOverlay');
+      if (!overlay) return;
       window.__openx3DExitObserver = new MutationObserver(() => {
-        if (!overlay.classList.contains('hidden')) {
-          ensure3DExitHotspot();
-        }
+        if (!overlay.classList.contains('hidden')) ensure3DExitHotspot();
       });
       window.__openx3DExitObserver.observe(
         overlay,
-        { attributes: true, attributeFilter: ['class', 'style'] }
+        { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }
       );
     }
 
@@ -200,7 +215,6 @@
     init3DExitHotspot();
   }
 })();
-
 
 
 // Parent-side fallback for any 3D World module that sends a close message.
