@@ -152,6 +152,48 @@
     if (frame) frame.src = 'about:blank';
   }
 
+
+  // OpenX Coding Compiler — standalone HTML module.
+  // No compiler code is embedded here; this only opens the supplied module in an iframe.
+  function closeCodingCompiler() {
+    const overlay = byId('openxCodingCompilerOverlay');
+    const frame = byId('openxCodingCompilerFrame');
+    if (!overlay) return;
+    overlay.classList.add('hidden');
+    overlay.setAttribute('aria-hidden', 'true');
+    if (frame) frame.src = 'about:blank';
+  }
+
+  byId('moreCodingCompiler')?.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    hideMore();
+
+    const overlay = byId('openxCodingCompilerOverlay');
+    const frame = byId('openxCodingCompilerFrame');
+    if (!overlay || !frame) return;
+
+    // The uploaded compiler file is kept as a separate module.
+    const compilerUrl = new URL('./OpenX_Compiler%20(1).html', document.baseURI).href;
+    if (frame.src !== compilerUrl) frame.src = compilerUrl;
+
+    overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
+  });
+
+  byId('closeCodingCompiler')?.addEventListener('click', closeCodingCompiler);
+  byId('openxCodingCompilerOverlay')?.addEventListener('click', e => {
+    if (e.target?.id === 'openxCodingCompilerOverlay') closeCodingCompiler();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && byId('openxCodingCompilerOverlay') &&
+        !byId('openxCodingCompilerOverlay').classList.contains('hidden')) {
+      closeCodingCompiler();
+    }
+  });
+
+
   byId('moreCircuitLab')?.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
@@ -307,126 +349,3 @@
   };
 })();
 
-
-
-// ===== OPENX CODING COMPILER — ROBUST HANDLER =====
-(() => {
-  const COMPILER_FILE = 'OpenX_Compiler (1).html';
-
-  const get = id => document.getElementById(id);
-
-  function hideMoreMenu() {
-    get('moreDropdownMenu')?.classList.add('hidden');
-  }
-
-  function closeCompiler() {
-    const overlay = get('openxCodingCompilerOverlay');
-    const frame = get('openxCodingCompilerFrame');
-    if (!overlay) return;
-
-    overlay.classList.add('hidden');
-    overlay.setAttribute('aria-hidden', 'true');
-
-    if (frame) {
-      // Unload the compiler while hidden.
-      frame.src = 'about:blank';
-    }
-  }
-
-  function openCompiler(event) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (typeof event.stopImmediatePropagation === 'function') {
-        event.stopImmediatePropagation();
-      }
-    }
-
-    const tile = get('moreCodingCompiler');
-    const overlay = get('openxCodingCompilerOverlay');
-    const frame = get('openxCodingCompilerFrame');
-
-    if (!overlay || !frame) {
-      console.error(
-        'OpenX Coding Compiler: required HTML elements are missing.',
-        {
-          tile: !!tile,
-          overlay: !!overlay,
-          frame: !!frame
-        }
-      );
-      return;
-    }
-
-    hideMoreMenu();
-
-    // Resolve from the actual Smartboard page URL.
-    const compilerUrl = new URL(COMPILER_FILE, document.baseURI).href;
-
-    overlay.classList.remove('hidden');
-    overlay.setAttribute('aria-hidden', 'false');
-
-    // Use the absolute resolved URL so browsers do not mis-handle spaces.
-    if (frame.src !== compilerUrl) {
-      frame.src = compilerUrl;
-    }
-
-    // Helpful diagnostic if the standalone file cannot be loaded.
-    frame.onerror = () => {
-      console.error('OpenX Coding Compiler: failed to load:', compilerUrl);
-    };
-
-    try {
-      frame.focus();
-    } catch (_) {}
-  }
-
-  // The split scripts load before some HTML controls exist.
-  // Therefore use delegated capture handlers instead of direct getElementById()
-  // binding at script-evaluation time.
-  function isCompilerTile(target) {
-    return target instanceof Element &&
-      !!target.closest('#moreCodingCompiler');
-  }
-
-  document.addEventListener('pointerup', event => {
-    if (isCompilerTile(event.target)) openCompiler(event);
-  }, true);
-
-  document.addEventListener('click', event => {
-    if (isCompilerTile(event.target)) openCompiler(event);
-  }, true);
-
-  document.addEventListener('touchend', event => {
-    if (isCompilerTile(event.target)) openCompiler(event);
-  }, {
-    capture: true,
-    passive: false
-  });
-
-  document.addEventListener('click', event => {
-    if (event.target instanceof Element &&
-        event.target.closest('#closeCodingCompiler')) {
-      closeCompiler(event);
-    }
-  }, true);
-
-  document.addEventListener('click', event => {
-    if (event.target === get('openxCodingCompilerOverlay')) {
-      closeCompiler(event);
-    }
-  }, true);
-
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      const overlay = get('openxCodingCompilerOverlay');
-      if (overlay && !overlay.classList.contains('hidden')) {
-        closeCompiler(event);
-      }
-    }
-  }, true);
-
-  // Expose these for debugging / future modules without requiring globals.
-  window.openOpenXCodingCompiler = openCompiler;
-  window.closeOpenXCodingCompiler = closeCompiler;
-})();
