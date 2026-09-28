@@ -865,7 +865,7 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 .openx-stylus-modal.hidden { display: none; }
 .openx-stylus-panel {
     pointer-events: auto;
-    width: min(640px, 96vw); background: linear-gradient(145deg, #eef2f7 0%, #c7d0dc 100%);
+    width: min(896px, 96vw); background: linear-gradient(145deg, #eef2f7 0%, #c7d0dc 100%);
     border: 1px solid #8c98a6; border-radius: 0 0 14px 14px;
     box-shadow: 0 25px 60px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.8);
     overflow: hidden; font-family: Arial, sans-serif;
@@ -873,13 +873,13 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 .openx-stylus-header{height:30px;background:linear-gradient(to bottom,#202a35,#05080c);color:#f4f6f8;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 14px;font-size:16px;text-shadow:0 1px #000;box-shadow:inset 0 -1px 2px rgba(0,0,0,.6)}
 .openx-stylus-header button{border:0;background:transparent;color:#d7dee6;font-size:28px;line-height:1;font-weight:900;cursor:pointer;padding:0 0 3px 10px;text-shadow:0 1px #000}
 .openx-stylus-body{display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:14px;padding:12px}
-.openx-stylus-left{min-width:0}.openx-stylus-controls{height:82px;display:flex;align-items:center;gap:16px;padding:0 12px}
+.openx-stylus-left{min-width:0}.openx-stylus-controls{height:66px;display:flex;align-items:center;gap:16px;padding:0 12px}
 .openx-stylus-controls input{appearance:none;flex:1;height:8px;border-radius:10px;background:#68727d;box-shadow:inset 0 1px 3px rgba(0,0,0,.72),0 1px rgba(255,255,255,.65);outline:none;border:1px solid #3b434c}
 .openx-stylus-controls input::-webkit-slider-thumb{appearance:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#c8d0d8 52%,#8d98a3 100%);border:1px solid #697582;box-shadow:0 3px 6px rgba(0,0,0,.45);cursor:pointer}
 .openx-stylus-controls input::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#c8d0d8 52%,#8d98a3 100%);border:1px solid #697582;box-shadow:0 3px 6px rgba(0,0,0,.45);cursor:pointer}
 .openx-stylus-color-preview{width:55px;height:55px;border-radius:50%;border:4px solid #cbd3dc;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 3px 8px rgba(0,0,0,.4);background:#e91aa9;cursor:pointer;flex:0 0 auto}
-.openx-stylus-tray{height:134px;border-radius:12px;border:1px solid #7f8b98;background:linear-gradient(145deg,#f7f9fb,#d2dae3);box-shadow:inset 0 2px 8px rgba(0,0,0,.25),0 1px 2px rgba(255,255,255,.7);display:flex;align-items:flex-end;justify-content:space-evenly;padding:8px 10px;overflow:hidden}
-.openx-stylus-tool{width:58px;height:118px;border:0;background:transparent;position:relative;cursor:pointer;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;padding:0;transition:background .2s,box-shadow .2s,transform .15s}.openx-stylus-tool:hover{background:rgba(148,163,184,.16)}.openx-stylus-tool:active{transform:translateY(1px)}
+.openx-stylus-tray{height:108px;border-radius:12px;border:1px solid #7f8b98;background:linear-gradient(145deg,#f7f9fb,#d2dae3);box-shadow:inset 0 2px 8px rgba(0,0,0,.25),0 1px 2px rgba(255,255,255,.7);display:flex;align-items:flex-end;justify-content:space-evenly;padding:8px 10px;overflow:hidden}
+.openx-stylus-tool{width:72px;height:96px;border:0;background:transparent;position:relative;cursor:pointer;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;padding:0;transition:background .2s,box-shadow .2s,transform .15s}.openx-stylus-tool:hover{background:rgba(148,163,184,.16)}.openx-stylus-tool:active{transform:translateY(1px)}
 
 /* --- NAYA ACTIVE TOOL STYLE (Pop-up effect) --- */
 .openx-stylus-tool.active {
@@ -909,9 +909,9 @@ svg.prot-svg { width: 100%; height: 100%; display: block; pointer-events: none; 
 }
 
 /* 1. Pen — Realistic Pencil */
-.pencil-art { width: 22px; height: 60px; background: linear-gradient(90deg, #050505, #2a2a2a 40%, #444 50%, #111 80%, #000); }
-.pencil-art:before { content: ""; position: absolute; bottom: 60px; width: 22px; height: 26px; background: linear-gradient(90deg, #d4a373, #faedcb 50%, #ccd5ae); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.pencil-art:after { content: ""; position: absolute; bottom: 60px; width: 22px; height: 26px; background: #0f0f0f; clip-path: polygon(50% 0, 62% 28%, 38% 28%); }
+.pencil-art { width: 22px; height: 50px; background: linear-gradient(90deg, #050505, #2a2a2a 40%, #444 50%, #111 80%, #000); }
+.pencil-art:before { content: ""; position: absolute; bottom: 50px; width: 22px; height: 22px; background: linear-gradient(90deg, #d4a373, #faedcb 50%, #ccd5ae); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.pencil-art:after { content: ""; position: absolute; bottom: 50px; width: 22px; height: 22px; background: #0f0f0f; clip-path: polygon(50% 0, 62% 28%, 38% 28%); }
 
 /* 2. Brush — Wet Paint Brush with Drip */
 .brush-art { width: 22px; height: 45px; background: linear-gradient(90deg, #0a0a0a, #333 50%, #000); border-radius: 0 0 4px 4px; }
@@ -3326,3 +3326,280 @@ body[data-rough-board-position="right"] #roughPageRing{left:auto;right:28px;top:
 #moreDropdownMenu #more3DWorld .openx-more-icon{color:#22d3ee!important;text-shadow:0 0 14px rgba(34,211,238,.8),0 2px 0 rgba(255,255,255,.3)!important}
 #moreDropdownMenu #roughBoardToggle .openx-more-icon{color:#f87171!important;text-shadow:0 0 12px rgba(248,113,113,.65),0 2px 0 rgba(255,255,255,.3)!important}
 #moreDropdownMenu button[data-openx-modal="timer"] .openx-more-icon{color:#fbbf24!important;text-shadow:0 0 12px rgba(251,191,36,.7),0 2px 0 rgba(255,255,255,.3)!important}
+
+
+/* =========================================================
+   OPENX CODING COMPILER — standalone module host
+   ========================================================= */
+.openx-coding-compiler-overlay{
+  position:fixed;
+  inset:0;
+  z-index:100060;
+  background:rgba(4,7,12,.82);
+  backdrop-filter:blur(8px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:10px;
+}
+.openx-coding-compiler-overlay.hidden{display:none!important}
+.openx-coding-compiler-frame{
+  position:relative;
+  width:100%;
+  height:100%;
+  border:1px solid rgba(139,92,246,.48);
+  border-radius:16px;
+  overflow:hidden;
+  background:#07080d;
+  box-shadow:0 30px 100px rgba(0,0,0,.58);
+}
+.openx-coding-compiler-frame iframe{
+  display:block;
+  width:100%;
+  height:100%;
+  border:0;
+  background:#07080d;
+}
+.openx-coding-compiler-close{
+  position:absolute;
+  right:12px;
+  top:12px;
+  z-index:3;
+  width:40px;
+  height:40px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:11px;
+  background:rgba(10,15,25,.9);
+  color:#fff;
+  font-size:27px;
+  line-height:1;
+  cursor:pointer;
+  box-shadow:0 8px 25px rgba(0,0,0,.4);
+}
+.openx-coding-compiler-close:hover{
+  background:#232d40;
+  transform:scale(1.04);
+}
+#moreDropdownMenu #moreCodingCompiler .openx-more-icon{
+  color:#38bdf8!important;
+  text-shadow:0 0 12px rgba(56,189,248,.7),0 2px 0 rgba(255,255,255,.3)!important;
+}
+@media(max-width:700px){
+  .openx-coding-compiler-overlay{padding:0}
+  .openx-coding-compiler-frame{border-radius:0}
+  .openx-coding-compiler-close{right:8px;top:8px}
+}
+
+
+/* ===== LATEST STYLUS PALETTE SIZE FIX ===== */
+.openx-stylus-panel { width: min(896px, 96vw) !important; }
+.openx-stylus-body { grid-template-columns: minmax(0, 1fr) 145px !important; gap: 12px !important; padding: 9px !important; }
+.openx-stylus-controls { height: 66px !important; gap: 14px !important; padding: 0 10px !important; }
+.openx-stylus-tray { height: 108px !important; padding: 6px 10px !important; gap: 4px !important; }
+.openx-stylus-tool { width: 72px !important; height: 96px !important; }
+.openx-tool-art { height: 82px !important; }
+.openx-stylus-colors { min-height: 176px !important; height: 176px !important; grid-auto-rows: 34px !important; }
+.custom-spectrum-picker { min-height: 176px !important; height: 176px !important; }
+@media (max-width: 620px) {
+  .openx-stylus-panel { width: min(96vw, 896px) !important; }
+  .openx-stylus-body { grid-template-columns: minmax(0, 1fr) 112px !important; }
+  .openx-stylus-tool { width: 50px !important; }
+}
+
+
+/* =========================================================
+   OPENX STYLUS UI — FINAL VISUAL CORRECTIONS
+   ========================================================= */
+.openx-stylus-colors {
+  box-sizing: border-box !important;
+  width: 145px !important;
+  min-width: 145px !important;
+  max-width: 145px !important;
+  height: 176px !important;
+  min-height: 176px !important;
+  max-height: 176px !important;
+  padding: 6px !important;
+  overflow: hidden !important;
+  display: block !important;
+}
+.openx-stylus-colors .custom-spectrum-picker {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 164px !important;
+  min-height: 164px !important;
+  max-height: 164px !important;
+  margin: 0 !important;
+  border: 2px solid #475569 !important;
+  border-radius: 8px !important;
+}
+.openx-stylus-tool { overflow: visible !important; }
+.openx-tool-art { overflow: visible !important; height: 82px !important; width: 40px !important; position: relative !important; }
+
+/* Pen — clean single wood cone and tiny graphite point. */
+.openx-tool-art.pencil-art {
+  width: 22px !important; height: 50px !important;
+  background: linear-gradient(90deg,#050505 0%,#262626 40%,#4a4a4a 50%,#151515 78%,#000 100%) !important;
+  border-radius: 1px 1px 3px 3px !important;
+}
+.openx-tool-art.pencil-art::before {
+  content: "" !important; position: absolute !important; left: 0 !important; bottom: 50px !important;
+  width: 22px !important; height: 14px !important;
+  background: linear-gradient(90deg,#b77945 0%,#f4dfb4 50%,#b77945 100%) !important;
+  clip-path: polygon(50% 0,100% 100%,0 100%) !important;
+}
+.openx-tool-art.pencil-art::after {
+  content: "" !important; position: absolute !important; left: 8px !important; bottom: 50px !important;
+  width: 6px !important; height: 5px !important; background: #111 !important;
+  clip-path: polygon(50% 0,100% 100%,0 100%) !important;
+}
+
+/* Highlighter — one clean chisel tip; removes the old extra tip piece. */
+.openx-tool-art.highlighter-art {
+  width: 22px !important; height: 50px !important;
+  background: linear-gradient(90deg,#cbd5e1 0%,#ffffff 50%,#94a3b8 100%) !important;
+  border-radius: 2px 2px 3px 3px !important;
+}
+.openx-tool-art.highlighter-art::before {
+  content: "" !important; position: absolute !important; left: 0 !important; bottom: 50px !important;
+  width: 22px !important; height: 12px !important;
+  background: linear-gradient(90deg,#171717 0%,#343434 50%,#080808 100%) !important;
+  clip-path: polygon(10% 0,90% 0,100% 100%,0 100%) !important;
+}
+.openx-tool-art.highlighter-art::after { content: none !important; }
+
+/* Rainbow Pen — the barrel itself is rainbow, not just the tip. */
+.openx-tool-art.brush-art {
+  width: 22px !important; height: 45px !important;
+  background: linear-gradient(180deg,#ff3030 0%,#ff9f00 16%,#ffe600 32%,#35d05f 48%,#00cfff 64%,#3478ff 80%,#b45cff 100%) !important;
+  border-radius: 0 0 5px 5px !important;
+  box-shadow: inset 1px 0 rgba(255,255,255,.35), inset -2px 0 rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.3) !important;
+}
+.openx-tool-art.brush-art::before {
+  content: "" !important; position: absolute !important; left: 0 !important; bottom: 45px !important;
+  width: 22px !important; height: 12px !important;
+  background: linear-gradient(90deg,#9ca3af,#f8fafc 50%,#64748b) !important;
+  border-top: 2px solid #334155 !important; border-bottom: 2px solid #334155 !important;
+  box-sizing: border-box !important;
+}
+.openx-tool-art.brush-art::after {
+  content: "" !important; position: absolute !important; left: -1px !important; bottom: 57px !important;
+  width: 24px !important; height: 14px !important;
+  background: linear-gradient(180deg,#111,#050505) !important;
+  border-radius: 9px 9px 4px 4px !important;
+}
+
+@media (max-width: 620px) {
+  .openx-stylus-colors { width: 112px !important; min-width: 112px !important; max-width: 112px !important; height: 164px !important; min-height: 164px !important; max-height: 164px !important; padding: 5px !important; }
+  .openx-stylus-colors .custom-spectrum-picker { height: 154px !important; min-height: 154px !important; max-height: 154px !important; }
+}
+
+/* =========================================================
+   OPENX STYLUS ART — FINAL PROPORTION / CONSISTENCY FIX
+   All six stylus bodies now use a consistent visual width,
+   with controlled tip/bristle widths so no tool looks oversized.
+   ========================================================= */
+.openx-tool-art {
+    width: 42px !important;
+    height: 82px !important;
+    overflow: visible !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+}
+
+/* 1. Pen */
+.pencil-art {
+    width: 20px !important;
+    height: 50px !important;
+}
+.pencil-art:before,
+.pencil-art:after {
+    width: 20px !important;
+    height: 20px !important;
+    bottom: 50px !important;
+}
+
+/* 2. Rainbow Pen — same body scale as the other pens */
+.brush-art {
+    width: 20px !important;
+    height: 46px !important;
+    border-radius: 0 0 4px 4px !important;
+}
+.brush-art:before {
+    width: 20px !important;
+    height: 16px !important;
+    bottom: 46px !important;
+}
+.brush-art:after {
+    width: 22px !important;
+    height: 20px !important;
+    left: -1px !important;
+    bottom: 62px !important;
+}
+
+/* 3. Highlighter — clean, compact chisel tip */
+.highlighter-art {
+    width: 20px !important;
+    height: 50px !important;
+}
+.highlighter-art:before {
+    width: 20px !important;
+    height: 15px !important;
+    bottom: 50px !important;
+}
+.highlighter-art:after {
+    width: 12px !important;
+    height: 15px !important;
+    left: 4px !important;
+    bottom: 65px !important;
+}
+
+/* 4. Chinese Pen — reduce the oversized barrel/bristle silhouette */
+.chinese-pen-art {
+    width: 20px !important;
+    height: 54px !important;
+    border-radius: 48% 48% 12% 12% / 78% 78% 10% 10% !important;
+}
+.chinese-pen-art:before {
+    width: 16px !important;
+    height: 28px !important;
+    bottom: 51px !important;
+    left: 2px !important;
+}
+
+/* 5. Text Pen — same slim body width, slightly shorter overall */
+.textpen-art {
+    width: 20px !important;
+    height: 68px !important;
+    border-radius: 4px 4px 0 0 !important;
+}
+.textpen-art:before {
+    width: 20px !important;
+    bottom: 41px !important;
+}
+
+/* 6. Magic Pen — increase only its body width slightly so it does not
+   look like a tiny stick, while remaining visually consistent. */
+.magic-art {
+    width: 18px !important;
+    height: 62px !important;
+    border-radius: 6px !important;
+}
+.magic-art:before {
+    left: -12px !important;
+    bottom: 48px !important;
+    font-size: 32px !important;
+}
+.magic-art:after {
+    left: 7px !important;
+    bottom: 62px !important;
+    font-size: 21px !important;
+}
+
+/* Keep every tool centered in the same visual lane. */
+.openx-stylus-tool {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    overflow: visible !important;
+}
