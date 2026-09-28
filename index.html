@@ -33,6 +33,31 @@
       --tb-icon: #1e293b;
       --tb-hover: linear-gradient(145deg, #cbd5e1, #64748b);
     }
+
+    /* Dynamic UI color themes. These override the existing --tb-* variables. */
+    html[data-ui-theme="dark"] {
+      --tb-bg: #1e293b;
+      --tb-border: #334155;
+      --tb-text: #f8fafc;
+      --tb-icon: #cbd5e1;
+      --tb-hover: #334155;
+    }
+
+    html[data-ui-theme="light"] {
+      --tb-bg: #ffffff;
+      --tb-border: #e2e8f0;
+      --tb-text: #0f172a;
+      --tb-icon: #475569;
+      --tb-hover: #f1f5f9;
+    }
+
+    html[data-ui-theme="neon"] {
+      --tb-bg: #09090b;
+      --tb-border: #8b5cf6;
+      --tb-text: #ffffff;
+      --tb-icon: #a78bfa;
+      --tb-hover: #2e1065;
+    }
     
     .toolbar-container, .popover, .dropdown-menu, .page-card, .sim-modal-content, .profile-modal-content {
       background: var(--tb-bg) !important;
@@ -443,6 +468,15 @@
 <div class="menu-accordion" style="width: 100%;">
 <button class="menu-btn" onclick="this.nextElementSibling.classList.toggle('hidden')" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;">⚙️ Settings <span>▾</span></button>
 <div class="hidden" style="padding: 10px 15px;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px;">
+<span style="font-size: 13px; font-weight: 600;">UI Theme</span>
+<select id="uiThemeSelector" aria-label="UI Theme" style="padding: 6px 9px; border-radius: 7px; background: var(--tb-bg); color: var(--tb-text); border: 1px solid var(--tb-border); outline: none; cursor: pointer; font-size: 12px; font-weight: 600; min-width: 142px;">
+<option value="metallic">Metallic (Default)</option>
+<option value="dark">Dark Mode</option>
+<option value="light">Light Mode</option>
+<option value="neon">Neon Purple</option>
+</select>
+</div>
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
 <span style="font-size: 13px; font-weight: 600;">Multitouch</span>
 <label style="position: relative; display: inline-block; width: 36px; height: 20px; cursor: pointer;">
@@ -1831,20 +1865,20 @@
 <label class="openx-bg-custom" title="Custom color">＋<input id="openxThemeCustomColor" type="color" value="#121212"/></label>
 </div>
 
-</div>
 <div class="openx-theme-ui-section">
   <div class="openx-theme-label">UI COLOR</div>
   <div class="openx-ui-color-row" aria-label="Choose interface accent color">
-    <button class="openx-ui-swatch" data-openx-ui-color="#5d35ff" style="--ui-swatch:#5d35ff" title="Purple" type="button"><span>Purple</span></button>
-    <button class="openx-ui-swatch" data-openx-ui-color="#2563eb" style="--ui-swatch:#2563eb" title="Blue" type="button"><span>Blue</span></button>
-    <button class="openx-ui-swatch" data-openx-ui-color="#0891b2" style="--ui-swatch:#0891b2" title="Cyan" type="button"><span>Cyan</span></button>
-    <button class="openx-ui-swatch" data-openx-ui-color="#0f766e" style="--ui-swatch:#0f766e" title="Teal" type="button"><span>Teal</span></button>
-    <button class="openx-ui-swatch" data-openx-ui-color="#16a34a" style="--ui-swatch:#16a34a" title="Green" type="button"><span>Green</span></button>
-    <button class="openx-ui-swatch" data-openx-ui-color="#ea580c" style="--ui-swatch:#ea580c" title="Orange" type="button"><span>Orange</span></button>
-    <button class="openx-ui-swatch" data-openx-ui-color="#db2777" style="--ui-swatch:#db2777" title="Pink" type="button"><span>Pink</span></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#5d35ff" style="--ui-swatch:#5d35ff" title="Purple" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#2563eb" style="--ui-swatch:#2563eb" title="Blue" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#0891b2" style="--ui-swatch:#0891b2" title="Cyan" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#0f766e" style="--ui-swatch:#0f766e" title="Teal" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#16a34a" style="--ui-swatch:#16a34a" title="Green" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#ea580c" style="--ui-swatch:#ea580c" title="Orange" type="button"></button>
+    <button class="openx-ui-swatch" data-openx-ui-color="#db2777" style="--ui-swatch:#db2777" title="Pink" type="button"></button>
     <label class="openx-ui-custom" title="Custom UI color"><span>＋</span><input id="openxThemeCustomUIColor" type="color" value="#5d35ff"/></label>
   </div>
   <div class="openx-ui-color-preview"><span id="openxUIColorPreviewDot"></span><span id="openxUIColorPreviewText">Interface accents, selections and active controls</span></div>
+</div>
 </div>
 </div>
 <div class="openx-theme-footer">
@@ -2170,6 +2204,61 @@
   else install();
 })();
 </script>
+\n<script id="openxUIThemeSelectorScript">
+(function initOpenXUITheme(){
+  const STORAGE_KEY = 'openx-ui-theme';
+  const allowed = new Set(['metallic', 'dark', 'light', 'neon']);
 
+  function loadSavedTheme(){
+    let saved = 'metallic';
+    try {
+      const candidate = localStorage.getItem(STORAGE_KEY);
+      if (allowed.has(candidate)) saved = candidate;
+    } catch (_) {}
+
+    if (saved === 'metallic') {
+      document.documentElement.removeAttribute('data-ui-theme');
+    } else {
+      document.documentElement.setAttribute('data-ui-theme', saved);
+    }
+
+    const selector = document.getElementById('uiThemeSelector');
+    if (selector) selector.value = saved;
+  }
+
+  function applyTheme(theme, persist){
+    if (!allowed.has(theme)) theme = 'metallic';
+
+    if (theme === 'metallic') {
+      document.documentElement.removeAttribute('data-ui-theme');
+    } else {
+      document.documentElement.setAttribute('data-ui-theme', theme);
+    }
+
+    const selector = document.getElementById('uiThemeSelector');
+    if (selector && selector.value !== theme) selector.value = theme;
+
+    if (persist) {
+      try { localStorage.setItem(STORAGE_KEY, theme); } catch (_) {}
+    }
+  }
+
+  loadSavedTheme();
+
+  // Delegated listener keeps this working even if menu DOM is rebuilt later.
+  document.addEventListener('change', function(e){
+    if (e.target && e.target.id === 'uiThemeSelector') {
+      applyTheme(e.target.value, true);
+    }
+  });
+
+  // Expose a small API for existing app code or future settings UIs.
+  window.openxSetUITheme = function(theme){ applyTheme(theme, true); };
+  window.openxGetUITheme = function(){
+    const selector = document.getElementById('uiThemeSelector');
+    return selector && allowed.has(selector.value) ? selector.value : 'metallic';
+  };
+})();
+</script>\n
 </body>
 </html>
