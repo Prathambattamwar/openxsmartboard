@@ -1,6 +1,6 @@
 // OPENX SPLIT PART: app-13-import-export-clean.js
 
-// Clean import/export/theme rebuild
+// Clean import/export/theme rebuild + dark/light UI mode
 
 // =========================================================
 // OPENX IMPORT / EXPORT / THEME — CLEAN REBUILD
@@ -32,6 +32,148 @@
         --tb-hover:rgba(93,53,255,.16);
         --tb-active:#5d35ff;
       }
+
+      /* =========================================================
+       * OPENX UI MODE — DARK / LIGHT
+       * Changes interface chrome only. Canvas/background remains independent.
+       * ========================================================= */
+      :root{
+        --openx-ui-mode-surface:rgba(20,25,45,.85);
+        --openx-ui-mode-strong:rgba(11,16,28,.96);
+        --openx-ui-mode-control:rgba(30,41,59,.72);
+        --openx-ui-mode-text:#f8fafc;
+        --openx-ui-mode-muted:#cbd5e1;
+        --openx-ui-mode-border:rgba(148,163,184,.22);
+        --openx-ui-mode-overlay:rgba(2,6,23,.64);
+      }
+
+      /* Light mode: keep the selected UI accent, change only the interface surfaces. */
+      html.openx-ui-light-mode .toolbar-container.neon-toolbar,
+      html.openx-ui-light-mode .toolbar-container,
+      html.openx-ui-light-mode .dropdown-menu,
+      html.openx-ui-light-mode .popover,
+      html.openx-ui-light-mode .horizontal-popover,
+      html.openx-ui-light-mode #mainMenuDropdown,
+      html.openx-ui-light-mode #moreDropdownMenu,
+      html.openx-ui-light-mode #exportDropdownMenu,
+      html.openx-ui-light-mode #geometryToolsDropdownMenu,
+      html.openx-ui-light-mode #stylus-popover,
+      html.openx-ui-light-mode #shapes-popover,
+      html.openx-ui-light-mode #eraser-popover,
+      html.openx-ui-light-mode .page-card,
+      html.openx-ui-light-mode .sim-modal-content,
+      html.openx-ui-light-mode .profile-modal-content,
+      html.openx-ui-light-mode .openx-clean-flyout,
+      html.openx-ui-light-mode .openx-clean-theme-card,
+      html.openx-ui-light-mode .openx-float-window,
+      html.openx-ui-light-mode .openx-ai-window,
+      html.openx-ui-light-mode .openx-more-menu,
+      html.openx-ui-light-mode .openx-more-subpanel,
+      html.openx-ui-light-mode .openx-submenu,
+      html.openx-ui-light-mode .openx-stylus-panel,
+      html.openx-ui-light-mode .openx-periodic-panel{
+        background:
+          linear-gradient(145deg,rgba(var(--openx-ui-rgb),.12),rgba(var(--openx-ui-rgb),.035)),
+          rgba(255,255,255,.95)!important;
+        color:var(--openx-ui-mode-text)!important;
+        border-color:rgba(var(--openx-ui-rgb),.28)!important;
+        box-shadow:0 16px 38px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.9),0 0 22px rgba(var(--openx-ui-rgb),.07)!important;
+      }
+
+      /* Light mode toolbar icon tiles. Artwork/SVG is intentionally untouched. */
+      html.openx-ui-light-mode .neon-toolbar .icon-box{
+        background:
+          linear-gradient(145deg,rgba(var(--openx-ui-rgb),.16),rgba(var(--openx-ui-rgb),.06)),
+          rgba(248,250,252,.98)!important;
+        border-color:rgba(var(--openx-ui-rgb),.26)!important;
+        box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 5px 14px rgba(var(--openx-ui-rgb),.10)!important;
+      }
+      html.openx-ui-light-mode .neon-toolbar .tool-label{color:#334155!important}
+
+      /* Keep the active icon strongly accented in both modes. */
+      html.openx-ui-light-mode .neon-toolbar .tool.active .icon-box{
+        background:linear-gradient(135deg,var(--openx-ui-accent),rgba(var(--openx-ui-rgb),.84))!important;
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:0 8px 20px rgba(var(--openx-ui-rgb),.28),inset 0 2px 4px rgba(255,255,255,.28)!important;
+      }
+
+      /* Light mode secondary controls and text. */
+      html.openx-ui-light-mode .toolbar-container .tool,
+      html.openx-ui-light-mode .dropdown-menu button,
+      html.openx-ui-light-mode .menu-btn,
+      html.openx-ui-light-mode .popover button,
+      html.openx-ui-light-mode .horizontal-popover button,
+      html.openx-ui-light-mode .openx-more-menu button,
+      html.openx-ui-light-mode .openx-more-subpanel button,
+      html.openx-ui-light-mode .openx-stylus-panel button,
+      html.openx-ui-light-mode .openx-float-window button,
+      html.openx-ui-light-mode .page-nav button,
+      html.openx-ui-light-mode .sim-tab-btn,
+      html.openx-ui-light-mode .sim-item,
+      html.openx-ui-light-mode .sim-subject-header,
+      html.openx-ui-light-mode .openx-panel-tool,
+      html.openx-ui-light-mode .openx-browser-home,
+      html.openx-ui-light-mode .openx-browser-result-card{
+        color:#0f172a!important;
+        background:
+          linear-gradient(180deg,rgba(var(--openx-ui-rgb),.075),rgba(var(--openx-ui-rgb),.022)),
+          rgba(248,250,252,.96)!important;
+        border-color:rgba(var(--openx-ui-rgb),.20)!important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 5px 16px rgba(15,23,42,.08)!important;
+      }
+      html.openx-ui-light-mode .dropdown-menu button:hover,
+      html.openx-ui-light-mode .menu-btn:hover,
+      html.openx-ui-light-mode .popover button:hover,
+      html.openx-ui-light-mode .horizontal-popover button:hover,
+      html.openx-ui-light-mode .openx-more-menu button:hover,
+      html.openx-ui-light-mode .openx-more-subpanel button:hover,
+      html.openx-ui-light-mode .openx-stylus-panel button:hover,
+      html.openx-ui-light-mode .openx-float-window button:hover,
+      html.openx-ui-light-mode .openx-panel-tool:hover{
+        background:linear-gradient(180deg,rgba(var(--openx-ui-rgb),.16),rgba(var(--openx-ui-rgb),.055)),#fff!important;
+        border-color:var(--openx-ui-accent)!important;
+      }
+      html.openx-ui-light-mode .toolbar-container .tool:hover,
+      html.openx-ui-light-mode .toolbar-container .tool.active,
+      html.openx-ui-light-mode .toolbar-container .tool.selected{
+        background:rgba(var(--openx-ui-rgb),.08)!important;
+      }
+      html.openx-ui-light-mode .toolbar-container .tool-label,
+      html.openx-ui-light-mode .menu-section-title,
+      html.openx-ui-light-mode .openx-clean-label{color:#334155!important}
+      html.openx-ui-light-mode .openx-clean-grid button{
+        background:rgba(248,250,252,.98)!important;color:#0f172a!important;
+        border-color:rgba(100,116,139,.20)!important;
+      }
+      html.openx-ui-light-mode .openx-clean-grid button:hover{
+        background:rgba(var(--openx-ui-rgb),.09)!important;border-color:rgba(var(--openx-ui-rgb),.42)!important;
+      }
+      html.openx-ui-light-mode .openx-clean-grid button.selected{
+        background:linear-gradient(180deg,rgba(var(--openx-ui-rgb),.14),rgba(var(--openx-ui-rgb),.05))!important;
+        border-color:var(--openx-ui-accent)!important;
+      }
+      html.openx-ui-light-mode .openx-clean-custom{
+        background:rgba(248,250,252,.98)!important;color:#334155!important;border-color:rgba(100,116,139,.20)!important;
+      }
+      html.openx-ui-light-mode .openx-clean-theme-foot{
+        background:rgba(248,250,252,.92)!important;border-top-color:rgba(100,116,139,.18)!important;
+      }
+      html.openx-ui-light-mode .openx-clean-theme-foot button{
+        background:rgba(226,232,240,.78)!important;color:#0f172a!important;border-color:rgba(100,116,139,.20)!important;
+      }
+      html.openx-ui-light-mode .openx-clean-theme-foot #openxCleanThemeApply{
+        background:linear-gradient(135deg,var(--openx-ui-accent),rgba(var(--openx-ui-rgb),.82))!important;color:#fff!important;border-color:var(--openx-ui-accent)!important;
+      }
+
+      /* Theme controls themselves. */
+      .openx-clean-mode-section{margin-top:4px!important}
+      .openx-clean-mode-label{margin:0 0 10px!important;font-size:12px!important;font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:#64748b!important}
+      .openx-clean-mode-toggle{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important}
+      .openx-clean-mode-toggle button{min-height:48px!important;border:1px solid rgba(148,163,184,.24)!important;border-radius:12px!important;background:rgba(148,163,184,.08)!important;color:#334155!important;font-weight:800!important;cursor:pointer!important;transition:.14s ease!important}
+      .openx-clean-mode-toggle button:hover{background:rgba(var(--openx-ui-rgb),.10)!important;border-color:rgba(var(--openx-ui-rgb),.38)!important;transform:translateY(-1px)!important}
+      .openx-clean-mode-toggle button.selected{border-color:var(--openx-ui-accent)!important;background:linear-gradient(180deg,rgba(var(--openx-ui-rgb),.18),rgba(var(--openx-ui-rgb),.07))!important;box-shadow:0 0 0 1px rgba(var(--openx-ui-rgb),.18),0 8px 18px rgba(var(--openx-ui-rgb),.10)!important}
+      html.openx-ui-light-mode .openx-clean-mode-toggle button{background:rgba(248,250,252,.98)!important;color:#0f172a!important;border-color:rgba(100,116,139,.20)!important}
+      html.openx-ui-light-mode .openx-clean-mode-toggle button.selected{background:linear-gradient(180deg,rgba(var(--openx-ui-rgb),.13),rgba(var(--openx-ui-rgb),.045))!important;border-color:var(--openx-ui-accent)!important}
 
       .openx-clean-ui-section{margin-top:28px}
       .openx-clean-ui-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%}
@@ -201,34 +343,6 @@
           linear-gradient(145deg,rgba(var(--openx-ui-rgb),.34),rgba(var(--openx-ui-rgb),.14)),
           rgba(30,41,59,.72)!important;
         border-color:rgba(var(--openx-ui-rgb),.42)!important;
-      }
-
-      /* FINAL ICON-BACKGROUND OVERRIDE: the original CSS contains hard-coded
-       * !important colors for .icon-box and the active icon. Override those
-       * exact selectors with the currently selected UI color. Icons/SVGs are
-       * not recolored. */
-      html.openx-ui-color-active .neon-toolbar .tool .icon-box,
-      html.openx-ui-color-active .neon-toolbar .tool.active .icon-box,
-      html.openx-ui-color-active .toolbar-profile-left .icon-box,
-      html.openx-ui-color-active .toolbar-bottom .icon-box,
-      html.openx-ui-color-active .toolbar-right .icon-box{
-        background:linear-gradient(145deg,
-          rgba(var(--openx-ui-rgb),.72),
-          rgba(var(--openx-ui-rgb),.40))!important;
-        border:1px solid rgba(var(--openx-ui-rgb),.78)!important;
-        box-shadow:
-          inset 0 1px 1px rgba(255,255,255,.18),
-          0 5px 14px rgba(var(--openx-ui-rgb),.22)!important;
-      }
-
-      html.openx-ui-color-active .neon-toolbar .tool.active .icon-box{
-        background:linear-gradient(145deg,
-          var(--openx-ui-accent),
-          rgba(var(--openx-ui-rgb),.78))!important;
-        border-color:var(--openx-ui-accent)!important;
-        box-shadow:
-          0 8px 20px rgba(var(--openx-ui-rgb),.36),
-          inset 0 2px 4px rgba(255,255,255,.22)!important;
       }
 
       /* Keep icon colors untouched. */
@@ -407,38 +521,6 @@
   }
   function normalizeUIColor(value){return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value):'#7c3aed'}
   function hexToRgbString(hex){const h=normalizeUIColor(hex).slice(1);return `${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)}`}
-  function syncToolbarIconBackgrounds(color){
-    const safe=normalizeUIColor(color);
-    const rgb=hexToRgbString(safe);
-    const normalBg=`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`;
-    const activeBg=`linear-gradient(145deg,${safe},rgba(${rgb},.78))`;
-    document.querySelectorAll('.neon-toolbar .tool .icon-box, .toolbar-profile-left .icon-box, .toolbar-bottom .icon-box, .toolbar-right .icon-box').forEach(box=>{
-      const tool=box.closest('.tool');
-      const active=!!tool && tool.classList.contains('active');
-      box.style.setProperty('background',active?activeBg:normalBg,'important');
-      box.style.setProperty('border',`1px solid rgba(${rgb},${active?'.95':'.78'})`,'important');
-      box.style.setProperty('box-shadow',active
-        ? `0 8px 20px rgba(${rgb},.36), inset 0 2px 4px rgba(255,255,255,.22)`
-        : `inset 0 1px 1px rgba(255,255,255,.18), 0 5px 14px rgba(${rgb},.22)`,
-        'important');
-    });
-  }
-
-  let toolbarIconObserverStarted=false;
-  function ensureToolbarIconObserver(){
-    if(toolbarIconObserverStarted || typeof MutationObserver==='undefined') return;
-    toolbarIconObserverStarted=true;
-    const refresh=()=>{
-      const color=normalizeUIColor(document.documentElement.dataset.openxUiColor || localStorage.getItem('openx-ui-color') || '#5d35ff');
-      syncToolbarIconBackgrounds(color);
-    };
-    const observer=new MutationObserver(mutations=>{
-      if(mutations.some(m=>m.type==='attributes' && m.attributeName==='class')) refresh();
-    });
-    document.querySelectorAll('.neon-toolbar .tool').forEach(tool=>observer.observe(tool,{attributes:true,attributeFilter:['class']}));
-    refresh();
-  }
-
   function applyUIColor(color){
     color=normalizeUIColor(color);
 
@@ -462,9 +544,7 @@
       '--tb-active':color,
       '--openx-ui-panel-bg':`linear-gradient(145deg,rgba(${rgb},.19),rgba(${rgb},.055)),rgba(11,16,28,.94)`,
       '--openx-ui-control-bg':`linear-gradient(180deg,rgba(${rgb},.10),rgba(${rgb},.035)),rgba(18,24,38,.92)`,
-      '--openx-ui-active-bg':`linear-gradient(180deg,rgba(${rgb},.30),rgba(${rgb},.12)),rgba(18,24,38,.94)`,
-      '--openx-ui-icon-bg':`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`,
-      '--openx-ui-icon-active-bg':`linear-gradient(145deg,${color},rgba(${rgb},.78))`
+      '--openx-ui-active-bg':`linear-gradient(180deg,rgba(${rgb},.30),rgba(${rgb},.12)),rgba(18,24,38,.94)`
     };
 
     Object.entries(vars).forEach(([name,value])=>{
@@ -473,8 +553,6 @@
 
     root.dataset.openxUiColor=color;
     root.classList.add('openx-ui-color-active');
-    syncToolbarIconBackgrounds(color);
-    ensureToolbarIconObserver();
 
     document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-swatch')
       .forEach(btn=>btn.classList.toggle('selected',normalizeUIColor(btn.dataset.uiColor)===color));
@@ -512,7 +590,15 @@
     modal.innerHTML=`<div class="openx-clean-theme-card" role="dialog" aria-modal="true">
       <div class="openx-clean-theme-head"><b>🎨 Theme</b><button type="button" id="openxCleanThemeClose">×</button></div>
       <div class="openx-clean-theme-body">
-        <div class="openx-clean-label">Layout</div>
+        <div class="openx-clean-mode-section">
+          <div class="openx-clean-mode-label">Interface Mode</div>
+          <div class="openx-clean-mode-toggle" id="openxCleanModeToggle" role="group" aria-label="Choose interface mode">
+            <button type="button" data-ui-mode="dark">🌙 Dark</button>
+            <button type="button" data-ui-mode="light">☀️ Light</button>
+          </div>
+        </div>
+
+        <div class="openx-clean-label" style="margin-top:18px!important">Layout</div>
         <div class="openx-clean-grid" id="openxCleanLayouts">
           <button type="button" data-layout="plain">Plain</button><button type="button" data-layout="grid">Grid</button><button type="button" data-layout="lines">Lines</button>
         </div>
@@ -545,10 +631,11 @@
     document.body.appendChild(modal);
     // Apply the saved UI color immediately so the toolbar/interface is themed
     // before the Theme dialog is opened.
+    applyUIMode(normalizeUIMode(localStorage.getItem('openx-ui-mode')||'dark'));
     applyUIColor(normalizeUIColor(localStorage.getItem('openx-ui-color')||'#5d35ff'));
 
     const title=$('openxCleanFlyTitle'), opts=$('openxCleanFlyOptions');
-    let mode=null, pendingLayout=null, pendingBg=null, pendingUIColor=null, uiColorSnapshot=null;
+    let mode=null, pendingLayout=null, pendingBg=null, pendingUIColor=null, pendingUIMode=null, uiColorSnapshot=null, uiModeSnapshot=null;
     const importItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['🎬 Video','video'],['📓 Notebook','notebook']];
     const exportItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['📝 Editable PDF','editable-pdf']];
 
@@ -563,18 +650,43 @@
       fly.style.top=Math.min(window.innerHeight-300,Math.max(8,r.top))+'px';
       fly.classList.remove('hidden');
     }
-    function closeTheme(restoreUIColor=false){if(restoreUIColor&&uiColorSnapshot) applyUIColor(uiColorSnapshot);modal.classList.add('hidden');}
+    function normalizeUIMode(value){return String(value||'').toLowerCase()==='light'?'light':'dark';}
+    function applyUIMode(mode){
+      mode=normalizeUIMode(mode);
+      const root=document.documentElement;
+      root.dataset.openxUiMode=mode;
+      root.classList.toggle('openx-ui-light-mode',mode==='light');
+      root.style.setProperty('--openx-ui-mode-surface',mode==='light'?'rgba(255,255,255,.94)':'rgba(20,25,45,.85)','important');
+      root.style.setProperty('--openx-ui-mode-strong',mode==='light'?'#ffffff':'rgba(11,16,28,.96)','important');
+      root.style.setProperty('--openx-ui-mode-control',mode==='light'?'rgba(248,250,252,.96)':'rgba(30,41,59,.72)','important');
+      root.style.setProperty('--openx-ui-mode-text',mode==='light'?'#0f172a':'#f8fafc','important');
+      root.style.setProperty('--openx-ui-mode-muted',mode==='light'?'#475569':'#cbd5e1','important');
+      root.style.setProperty('--openx-ui-mode-border',mode==='light'?'rgba(100,116,139,.22)':'rgba(148,163,184,.22)','important');
+      root.style.setProperty('--openx-ui-mode-overlay',mode==='light'?'rgba(15,23,42,.24)':'rgba(2,6,23,.64)','important');
+      document.querySelectorAll('#openxCleanModeToggle button').forEach(btn=>btn.classList.toggle('selected',btn.dataset.uiMode===mode));
+    }
+    function closeTheme(restoreTheme=false){
+      if(restoreTheme){
+        if(uiColorSnapshot) applyUIColor(uiColorSnapshot);
+        if(uiModeSnapshot) applyUIMode(uiModeSnapshot);
+      }
+      modal.classList.add('hidden');
+    }
     function openTheme(){
       pendingLayout=localStorage.getItem('smartboard_bgPattern')||'plain';
       pendingBg=localStorage.getItem('smartboard_bgColor')||'#ffffff';
       pendingUIColor=normalizeUIColor(localStorage.getItem('openx-ui-color')||'#5d35ff');
+      pendingUIMode=normalizeUIMode(localStorage.getItem('openx-ui-mode')||'dark');
       uiColorSnapshot=pendingUIColor;
+      uiModeSnapshot=normalizeUIMode(localStorage.getItem('openx-ui-mode')||'dark');
       $('openxCleanCustomColor').value=/^#[0-9a-f]{6}$/i.test(pendingBg)?pendingBg:'#ffffff';
       refreshTheme(); modal.classList.remove('hidden');
     }
     function refreshTheme(){
       document.querySelectorAll('#openxCleanLayouts button').forEach(b=>b.classList.toggle('selected',b.dataset.layout===pendingLayout));
       document.querySelectorAll('#openxCleanColors button').forEach(b=>b.classList.toggle('selected',b.dataset.bg.toLowerCase()===String(pendingBg).toLowerCase()));
+      document.querySelectorAll('#openxCleanModeToggle button').forEach(b=>b.classList.toggle('selected',b.dataset.uiMode===pendingUIMode));
+      applyUIMode(normalizeUIMode(pendingUIMode||'dark'));
       applyUIColor(normalizeUIColor(pendingUIColor||'#5d35ff'));
     }
 
@@ -638,6 +750,13 @@
     $('openxCleanLayouts').addEventListener('click',e=>{const b=e.target.closest('button[data-layout]');if(b){pendingLayout=b.dataset.layout;refreshTheme();}});
     $('openxCleanColors').addEventListener('click',e=>{const b=e.target.closest('button[data-bg]');if(b){pendingBg=b.dataset.bg;refreshTheme();}});
     $('openxCleanCustomColor').addEventListener('input',e=>{pendingBg=e.target.value;refreshTheme();});
+    $('openxCleanModeToggle').addEventListener('click',e=>{
+      const b=e.target.closest('button[data-ui-mode]');
+      if(!b) return;
+      pendingUIMode=normalizeUIMode(b.dataset.uiMode);
+      applyUIMode(pendingUIMode);
+      refreshTheme();
+    });
     $('openxCleanUIColor').addEventListener('click',e=>{
       const b=e.target.closest('button[data-ui-color]');
       if(!b) return;
@@ -659,8 +778,12 @@
         if(typeof currentBgColor!=='undefined') currentBgColor=pendingBg||'#ffffff';
         if(typeof updateTheme==='function') updateTheme(pendingBg||'#ffffff');
         const chosenUI=normalizeUIColor(pendingUIColor||'#5d35ff');
+        const chosenMode=normalizeUIMode(pendingUIMode||'dark');
         localStorage.setItem('openx-ui-color',chosenUI);
+        localStorage.setItem('openx-ui-mode',chosenMode);
         uiColorSnapshot=chosenUI;
+        uiModeSnapshot=chosenMode;
+        applyUIMode(chosenMode);
         applyUIColor(chosenUI);
         if(typeof redrawBoard==='function') redrawBoard();
       }catch(err){console.error('Theme apply error',err);}
