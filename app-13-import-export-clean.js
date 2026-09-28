@@ -8,475 +8,126 @@
 // =========================================================
 (() => {
   const $ = id => document.getElementById(id);
-
-  // -----------------------------------------------------------------------
-  // UI COLOR LAYER
-  // -----------------------------------------------------------------------
-  // Separate from the canvas theme. This feature never changes
-  // smartboard_bgColor or smartboard_bgPattern.
   function ensureUIColorStyles(){
     if(document.getElementById('openxCleanUIColorStyles')) return;
     const style=document.createElement('style');
     style.id='openxCleanUIColorStyles';
     style.textContent=`
-      /* ================================================================
-         OPENX UI COLOR — FULL INTERFACE THEME LAYER
-         Board/canvas background + layout are deliberately NOT touched.
-         This layer recolors the application chrome: toolbars, menus,
-         popovers, panels, modals, controls, AI window, page navigator,
-         stylus UI and utility surfaces.
-         ================================================================ */
-      :root{
-        --openx-ui-accent:#5d35ff;
-        --openx-ui-strong:#5d35ff;
-        --openx-ui-panel-1:#f0edff;
-        --openx-ui-panel-2:#e2dcff;
-        --openx-ui-panel-3:#f7f6ff;
-        --openx-ui-button:#f5f2ff;
-        --openx-ui-hover:#e8e2ff;
-        --openx-ui-active:#d9d0ff;
-        --openx-ui-border:#9d8df0;
-        --openx-ui-border-soft:#c8bff4;
-        --openx-ui-text:#111827;
-        --openx-ui-muted:#5f6675;
-        --openx-ui-soft:rgba(93,53,255,.13);
-        --openx-ui-shadow:rgba(93,53,255,.28);
-        --openx-ui-gradient:linear-gradient(145deg,var(--openx-ui-panel-1),var(--openx-ui-panel-2));
-        --tb-bg:var(--openx-ui-gradient);
-        --tb-border:var(--openx-ui-border);
-        --tb-text:var(--openx-ui-text);
-        --tb-hover:linear-gradient(145deg,var(--openx-ui-hover),var(--openx-ui-panel-2));
-        --panel-bg:var(--openx-ui-panel-1);
-        --text:var(--openx-ui-text);
-      }
-
-      /* Main UI surfaces */
-      .toolbar-container,
-      .dropdown-menu,
-      .popover,
-      .horizontal-popover,
-      .page-card,
-      .sim-modal-content,
-      .profile-modal-content,
-      .openx-stylus-panel,
-      .openx-more-menu,
-      .openx-more-subpanel,
-      .openx-submenu,
-      .openx-clean-flyout,
-      .openx-clean-theme-card,
-      .openx-float-window,
-      .openx-ai-window,
-      .openx-periodic-panel{
-        background:var(--openx-ui-gradient)!important;
-        color:var(--openx-ui-text)!important;
-        border-color:var(--openx-ui-border)!important;
-        box-shadow:0 15px 35px rgba(0,0,0,.32),inset 0 1px 2px rgba(255,255,255,.78),0 0 24px var(--openx-ui-shadow)!important;
-      }
-
-      /* Nested surfaces that normally carry hard-coded neutrals */
-      .connected-tools,
-      .openx-stylus-body,
-      .openx-stylus-left,
-      .openx-stylus-controls,
-      .openx-stylus-tray,
-      .openx-more-section,
-      .openx-more-grid,
-      .openx-more-subgrid,
-      .page-display-wrapper,
-      .page-display-number,
-      .page-nav,
-      .page-controls{
-        background:var(--openx-ui-panel-3)!important;
-        color:var(--openx-ui-text)!important;
-        border-color:var(--openx-ui-border-soft)!important;
-      }
-
-      /* Every primary control in the OpenX chrome */
-      .toolbar-container .tool,
-      .toolbar-container button,
-      .dropdown-menu .menu-btn,
-      .dropdown-menu button,
-      .popover button,
-      .horizontal-popover button,
-      .openx-more-menu button,
-      .openx-more-subpanel button,
-      .openx-stylus-panel button,
-      .openx-float-window button,
-      .sim-tab-btn,
-      .sim-subject-header,
-      .sim-item,
-      .page-card,
-      .page-nav button,
-      .openx-panel-tool,
-      .openx-browser-home,
-      .openx-browser-result-card,
-      .openx-clean-ui-swatch,
-      .openx-clean-ui-custom{
-        color:var(--openx-ui-text)!important;
-        background:var(--openx-ui-button)!important;
-        border-color:var(--openx-ui-border-soft)!important;
-      }
-
-      /* IMPORTANT: UI Color must NEVER recolor existing icons.
-         Keep SVG currentColor-based icons on their original OpenX icon color.
-         Icons with explicit fill/stroke values are also left untouched. */
-      .toolbar-container .tool > .icon-box,
-      .toolbar-container .tool > .icon-box svg,
-      .toolbar-container .tool > svg,
-      #stylus-popover .tool > svg,
-      #shapes-popover .tool > svg,
-      #eraser-popover .tool > svg,
-      .dropdown-menu button > svg,
-      .popover button > svg,
-      .horizontal-popover button > svg,
-      .openx-more-menu button > svg,
-      .openx-more-subpanel button > svg,
-      .openx-stylus-panel button > svg,
-      .openx-float-window button > svg {
-        color:var(--tb-icon)!important;
-      }
-
-      /* Keep icon-only glyphs on their original OpenX icon color. */
-      .openx-more-icon{color:var(--tb-icon)!important}
-
-      /* Text and labels */
-      .toolbar-container .tool-label,
-      .menu-section-title,
-      .menu-btn,
-      .openx-more-section,
-      .openx-more-section h3,
-      .openx-subpanel-title,
-      .openx-stylus-header,
-      .openx-stylus-body,
-      .openx-stylus-tool,
-      .sim-chapter-title,
-      .sim-tab-btn,
-      .sim-subject-header,
-      .sim-item,
-      .profile-modal-content,
-      .page-display-number,
-      .page-controls,
-      .openx-clean-label,
-      .openx-clean-custom,
-      .openx-clean-theme-head,
-      .openx-clean-theme-foot,
-      .openx-clean-ui-preview,
-      .openx-browser-answer,
-      .openx-browser-status,
-      .openx-panel-row,
-      .openx-panel-head{
-        color:var(--openx-ui-text)!important;
-      }
-
-      /* Hover / selected / active state uses the chosen UI color */
-      .toolbar-container .tool:hover:not(.disabled),
-      .toolbar-container .tool.active,
-      .toolbar-container .tool.selected,
-      .toolbar-container .tool[aria-pressed="true"],
-      .dropdown-menu .menu-btn:hover,
-      .dropdown-menu .menu-btn:focus-visible,
-      .dropdown-menu button:hover,
-      .dropdown-menu button:focus-visible,
-      .popover button:hover,
-      .horizontal-popover button:hover,
-      .openx-more-menu button:hover:not(:disabled),
-      .openx-more-subpanel button:hover:not(:disabled),
-      .openx-stylus-tool:hover,
-      .openx-stylus-tool.active,
-      .openx-stylus-tool.selected,
-      .sim-tab-btn:hover,
-      .sim-tab-btn.active,
-      .sim-item:hover,
-      .page-nav button:hover:not(:disabled),
-      .page-card.active,
-      .openx-panel-tool:hover,
-      .openx-browser-home:hover,
-      .openx-clean-ui-swatch:hover,
-      .openx-clean-ui-swatch.selected{
-        background:var(--openx-ui-active)!important;
-        color:var(--openx-ui-accent)!important;
-        border-color:var(--openx-ui-accent)!important;
-        box-shadow:inset 0 0 0 1px var(--openx-ui-accent),0 0 16px var(--openx-ui-shadow)!important;
-      }
-
-      /* Primary action buttons */
-      #btnAddPage,
-      #openxCleanThemeApply,
-      #openxCleanThemeClose,
-      .openx-primary-action,
-      .openx-ai-send{
-        background:var(--openx-ui-accent)!important;
-        border-color:var(--openx-ui-accent)!important;
-        color:#fff!important;
-        box-shadow:0 8px 20px var(--openx-ui-shadow)!important;
-      }
-      #openxCleanThemeApply:hover,
-      .openx-ai-send:hover{filter:brightness(1.06)}
-
-      /* Inputs / toggles / range controls */
-      input:not([type="color"]), select, textarea{
-        background:var(--openx-ui-panel-3)!important;
-        color:var(--openx-ui-text)!important;
-        border-color:var(--openx-ui-border-soft)!important;
-      }
-      input[type="range"]{accent-color:var(--openx-ui-accent)!important}
-      input[type="checkbox"]{accent-color:var(--openx-ui-accent)!important}
-      ::selection{background:var(--openx-ui-accent)!important;color:#fff!important}
-
-      /* Common separators and arrows */
-      .popover-divider,
-      .connected-tools .tool:first-child,
-      .openx-clean-theme-head,
-      .openx-clean-theme-foot,
-      .openx-stylus-header,
-      .openx-ai-inputrow,
-      .sim-modal-content > div,
-      .sim-tab-btn{border-color:var(--openx-ui-border-soft)!important}
-      .popover-arrow{background:var(--openx-ui-panel-2)!important;border-color:var(--openx-ui-border)!important}
-
-      /* Theme dialog stays in the same selected UI color */
-      .openx-clean-theme-card,
-      .openx-clean-theme-head,
-      .openx-clean-theme-body,
-      .openx-clean-theme-foot,
-      .openx-clean-grid button,
-      .openx-clean-custom{
-        color:var(--openx-ui-text)!important;
-        background:var(--openx-ui-button)!important;
-        border-color:var(--openx-ui-border-soft)!important;
-      }
-      .openx-clean-theme-body .openx-clean-label{color:var(--openx-ui-muted)!important}
-      .openx-clean-theme-foot button{background:var(--openx-ui-button)!important;color:var(--openx-ui-text)!important;border-color:var(--openx-ui-border-soft)!important}
-      .openx-clean-theme-foot #openxCleanThemeApply{background:var(--openx-ui-accent)!important;color:#fff!important;border-color:var(--openx-ui-accent)!important}
-      .openx-clean-theme-head button:hover{background:var(--openx-ui-active)!important;color:var(--openx-ui-accent)!important}
-
-      /* Stylus panel */
-      .openx-stylus-panel .openx-stylus-header,
-      .openx-stylus-panel .openx-stylus-body{background:var(--openx-ui-gradient)!important}
-      .openx-stylus-color-preview{border-color:var(--openx-ui-accent)!important;box-shadow:0 0 0 3px var(--openx-ui-soft),0 0 18px var(--openx-ui-shadow)!important}
-      .custom-spectrum-picker{border-color:var(--openx-ui-border)!important}
-
-      /* Main menu / More / geometry */
-      #mainMenuDropdown,
-      #moreDropdownMenu,
-      #exportDropdownMenu,
-      #geometryToolsDropdownMenu,
-      #stylus-popover,
-      #shapes-popover,
-      #eraser-popover{
-        background:var(--openx-ui-gradient)!important;
-        border-color:var(--openx-ui-border)!important;
-      }
-      #mainMenuDropdown .menu-btn,
-      #exportDropdownMenu .menu-btn,
-      #geometryToolsDropdownMenu .menu-btn,
-      #moreDropdownMenu .openx-more-tile,
-      #moreDropdownMenu .menu-btn{
-        background:var(--openx-ui-button)!important;
-      }
-
-      /* Page navigation */
-      .page-nav button,
-      #btnPrevPage,
-      #btnNextPage,
-      #btnAddPage{
-        border-color:var(--openx-ui-border-soft)!important;
-      }
-      #btnPrevPage:hover:not(:disabled),#btnNextPage:hover:not(:disabled){color:var(--openx-ui-accent)!important}
-
-      /* Simulation UI */
-      .sim-modal-content,
-      .sim-subject-header,
-      .sim-tab-btn,
-      .sim-item,
-      #sidePanel,
-      .sketchfab-card{
-        background:var(--openx-ui-gradient)!important;
-        border-color:var(--openx-ui-border-soft)!important;
-        color:var(--openx-ui-text)!important;
-      }
-      .sim-subject-header:hover,.sim-tab-btn.active{background:var(--openx-ui-active)!important;color:var(--openx-ui-accent)!important}
-      .sim-item:hover{background:var(--openx-ui-active)!important;color:var(--openx-ui-accent)!important}
-
-      /* AI floating window / browser utility */
-      .openx-ai-window{--panel-bg:var(--openx-ui-panel-1);--text:var(--openx-ui-text)!important}
-      .openx-ai-header{background:linear-gradient(135deg,var(--openx-ui-accent),color-mix(in srgb,var(--openx-ui-accent) 72%,#000))!important}
-      .openx-ai-msg.user,.openx-ai-send{background:var(--openx-ui-accent)!important}
-      .openx-ai-msg.bot{background:var(--openx-ui-active)!important;color:var(--openx-ui-text)!important}
-      .openx-ai-input{background:var(--openx-ui-panel-3)!important;border-color:var(--openx-ui-border-soft)!important;color:var(--openx-ui-text)!important}
-      .openx-browser-section,.openx-browser-head,.openx-browser-results,.openx-browser-result-card{border-color:var(--openx-ui-border-soft)!important}
-
-      /* Instant radial hub */
-      #openxInstant,
-      #openxInstantCore,
-      #openxInstantRing,
-      .openx-instant-item,
-      .openx-instant-panel,
-      #openxInstantSettings,
-      #openxInstantBrowser{
-        --openx-instant-color:var(--openx-ui-accent)!important;
-      }
-      .openx-instant-item,
-      .openx-instant-panel,
-      #openxInstantSettings,
-      #openxInstantBrowser{
-        border-color:var(--openx-ui-border)!important;
-        box-shadow:0 10px 26px var(--openx-ui-shadow)!important;
-      }
-      .openx-instant-item:hover{background:var(--openx-ui-active)!important;color:var(--openx-ui-accent)!important}
-
-      /* Periodic table shell; element category colors remain intact */
-      .openx-periodic-header{background:var(--openx-ui-gradient)!important;border-color:var(--openx-ui-border-soft)!important}
-      .openx-periodic-title,.openx-periodic-sub{color:var(--openx-ui-text)!important}
-      .openx-periodic-close{background:var(--openx-ui-button)!important;border-color:var(--openx-ui-border-soft)!important;color:var(--openx-ui-text)!important}
-      .openx-periodic-close:hover{background:var(--openx-ui-active)!important;color:var(--openx-ui-accent)!important}
-
-      /* Preserve danger semantics */
-      .openx-clean-theme-card .openx-clean-grid button[data-layout],
-      .openx-clean-theme-card .openx-clean-grid button[data-bg]{
-        color:var(--openx-ui-text)!important;
-        border-color:var(--openx-ui-border-soft)!important;
-      }
-      #btnDirectExit,
-      #btnDirectExit .tool-label,
-      .danger,
-      .danger:hover{ }
-
-      /* UI palette picker */
+      /* OpenX UI Color: dark glass tint layer. The board theme is untouched. */
+      :root{--openx-ui-accent:#7c3aed;--openx-ui-rgb:124,58,237}
       .openx-clean-ui-section{margin-top:28px}
       .openx-clean-ui-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%}
-      .openx-clean-ui-swatch{min-height:48px;padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--openx-ui-border-soft)!important;border-radius:10px;background:var(--openx-ui-button)!important;color:var(--openx-ui-text)!important;font:600 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease,background .14s ease}
+      .openx-clean-ui-swatch{min-height:48px;padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #d7deea;border-radius:10px;background:#f8fafc;color:#0f172a;font:600 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
       .openx-clean-ui-swatch:hover{transform:translateY(-1px)}
+      .openx-clean-ui-swatch.selected{border-color:var(--openx-ui-accent)!important;box-shadow:0 0 0 2px rgba(var(--openx-ui-rgb),.14),0 0 18px rgba(var(--openx-ui-rgb),.18);background:#fff}
       .openx-clean-ui-swatch .openx-ui-dot{width:14px;height:14px;flex:0 0 14px;border-radius:50%;background:var(--ui-swatch);border:1px solid rgba(15,23,42,.16);box-shadow:0 1px 4px rgba(0,0,0,.18)}
-      .openx-clean-ui-custom{min-height:48px;padding:7px 10px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--openx-ui-border-soft)!important;border-radius:10px;background:var(--openx-ui-button)!important;color:var(--openx-ui-text)!important;cursor:pointer;font:600 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-      .openx-clean-ui-custom input{width:30px;height:30px;padding:0;border:0;background:transparent!important;cursor:pointer}
-      .openx-clean-ui-preview{margin-top:10px;display:flex;align-items:center;gap:9px;font-size:12px;color:var(--openx-ui-muted)!important}
+      .openx-clean-ui-custom{min-height:48px;padding:7px 10px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d7deea;border-radius:10px;background:#fff;color:#0f172a;cursor:pointer;font:600 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .openx-clean-ui-custom input{width:30px;height:30px;padding:0;border:0;background:transparent;cursor:pointer}
+      .openx-clean-ui-preview{margin-top:10px;display:flex;align-items:center;gap:9px;font-size:12px;color:#64748b}
       .openx-clean-ui-preview-dot{width:13px;height:13px;border-radius:50%;display:inline-block;border:1px solid rgba(15,23,42,.18)}
+
+      /* SURFACES ONLY. No color/stroke/fill/SVG rules here: icons are preserved. */
+      html.openx-ui-color-active .toolbar-container,
+      html.openx-ui-color-active .popover,
+      html.openx-ui-color-active .dropdown-menu,
+      html.openx-ui-color-active .page-card,
+      html.openx-ui-color-active .sim-modal-content,
+      html.openx-ui-color-active .profile-modal-content,
+      html.openx-ui-color-active .openx-clean-flyout,
+      html.openx-ui-color-active .openx-clean-theme-card,
+      html.openx-ui-color-active .openx-float-window,
+      html.openx-ui-color-active .openx-ai-window,
+      html.openx-ui-color-active .openx-more-menu,
+      html.openx-ui-color-active .openx-more-subpanel,
+      html.openx-ui-color-active .openx-submenu,
+      html.openx-ui-color-active .openx-stylus-panel,
+      html.openx-ui-color-active .openx-periodic-panel,
+      html.openx-ui-color-active #mainMenuDropdown,
+      html.openx-ui-color-active #moreDropdownMenu,
+      html.openx-ui-color-active #exportDropdownMenu,
+      html.openx-ui-color-active #geometryToolsDropdownMenu,
+      html.openx-ui-color-active #stylus-popover,
+      html.openx-ui-color-active #shapes-popover,
+      html.openx-ui-color-active #eraser-popover,
+      html.openx-ui-color-active #openxInstantSettings,
+      html.openx-ui-color-active #openxInstantBrowser{
+        background:linear-gradient(145deg,rgba(var(--openx-ui-rgb),.16),rgba(var(--openx-ui-rgb),.055)),rgba(11,16,28,.94)!important;
+        border-color:rgba(var(--openx-ui-rgb),.46)!important;
+        box-shadow:0 16px 38px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.045),0 0 22px rgba(var(--openx-ui-rgb),.10)!important;
+      }
+
+      /* Button/tiles surfaces only. Existing icon/text colors stay untouched. */
+      html.openx-ui-color-active .toolbar-container .tool,
+      html.openx-ui-color-active .dropdown-menu button,
+      html.openx-ui-color-active .popover button,
+      html.openx-ui-color-active .horizontal-popover button,
+      html.openx-ui-color-active .openx-more-menu button,
+      html.openx-ui-color-active .openx-more-subpanel button,
+      html.openx-ui-color-active .openx-stylus-panel button,
+      html.openx-ui-color-active .openx-float-window button,
+      html.openx-ui-color-active .page-nav button,
+      html.openx-ui-color-active .sim-tab-btn,
+      html.openx-ui-color-active .sim-item,
+      html.openx-ui-color-active .sim-subject-header,
+      html.openx-ui-color-active .openx-panel-tool,
+      html.openx-ui-color-active .openx-browser-home,
+      html.openx-ui-color-active .openx-browser-result-card{
+        background:linear-gradient(180deg,rgba(var(--openx-ui-rgb),.11),rgba(var(--openx-ui-rgb),.045)),rgba(18,24,38,.92)!important;
+        border-color:rgba(var(--openx-ui-rgb),.25)!important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.18)!important;
+      }
+
+      /* Exact selected color appears on active outlines / primary actions. */
+      html.openx-ui-color-active .toolbar-container .tool:hover,
+      html.openx-ui-color-active .toolbar-container .tool.active,
+      html.openx-ui-color-active .toolbar-container .tool.selected,
+      html.openx-ui-color-active .dropdown-menu button:hover,
+      html.openx-ui-color-active .popover button:hover,
+      html.openx-ui-color-active .openx-more-menu button:hover,
+      html.openx-ui-color-active .openx-more-subpanel button:hover,
+      html.openx-ui-color-active .openx-stylus-tool:hover,
+      html.openx-ui-color-active .openx-stylus-tool.active,
+      html.openx-ui-color-active .page-nav button:hover:not(:disabled),
+      html.openx-ui-color-active .sim-tab-btn.active,
+      html.openx-ui-color-active .sim-item:hover,
+      html.openx-ui-color-active .openx-panel-tool:hover{
+        background:linear-gradient(180deg,rgba(var(--openx-ui-rgb),.26),rgba(var(--openx-ui-rgb),.12)),rgba(18,24,38,.92)!important;
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:inset 0 0 0 1px rgba(var(--openx-ui-rgb),.20),0 0 18px rgba(var(--openx-ui-rgb),.15)!important;
+      }
+
+      html.openx-ui-color-active #btnAddPage,
+      html.openx-ui-color-active #openxCleanThemeApply,
+      html.openx-ui-color-active .openx-primary-action,
+      html.openx-ui-color-active .openx-ai-send,
+      html.openx-ui-color-active .openx-ai-msg.user{
+        background:var(--openx-ui-accent)!important;
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:0 8px 22px rgba(var(--openx-ui-rgb),.28)!important;
+      }
+      html.openx-ui-color-active input[type="range"]{accent-color:var(--openx-ui-accent)!important}
+      html.openx-ui-color-active input[type="checkbox"]{accent-color:var(--openx-ui-accent)!important}
+      html.openx-ui-color-active .openx-ai-window{--panel-bg:rgba(11,16,28,.96)}
       @media (max-width:620px){.openx-clean-ui-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     `;
     document.head.appendChild(style);
   }
-
-  function normalizeUIColor(value){
-    return /^#[0-9a-f]{6}$/i.test(String(value||'')) ? String(value) : '#5d35ff';
-  }
-  function hexToRgb(hex){
-    const m=normalizeUIColor(hex).slice(1).match(/../g).map(v=>parseInt(v,16));
-    return {r:m[0],g:m[1],b:m[2]};
-  }
-  function mixColor(a,b,amount){
-    const x=hexToRgb(a), y=hexToRgb(b), t=Math.max(0,Math.min(1,amount));
-    const c=[0,1,2].map(k=>Math.round(x[['r','g','b'][k]]*(1-t)+y[['r','g','b'][k]]*t));
-    return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
-  }
-  function uiRgba(hex,alpha){
-    const m=normalizeUIColor(hex).slice(1).match(/../g);
-    return 'rgba('+parseInt(m[0],16)+','+parseInt(m[1],16)+','+parseInt(m[2],16)+','+alpha+')';
-  }
-  function rgbToHue({r,g,b}){
-    r/=255; g/=255; b/=255;
-    const max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min;
-    let h=0;
-    if(d===0) h=0;
-    else if(max===r) h=((g-b)/d)%6;
-    else if(max===g) h=(b-r)/d+2;
-    else h=(r-g)/d+4;
-    h=Math.round(h*60);
-    if(h<0) h+=360;
-    return h;
-  }
-  // Capture the original icon color before the UI palette is applied.
-  // UI Color changes surfaces/controls, never the existing icon appearance.
-  function freezeOriginalIconColors(){
-    if(document.documentElement.dataset.openxIconsFrozen === '1') return;
-    const selectors = [
-      '.toolbar-container .tool svg',
-      '#stylus-popover .tool svg',
-      '#shapes-popover .tool svg',
-      '#eraser-popover .tool svg',
-      '.dropdown-menu button svg',
-      '.popover button svg',
-      '.horizontal-popover button svg',
-      '.openx-more-menu button svg',
-      '.openx-more-subpanel button svg',
-      '.openx-stylus-panel button svg',
-      '.openx-float-window button svg',
-      '.openx-instant-item svg',
-      '.openx-more-icon'
-    ].join(',');
-    document.querySelectorAll(selectors).forEach(el=>{
-      const cs=getComputedStyle(el);
-      const c=cs.color;
-      if(c && c !== 'rgba(0, 0, 0, 0)') el.style.setProperty('color',c,'important');
-    });
-    document.documentElement.dataset.openxIconsFrozen='1';
-  }
-
+  function normalizeUIColor(value){return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value):'#7c3aed'}
+  function hexToRgbString(hex){const h=normalizeUIColor(hex).slice(1);return `${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)}`}
   function applyUIColor(color){
     color=normalizeUIColor(color);
     const root=document.documentElement;
-
-    /* Build a DARK full-interface palette from the selected hue.
-       The original OpenX chrome is dark, so UI Color changes the hue of the
-       whole chrome while preserving the existing dark visual character.
-       The canvas/background theme remains completely independent. */
-    const base=h=>h;
-    const panel1=`hsl(${rgbToHue(hexToRgb(color))}, 30%, 11%)`;
-    const panel2=`hsl(${rgbToHue(hexToRgb(color))}, 34%, 15%)`;
-    const panel3=`hsl(${rgbToHue(hexToRgb(color))}, 26%, 9%)`;
-    const button=`hsl(${rgbToHue(hexToRgb(color))}, 34%, 17%)`;
-    const hover=`hsl(${rgbToHue(hexToRgb(color))}, 50%, 22%)`;
-    const active=`hsl(${rgbToHue(hexToRgb(color))}, 62%, 27%)`;
-    const border=`hsl(${rgbToHue(hexToRgb(color))}, 62%, 31%)`;
-    const borderSoft=`hsl(${rgbToHue(hexToRgb(color))}, 42%, 23%)`;
-    const soft=uiRgba(color,.16);
-    const shadow=uiRgba(color,.34);
-
-    root.style.setProperty('--openx-ui-accent',color,'important');
-    root.style.setProperty('--openx-ui-strong',color,'important');
-    root.style.setProperty('--openx-ui-panel-1',panel1,'important');
-    root.style.setProperty('--openx-ui-panel-2',panel2,'important');
-    root.style.setProperty('--openx-ui-panel-3',panel3,'important');
-    root.style.setProperty('--openx-ui-button',button,'important');
-    root.style.setProperty('--openx-ui-hover',hover,'important');
-    root.style.setProperty('--openx-ui-active',active,'important');
-    root.style.setProperty('--openx-ui-border',border,'important');
-    root.style.setProperty('--openx-ui-border-soft',borderSoft,'important');
-    root.style.setProperty('--openx-ui-text','#f8fafc','important');
-    // Icon color variables are intentionally NOT changed by UI Color.
-    root.style.setProperty('--openx-ui-muted','hsl('+rgbToHue(hexToRgb(color))+',18%,68%)','important');
-    root.style.setProperty('--openx-ui-soft',soft,'important');
-    root.style.setProperty('--openx-ui-shadow',shadow,'important');
-    root.style.setProperty('--openx-ui-gradient',`linear-gradient(145deg,${panel1},${panel2})`,'important');
-
-    /* These are UI chrome variables. The board's currentBgColor and
-       currentBgPattern are deliberately left unchanged. */
-    root.style.setProperty('--tb-bg',`linear-gradient(145deg,${panel1},${panel2})`,'important');
-    root.style.setProperty('--tb-border',border,'important');
-    root.style.setProperty('--tb-text','#f8fafc','important');
-    root.style.setProperty('--tb-hover',`linear-gradient(145deg,${hover},${panel2})`,'important');
-    root.style.setProperty('--panel-bg',panel1,'important');
-    root.style.setProperty('--text','#f8fafc','important');
-
+    root.style.setProperty('--openx-ui-accent',color);
+    root.style.setProperty('--openx-ui-rgb',hexToRgbString(color));
     root.dataset.openxUiColor=color;
-    document.documentElement.classList.add('openx-ui-color-active');
-
-    document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-swatch').forEach(btn=>{
-      btn.classList.toggle('selected',normalizeUIColor(btn.dataset.uiColor)===color);
-    });
-    const custom=document.getElementById('openxCleanThemeUIColor');
-    if(custom) custom.value=color;
-    const dot=document.getElementById('openxCleanUIColorPreviewDot');
-    const label=document.getElementById('openxCleanUIColorPreviewText');
-    if(dot){dot.style.background=color;dot.style.boxShadow='0 0 0 4px '+soft+',0 0 14px '+shadow;}
+    root.classList.add('openx-ui-color-active');
+    document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-swatch').forEach(btn=>btn.classList.toggle('selected',normalizeUIColor(btn.dataset.uiColor)===color));
+    const custom=document.getElementById('openxCleanThemeUIColor'); if(custom) custom.value=color;
+    const dot=document.getElementById('openxCleanUIColorPreviewDot'); const label=document.getElementById('openxCleanUIColorPreviewText');
+    if(dot){dot.style.background=color;dot.style.boxShadow=`0 0 0 4px rgba(${hexToRgbString(color)},.14),0 0 16px rgba(${hexToRgbString(color)},.24)`}
     if(label) label.textContent='Interface color: '+color.toUpperCase();
   }
-
   function ready(){
-    ensureUIColorStyles();
-    // Freeze the existing icon appearance BEFORE applying the selected UI palette.
-    freezeOriginalIconColors();
-    try { applyUIColor(normalizeUIColor(localStorage.getItem('openx-ui-color') || '#5d35ff')); } catch(_) { applyUIColor('#5d35ff'); }
     // Remove old UI if present, then create fresh UI.
     ['openxMenuFlyout','openxThemeModal','openxCleanFlyout','openxCleanThemeModal'].forEach(id => {
       const el=$(id); if(el) el.remove();
@@ -505,9 +156,9 @@
         <div class="openx-clean-ui-section" id="openxCleanUIColor">
           <div class="openx-clean-label">UI Color</div>
           <div class="openx-clean-ui-grid" role="group" aria-label="Choose interface color">
-            <button type="button" class="openx-clean-ui-swatch" data-ui-color="#5d35ff" style="--ui-swatch:#5d35ff" title="Purple"><span class="openx-ui-dot"></span><span>Purple</span></button>
+            <button type="button" class="openx-clean-ui-swatch" data-ui-color="#7c3aed" style="--ui-swatch:#7c3aed" title="Purple"><span class="openx-ui-dot"></span><span>Purple</span></button>
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#2563eb" style="--ui-swatch:#2563eb" title="Blue"><span class="openx-ui-dot"></span><span>Blue</span></button>
-            <button type="button" class="openx-clean-ui-swatch" data-ui-color="#0891b2" style="--ui-swatch:#0891b2" title="Cyan"><span class="openx-ui-dot"></span><span>Cyan</span></button>
+            <button type="button" class="openx-clean-ui-swatch" data-ui-color="#06b6d4" style="--ui-swatch:#06b6d4" title="Cyan"><span class="openx-ui-dot"></span><span>Cyan</span></button>
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#0f766e" style="--ui-swatch:#0f766e" title="Teal"><span class="openx-ui-dot"></span><span>Teal</span></button>
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#16a34a" style="--ui-swatch:#16a34a" title="Green"><span class="openx-ui-dot"></span><span>Green</span></button>
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#f59e0b" style="--ui-swatch:#f59e0b" title="Amber"><span class="openx-ui-dot"></span><span>Amber</span></button>
@@ -515,9 +166,9 @@
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#db2777" style="--ui-swatch:#db2777" title="Pink"><span class="openx-ui-dot"></span><span>Pink</span></button>
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#dc2626" style="--ui-swatch:#dc2626" title="Red"><span class="openx-ui-dot"></span><span>Red</span></button>
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#64748b" style="--ui-swatch:#64748b" title="Slate"><span class="openx-ui-dot"></span><span>Slate</span></button>
-            <label class="openx-clean-ui-custom" title="Custom UI color"><span>Custom</span><input id="openxCleanThemeUIColor" type="color" value="#5d35ff" aria-label="Custom UI color"></label>
+            <label class="openx-clean-ui-custom" title="Custom UI color"><span>Custom</span><input id="openxCleanThemeUIColor" type="color" value="#7c3aed" aria-label="Custom UI color"></label>
           </div>
-          <div class="openx-clean-ui-preview"><span class="openx-clean-ui-preview-dot" id="openxCleanUIColorPreviewDot"></span><span id="openxCleanUIColorPreviewText">Interface color: #5D35FF</span></div>
+          <div class="openx-clean-ui-preview"><span class="openx-clean-ui-preview-dot" id="openxCleanUIColorPreviewDot"></span><span id="openxCleanUIColorPreviewText">Interface color: #7C3AED</span></div>
         </div>
       </div>
       <div class="openx-clean-theme-foot"><button type="button" id="openxCleanThemeCancel">Cancel</button><button type="button" id="openxCleanThemeApply">Apply</button></div>
@@ -526,7 +177,6 @@
 
     const title=$('openxCleanFlyTitle'), opts=$('openxCleanFlyOptions');
     let mode=null, pendingLayout=null, pendingBg=null, pendingUIColor=null, uiColorSnapshot=null;
-    const uiStorageKey='openx-ui-color';
     const importItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['🎬 Video','video'],['📓 Notebook','notebook']];
     const exportItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['📝 Editable PDF','editable-pdf']];
 
@@ -541,15 +191,11 @@
       fly.style.top=Math.min(window.innerHeight-300,Math.max(8,r.top))+'px';
       fly.classList.remove('hidden');
     }
-    function closeTheme(restoreUIColor=false){
-      if(restoreUIColor && uiColorSnapshot) applyUIColor(uiColorSnapshot);
-      modal.classList.add('hidden');
-    }
+    function closeTheme(restoreUIColor=false){if(restoreUIColor&&uiColorSnapshot) applyUIColor(uiColorSnapshot);modal.classList.add('hidden');}
     function openTheme(){
       pendingLayout=localStorage.getItem('smartboard_bgPattern')||'plain';
       pendingBg=localStorage.getItem('smartboard_bgColor')||'#ffffff';
-      try{pendingUIColor=normalizeUIColor(localStorage.getItem(uiStorageKey)||document.documentElement.dataset.openxUiColor||'#5d35ff');}
-      catch(_){pendingUIColor='#5d35ff';}
+      pendingUIColor=normalizeUIColor(localStorage.getItem('openx-ui-color')||'#7c3aed');
       uiColorSnapshot=pendingUIColor;
       $('openxCleanCustomColor').value=/^#[0-9a-f]{6}$/i.test(pendingBg)?pendingBg:'#ffffff';
       refreshTheme(); modal.classList.remove('hidden');
@@ -557,8 +203,7 @@
     function refreshTheme(){
       document.querySelectorAll('#openxCleanLayouts button').forEach(b=>b.classList.toggle('selected',b.dataset.layout===pendingLayout));
       document.querySelectorAll('#openxCleanColors button').forEach(b=>b.classList.toggle('selected',b.dataset.bg.toLowerCase()===String(pendingBg).toLowerCase()));
-      document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-swatch').forEach(b=>b.classList.toggle('selected',normalizeUIColor(b.dataset.uiColor)===normalizeUIColor(pendingUIColor)));
-      applyUIColor(normalizeUIColor(pendingUIColor||'#5d35ff'));
+      applyUIColor(normalizeUIColor(pendingUIColor||'#7c3aed'));
     }
 
     // Clone only the three main buttons: this deletes all old click listeners.
@@ -631,22 +276,17 @@
       applyUIColor(pendingUIColor);
       refreshTheme();
     });
-    document.addEventListener('keydown',e=>{
-      if(e.key==='Escape' && !modal.classList.contains('hidden')) closeTheme(true);
-    });
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden'))closeTheme(true)});
     $('openxCleanThemeApply').onclick=()=>{
       try{
         localStorage.setItem('smartboard_bgPattern',pendingLayout||'plain');
         localStorage.setItem('smartboard_bgColor',pendingBg||'#ffffff');
         if(typeof currentBgPattern!=='undefined') currentBgPattern=pendingLayout||'plain';
         if(typeof currentBgColor!=='undefined') currentBgColor=pendingBg||'#ffffff';
-        // Existing canvas theme logic is unchanged.
         if(typeof updateTheme==='function') updateTheme(pendingBg||'#ffffff');
-        const chosenUI=normalizeUIColor(pendingUIColor||'#5d35ff');
-        localStorage.setItem(uiStorageKey,chosenUI);
+        const chosenUI=normalizeUIColor(pendingUIColor||'#7c3aed');
+        localStorage.setItem('openx-ui-color',chosenUI);
         uiColorSnapshot=chosenUI;
-        // updateTheme owns canvas-derived toolbar variables, so apply the
-        // interface accent again after it runs. --tb-bg remains untouched.
         applyUIColor(chosenUI);
         if(typeof redrawBoard==='function') redrawBoard();
       }catch(err){console.error('Theme apply error',err);}
