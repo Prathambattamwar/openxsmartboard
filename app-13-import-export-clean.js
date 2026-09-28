@@ -179,8 +179,170 @@
       html.openx-ui-color-active input[type="range"]::-webkit-slider-thumb{border-color:var(--openx-ui-accent)!important}
       html.openx-ui-color-active input[type="range"]::-moz-range-thumb{border-color:var(--openx-ui-accent)!important}
 
+      /* ================================================================
+       * CLEAN THEME DIALOG
+       * ================================================================ */
+      .openx-clean-modal{
+        position:fixed!important;inset:0!important;padding:20px!important;
+        display:flex!important;align-items:center!important;justify-content:center!important;
+        background:rgba(2,6,23,.52)!important;
+        backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important;
+        z-index:2147483647!important;
+      }
+      .openx-clean-modal.hidden{display:none!important}
+      .openx-clean-theme-card{
+        width:min(520px,96vw)!important;max-height:min(90vh,760px)!important;
+        display:flex!important;flex-direction:column!important;
+        overflow:hidden!important;position:relative!important;
+        background:rgba(15,23,42,.98)!important;
+        color:#f8fafc!important;
+        border:1px solid rgba(var(--openx-ui-rgb),.34)!important;
+        border-top:3px solid var(--openx-ui-accent)!important;
+        border-radius:20px!important;
+        box-shadow:0 30px 90px rgba(0,0,0,.48),0 0 45px rgba(var(--openx-ui-rgb),.12)!important;
+      }
+      .openx-clean-theme-head{
+        min-height:64px!important;padding:0 18px 0 22px!important;
+        display:flex!important;align-items:center!important;justify-content:space-between!important;
+        border-bottom:1px solid rgba(148,163,184,.15)!important;
+        background:linear-gradient(180deg,rgba(var(--openx-ui-rgb),.10),transparent)!important;
+        font-size:18px!important;
+      }
+      .openx-clean-theme-head b{font-size:18px!important;font-weight:800!important;letter-spacing:-.2px!important}
+      .openx-clean-theme-head button{
+        width:34px!important;height:34px!important;border-radius:10px!important;
+        border:1px solid rgba(148,163,184,.18)!important;
+        background:rgba(148,163,184,.08)!important;color:#f8fafc!important;
+        font-size:22px!important;line-height:1!important;cursor:pointer!important;
+        transition:background .15s ease,border-color .15s ease,transform .15s ease!important;
+      }
+      .openx-clean-theme-head button:hover{
+        background:rgba(var(--openx-ui-rgb),.20)!important;
+        border-color:rgba(var(--openx-ui-rgb),.55)!important;
+        transform:scale(1.03)!important;
+      }
+      .openx-clean-theme-body{
+        padding:20px 22px!important;overflow:auto!important;min-height:0!important;
+      }
+      .openx-clean-label{
+        margin:0 0 10px!important;font-size:12px!important;
+        font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important;
+        color:#cbd5e1!important;
+      }
+      .openx-clean-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+      .openx-clean-grid button{
+        min-height:48px!important;padding:10px 12px!important;
+        border:1px solid rgba(148,163,184,.22)!important;border-radius:12px!important;
+        background:rgba(30,41,59,.72)!important;color:#f8fafc!important;
+        font-weight:750!important;cursor:pointer!important;
+        transition:transform .14s ease,background .14s ease,border-color .14s ease,box-shadow .14s ease!important;
+      }
+      .openx-clean-grid button:hover{
+        transform:translateY(-1px)!important;
+        background:rgba(var(--openx-ui-rgb),.12)!important;
+        border-color:rgba(var(--openx-ui-rgb),.45)!important;
+      }
+      .openx-clean-grid button.selected{
+        outline:2px solid var(--openx-ui-accent)!important;outline-offset:1px!important;
+        border-color:var(--openx-ui-accent)!important;
+        background:linear-gradient(180deg,rgba(var(--openx-ui-rgb),.28),rgba(var(--openx-ui-rgb),.14))!important;
+        box-shadow:0 0 20px rgba(var(--openx-ui-rgb),.12)!important;
+      }
+      .openx-clean-custom{
+        min-height:52px!important;margin-top:10px!important;padding:9px 11px!important;
+        border:1px solid rgba(148,163,184,.20)!important;border-radius:12px!important;
+        background:rgba(30,41,59,.56)!important;color:#e2e8f0!important;
+      }
+      .openx-clean-custom input{
+        width:54px!important;height:34px!important;padding:2px!important;
+        border:1px solid rgba(148,163,184,.20)!important;border-radius:9px!important;
+        background:rgba(2,6,23,.35)!important;cursor:pointer!important;
+      }
+      .openx-clean-ui-section{
+        margin-top:22px!important;padding-top:20px!important;
+        border-top:1px solid rgba(148,163,184,.15)!important;
+      }
+      .openx-clean-ui-grid{
+        display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;
+      }
+      .openx-clean-ui-swatch,.openx-clean-ui-custom{
+        min-height:62px!important;height:62px!important;width:100%!important;
+        position:relative!important;overflow:hidden!important;
+        border:1px solid rgba(255,255,255,.17)!important;border-radius:13px!important;
+        cursor:pointer!important;
+        background:var(--ui-swatch,rgba(30,41,59,.72))!important;color:#fff!important;
+        display:flex!important;align-items:flex-end!important;justify-content:flex-start!important;
+        padding:8px!important;
+        font:800 11px/1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+        text-shadow:0 1px 2px rgba(0,0,0,.5)!important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 14px rgba(0,0,0,.18)!important;
+        transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease!important;
+      }
+      .openx-clean-ui-swatch::before{
+        content:""!important;position:absolute!important;inset:0!important;pointer-events:none!important;
+        background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 42%,rgba(0,0,0,.20))!important;
+      }
+      .openx-clean-ui-swatch .openx-ui-dot{
+        width:13px!important;height:13px!important;flex:0 0 13px!important;border-radius:50%!important;
+        position:relative!important;z-index:2!important;background:var(--ui-swatch)!important;
+        border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 1px 4px rgba(0,0,0,.28)!important;
+      }
+      .openx-clean-ui-swatch span:last-child,.openx-clean-ui-custom span{
+        position:relative!important;z-index:2!important;margin-left:5px!important;
+      }
+      .openx-clean-ui-swatch:hover,.openx-clean-ui-custom:hover{
+        transform:translateY(-2px)!important;border-color:rgba(255,255,255,.40)!important;
+      }
+      .openx-clean-ui-swatch.selected,.openx-clean-ui-custom.selected{
+        outline:3px solid var(--openx-ui-accent)!important;outline-offset:2px!important;
+        border-color:#fff!important;
+        box-shadow:0 0 0 1px var(--openx-ui-accent),0 8px 22px rgba(var(--openx-ui-rgb),.28)!important;
+      }
+      .openx-clean-ui-custom{
+        align-items:center!important;justify-content:center!important;padding:0!important;
+        background:conic-gradient(from 45deg,#ff5f6d,#ffc371,#47cf73,#5d8bff,#a855f7,#ff5f6d)!important;
+        font-size:13px!important;
+      }
+      .openx-clean-ui-custom input{
+        position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+        opacity:0!important;cursor:pointer!important;
+      }
+      .openx-clean-ui-preview{
+        margin-top:11px!important;min-height:38px!important;padding:8px 10px!important;
+        display:flex!important;align-items:center!important;gap:9px!important;
+        border:1px solid rgba(var(--openx-ui-rgb),.24)!important;border-radius:10px!important;
+        background:rgba(var(--openx-ui-rgb),.08)!important;color:#cbd5e1!important;
+        font-size:12px!important;font-weight:700!important;
+      }
+      .openx-clean-ui-preview-dot{
+        width:14px!important;height:14px!important;flex:0 0 14px!important;border-radius:50%!important;
+        background:var(--openx-ui-accent)!important;border:1px solid rgba(255,255,255,.38)!important;
+        box-shadow:0 0 0 4px rgba(var(--openx-ui-rgb),.10),0 0 15px rgba(var(--openx-ui-rgb),.26)!important;
+      }
+      .openx-clean-theme-foot{
+        display:flex!important;justify-content:flex-end!important;gap:9px!important;
+        padding:14px 22px!important;border-top:1px solid rgba(148,163,184,.15)!important;
+        background:rgba(2,6,23,.22)!important;
+      }
+      .openx-clean-theme-foot button{
+        min-width:92px!important;min-height:42px!important;padding:10px 17px!important;
+        border-radius:11px!important;border:1px solid rgba(148,163,184,.20)!important;
+        background:rgba(148,163,184,.08)!important;color:#e2e8f0!important;
+        font-weight:800!important;cursor:pointer!important;
+      }
+      .openx-clean-theme-foot button:hover{background:rgba(148,163,184,.14)!important}
+      .openx-clean-theme-foot #openxCleanThemeApply{
+        background:linear-gradient(135deg,var(--openx-ui-accent),rgba(var(--openx-ui-rgb),.78))!important;
+        border-color:var(--openx-ui-accent)!important;color:#fff!important;
+        box-shadow:0 8px 20px rgba(var(--openx-ui-rgb),.25)!important;
+      }
       @media (max-width:620px){
-        .openx-clean-ui-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .openx-clean-ui-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+        .openx-clean-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      }
+      @media (max-width:460px){
+        .openx-clean-theme-body{padding:17px!important}
+        .openx-clean-ui-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
       }
     `;
     document.head.appendChild(style);
@@ -223,6 +385,10 @@
     document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-swatch')
       .forEach(btn=>btn.classList.toggle('selected',normalizeUIColor(btn.dataset.uiColor)===color));
 
+    const customTile=document.querySelector('#openxCleanUIColor .openx-clean-ui-custom');
+    const isPreset=document.querySelector(`#openxCleanUIColor .openx-clean-ui-swatch[data-ui-color="${color}"]`);
+    if(customTile) customTile.classList.toggle('selected',!isPreset);
+
     const custom=document.getElementById('openxCleanThemeUIColor');
     if(custom) custom.value=color;
 
@@ -236,6 +402,7 @@
   }
 
   function ready(){
+    ensureUIColorStyles();
     // Remove old UI if present, then create fresh UI.
     ['openxMenuFlyout','openxThemeModal','openxCleanFlyout','openxCleanThemeModal'].forEach(id => {
       const el=$(id); if(el) el.remove();
@@ -276,12 +443,15 @@
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#64748b" style="--ui-swatch:#64748b" title="Slate"><span class="openx-ui-dot"></span><span>Slate</span></button>
             <label class="openx-clean-ui-custom" title="Custom UI color"><span>Custom</span><input id="openxCleanThemeUIColor" type="color" value="#5d35ff" aria-label="Custom UI color"></label>
           </div>
-          <div class="openx-clean-ui-preview"><span class="openx-clean-ui-preview-dot" id="openxCleanUIColorPreviewDot"></span><span id="openxCleanUIColorPreviewText">Interface color: #7C3AED</span></div>
+          <div class="openx-clean-ui-preview"><span class="openx-clean-ui-preview-dot" id="openxCleanUIColorPreviewDot"></span><span id="openxCleanUIColorPreviewText">Interface color: #5D35FF</span></div>
         </div>
       </div>
       <div class="openx-clean-theme-foot"><button type="button" id="openxCleanThemeCancel">Cancel</button><button type="button" id="openxCleanThemeApply">Apply</button></div>
     </div>`;
     document.body.appendChild(modal);
+    // Apply the saved UI color immediately so the toolbar/interface is themed
+    // before the Theme dialog is opened.
+    applyUIColor(normalizeUIColor(localStorage.getItem('openx-ui-color')||'#5d35ff'));
 
     const title=$('openxCleanFlyTitle'), opts=$('openxCleanFlyOptions');
     let mode=null, pendingLayout=null, pendingBg=null, pendingUIColor=null, uiColorSnapshot=null;
@@ -317,7 +487,9 @@
     // Clone only the three main buttons: this deletes all old click listeners.
     ['openxImportMenuBtn','openxExportMenuBtn','openxThemeMenuBtn'].forEach(id=>{
       const old=$(id); if(!old) return;
-      const clean=old.cloneNode(true); old.replaceWith(clean);
+      const clean=old.cloneNode(true);
+      clean.removeAttribute('onclick');
+      old.replaceWith(clean);
       clean.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();
         if(id==='openxImportMenuBtn') openFly('import',clean);
         else if(id==='openxExportMenuBtn') openFly('export',clean);
