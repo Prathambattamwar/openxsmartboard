@@ -100,7 +100,49 @@
             mapboxgl: mapboxgl,
             placeholder: 'Search for places...'
         });
+
         map.addControl(geocoder, 'top-right');
+
+        // OpenX FIX: Mapbox's built-in geocoder clear (X) button can be swallowed
+        // by pointer handling in embedded/in-app viewers. Handle it explicitly.
+        (() => {
+            const isGeocoderClearButton = (target) => {
+                if (!(target instanceof Element)) return false;
+                return !!target.closest('.mapboxgl-ctrl-geocoder--button');
+            };
+
+            const forceClearGeocoder = (event) => {
+                if (!isGeocoderClearButton(event.target)) return;
+
+                event.preventDefault();
+                event.stopPropagation();
+                if (typeof event.stopImmediatePropagation === 'function') {
+                    event.stopImmediatePropagation();
+                }
+
+                try {
+                    // Official MapboxGeocoder API.
+                    geocoder.clear(event);
+                } catch (error) {
+                    // Fallback for plugin/browser edge cases.
+                    const input = document.querySelector('.mapboxgl-ctrl-geocoder--input');
+                    if (input) {
+                        input.value = '';
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+            };
+
+            // Capture phase makes the X work even when another Mapbox control
+            // or embedded-viewer handler consumes the normal click.
+            document.addEventListener('pointerdown', forceClearGeocoder, true);
+            document.addEventListener('click', forceClearGeocoder, true);
+            document.addEventListener('touchend', forceClearGeocoder, {
+                capture: true,
+                passive: false
+            });
+        })();
 
         // 3. Geolocation (Find My Location) - Top Right below Geocoder
         const geolocate = new mapboxgl.GeolocateControl({
