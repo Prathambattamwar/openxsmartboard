@@ -173,61 +173,30 @@
       html.openx-ui-color-active .sim-item::before{color:var(--openx-ui-accent)!important}
       html.openx-ui-color-active .sketchfab-card:hover{border-color:var(--openx-ui-accent)!important}
 
-      /* ICON CONTAINERS: tint the square behind each icon with the selected UI color.
-       * The SVG/icon artwork itself is intentionally NOT recolored. */
-      html.openx-ui-color-active .neon-toolbar .icon-box{
-        background:
-          linear-gradient(145deg,rgba(var(--openx-ui-rgb),.34),rgba(var(--openx-ui-rgb),.14)),
-          rgba(30,41,59,.72)!important;
-        border-color:rgba(var(--openx-ui-rgb),.42)!important;
-        box-shadow:
-          inset 0 1px 1px rgba(255,255,255,.10),
-          0 5px 14px rgba(var(--openx-ui-rgb),.12)!important;
-      }
-
-      /* Active icon container uses the exact selected color, while the icon
-       * remains governed by the existing SVG rules. */
-      html.openx-ui-color-active .neon-toolbar .tool.active .icon-box{
-        background:linear-gradient(135deg,var(--openx-ui-accent),rgba(var(--openx-ui-rgb),.82))!important;
-        border-color:var(--openx-ui-accent)!important;
-        box-shadow:
-          0 8px 20px rgba(var(--openx-ui-rgb),.28),
-          inset 0 2px 4px rgba(255,255,255,.22)!important;
-      }
-
-      /* Right-side page controls use the same selected-color icon tint. */
-      html.openx-ui-color-active .toolbar-right .icon-box{
-        background:
-          linear-gradient(145deg,rgba(var(--openx-ui-rgb),.34),rgba(var(--openx-ui-rgb),.14)),
-          rgba(30,41,59,.72)!important;
-        border-color:rgba(var(--openx-ui-rgb),.42)!important;
-      }
-
-      /* FINAL ICON-BACKGROUND OVERRIDE: the original CSS contains hard-coded
-       * !important colors for .icon-box and the active icon. Override those
-       * exact selectors with the currently selected UI color. Icons/SVGs are
-       * not recolored. */
+      /* UNIFIED ICON BUTTON BACKGROUNDS
+       * Every toolbar icon container uses exactly the same theme-derived
+       * background. The SVG/icon artwork itself is intentionally NOT recolored.
+       */
       html.openx-ui-color-active .neon-toolbar .tool .icon-box,
-      html.openx-ui-color-active .neon-toolbar .tool.active .icon-box,
       html.openx-ui-color-active .toolbar-profile-left .icon-box,
       html.openx-ui-color-active .toolbar-bottom .icon-box,
       html.openx-ui-color-active .toolbar-right .icon-box{
-        background:linear-gradient(145deg,
-          rgba(var(--openx-ui-rgb),.72),
-          rgba(var(--openx-ui-rgb),.40))!important;
+        background:var(--openx-ui-icon-bg)!important;
         border:1px solid rgba(var(--openx-ui-rgb),.78)!important;
         box-shadow:
           inset 0 1px 1px rgba(255,255,255,.18),
           0 5px 14px rgba(var(--openx-ui-rgb),.22)!important;
       }
 
+      /* Active state keeps the SAME fill as every other icon button.
+       * Selection is shown through the accent border/glow only.
+       */
       html.openx-ui-color-active .neon-toolbar .tool.active .icon-box{
-        background:linear-gradient(145deg,
-          var(--openx-ui-accent),
-          rgba(var(--openx-ui-rgb),.78))!important;
+        background:var(--openx-ui-icon-bg)!important;
         border-color:var(--openx-ui-accent)!important;
         box-shadow:
-          0 8px 20px rgba(var(--openx-ui-rgb),.36),
+          0 0 0 1px rgba(var(--openx-ui-rgb),.18),
+          0 8px 20px rgba(var(--openx-ui-rgb),.30),
           inset 0 2px 4px rgba(255,255,255,.22)!important;
       }
 
@@ -410,15 +379,19 @@
   function syncToolbarIconBackgrounds(color){
     const safe=normalizeUIColor(color);
     const rgb=hexToRgbString(safe);
-    const normalBg=`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`;
-    const activeBg=`linear-gradient(145deg,${safe},rgba(${rgb},.78))`;
-    document.querySelectorAll('.neon-toolbar .tool .icon-box, .toolbar-profile-left .icon-box, .toolbar-bottom .icon-box, .toolbar-right .icon-box').forEach(box=>{
+    const iconBg=`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`;
+    const iconSelector='.neon-toolbar .tool .icon-box, .toolbar-profile-left .icon-box, .toolbar-bottom .icon-box, .toolbar-right .icon-box';
+
+    // Keep every icon button on one identical fill. Active state changes only
+    // the border/glow so the button backgrounds never look mismatched.
+    document.querySelectorAll(iconSelector).forEach(box=>{
       const tool=box.closest('.tool');
       const active=!!tool && tool.classList.contains('active');
-      box.style.setProperty('background',active?activeBg:normalBg,'important');
+
+      box.style.setProperty('background',iconBg,'important');
       box.style.setProperty('border',`1px solid rgba(${rgb},${active?'.95':'.78'})`,'important');
       box.style.setProperty('box-shadow',active
-        ? `0 8px 20px rgba(${rgb},.36), inset 0 2px 4px rgba(255,255,255,.22)`
+        ? `0 0 0 1px rgba(${rgb},.18), 0 8px 20px rgba(${rgb},.30), inset 0 2px 4px rgba(255,255,255,.22)`
         : `inset 0 1px 1px rgba(255,255,255,.18), 0 5px 14px rgba(${rgb},.22)`,
         'important');
     });
@@ -463,8 +436,7 @@
       '--openx-ui-panel-bg':`linear-gradient(145deg,rgba(${rgb},.19),rgba(${rgb},.055)),rgba(11,16,28,.94)`,
       '--openx-ui-control-bg':`linear-gradient(180deg,rgba(${rgb},.10),rgba(${rgb},.035)),rgba(18,24,38,.92)`,
       '--openx-ui-active-bg':`linear-gradient(180deg,rgba(${rgb},.30),rgba(${rgb},.12)),rgba(18,24,38,.94)`,
-      '--openx-ui-icon-bg':`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`,
-      '--openx-ui-icon-active-bg':`linear-gradient(145deg,${color},rgba(${rgb},.78))`
+      '--openx-ui-icon-bg':`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`
     };
 
     Object.entries(vars).forEach(([name,value])=>{
