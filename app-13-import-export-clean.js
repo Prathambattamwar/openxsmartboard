@@ -94,7 +94,6 @@
       }
 
       /* Secondary interface controls/tiles. */
-      html.openx-ui-color-active .toolbar-container .tool,
       html.openx-ui-color-active .dropdown-menu button,
       html.openx-ui-color-active .popover button,
       html.openx-ui-color-active .horizontal-popover button,
@@ -119,9 +118,6 @@
       }
 
       /* Hover/active/selected state. */
-      html.openx-ui-color-active .toolbar-container .tool:hover,
-      html.openx-ui-color-active .toolbar-container .tool.active,
-      html.openx-ui-color-active .toolbar-container .tool.selected,
       html.openx-ui-color-active .dropdown-menu button:hover,
       html.openx-ui-color-active .popover button:hover,
       html.openx-ui-color-active .horizontal-popover button:hover,
@@ -141,6 +137,21 @@
         box-shadow:
           inset 0 0 0 1px rgba(var(--openx-ui-rgb),.22),
           0 0 18px rgba(var(--openx-ui-rgb),.16)!important;
+      }
+
+      /* TOOLBAR BUTTONS: no dark fill behind the icon.
+       * The toolbar itself remains themed; only the individual .tool button
+       * stays transparent. The .icon-box provides the visible icon surface.
+       */
+      html.openx-ui-color-active .toolbar-container .tool,
+      html.openx-ui-color-active .toolbar-container .tool:hover,
+      html.openx-ui-color-active .toolbar-container .tool.active,
+      html.openx-ui-color-active .toolbar-container .tool.selected,
+      html.openx-ui-color-active .toolbar-container .tool:focus,
+      html.openx-ui-color-active .toolbar-container .tool:active{
+        background:transparent!important;
+        border-color:transparent!important;
+        box-shadow:none!important;
       }
 
       /* Primary actions use the exact selected color. */
