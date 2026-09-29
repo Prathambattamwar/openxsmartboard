@@ -31,6 +31,8 @@
         --tb-border:rgba(93,53,255,.36);
         --tb-hover:rgba(93,53,255,.16);
         --tb-active:#5d35ff;
+        --openx-ui-icon-color:#ffffff;
+        --openx-ui-icon-rgb:255,255,255;
       }
 
       .openx-clean-ui-section{margin-top:28px}
@@ -41,12 +43,23 @@
         font:600 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
         cursor:pointer;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease
       }
-      .openx-clean-ui-swatch:hover{transform:translateY(-1px)}
+      .openx-clean-ui-swatch:hover,.openx-clean-icon-swatch:hover{transform:translateY(-1px)}
       .openx-clean-ui-swatch.selected{
         border-color:var(--openx-ui-accent)!important;
         box-shadow:0 0 0 2px rgba(var(--openx-ui-rgb),.14),0 0 18px rgba(var(--openx-ui-rgb),.18)!important;
         background:#fff!important
       }
+      .openx-clean-icon-swatch{
+        min-height:48px;padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:7px;
+        border:1px solid #d7deea;border-radius:10px;background:#f8fafc;color:#0f172a;
+        font:600 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+        cursor:pointer;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease
+      }
+      .openx-clean-icon-swatch.selected{
+        border-color:var(--openx-ui-accent)!important;
+        box-shadow:0 0 0 2px rgba(var(--openx-ui-rgb),.14),0 0 18px rgba(var(--openx-ui-rgb),.18)!important;
+      }
+      .openx-clean-icon-swatch .openx-ui-dot{background:var(--icon-swatch)}
       .openx-clean-ui-swatch .openx-ui-dot{
         width:14px;height:14px;flex:0 0 14px;border-radius:50%;background:var(--ui-swatch);
         border:1px solid rgba(15,23,42,.16);box-shadow:0 1px 4px rgba(0,0,0,.18)
@@ -210,7 +223,34 @@
           inset 0 2px 4px rgba(255,255,255,.22)!important;
       }
 
-      /* Keep icon colors untouched. */
+      /* ICON COLOR: independently control the artwork color without changing
+       * button/icon-box backgrounds. */
+      html.openx-ui-color-active .toolbar-container .tool{
+        color:var(--openx-ui-icon-color)!important;
+      }
+      html.openx-ui-color-active .toolbar-container .tool > .icon-box > svg,
+      html.openx-ui-color-active .toolbar-container .tool > svg{
+        stroke:var(--openx-ui-icon-color)!important;
+      }
+      html.openx-ui-color-active .toolbar-container .tool > .icon-box > svg *{
+        stroke:var(--openx-ui-icon-color)!important;
+      }
+      /* Profile is a filled glyph, so recolor its fill instead of its stroke. */
+      html.openx-ui-color-active #btnOpenProfile .icon-box > svg,
+      html.openx-ui-color-active #btnOpenProfile .icon-box > svg *{
+        fill:var(--openx-ui-icon-color)!important;
+        stroke:none!important;
+      }
+      /* Existing SVG/CSS icon artwork that uses currentColor follows the same value. */
+      html.openx-ui-color-active .toolbar-container .tool .openx-new-icon{
+        color:var(--openx-ui-icon-color)!important;
+      }
+      html.openx-ui-color-active .toolbar-container .tool .openx-new-icon *{
+        stroke:var(--openx-ui-icon-color)!important;
+        fill:currentColor!important;
+      }
+
+      /* Keep icon controls (range/checkbox) in sync with the UI accent, not the icon color. */
       html.openx-ui-color-active input[type="range"],
       html.openx-ui-color-active input[type="checkbox"]{accent-color:var(--openx-ui-accent)!important}
       html.openx-ui-color-active input[type="range"]::-webkit-slider-thumb{border-color:var(--openx-ui-accent)!important}
@@ -302,12 +342,12 @@
       .openx-clean-ui-grid{
         display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;
       }
-      .openx-clean-ui-swatch,.openx-clean-ui-custom{
+      .openx-clean-ui-swatch,.openx-clean-icon-swatch,.openx-clean-ui-custom{
         min-height:62px!important;height:62px!important;width:100%!important;
         position:relative!important;overflow:hidden!important;
         border:1px solid rgba(255,255,255,.17)!important;border-radius:13px!important;
         cursor:pointer!important;
-        background:var(--ui-swatch,rgba(30,41,59,.72))!important;color:#fff!important;
+        background:var(--ui-swatch,var(--icon-swatch,rgba(30,41,59,.72)))!important;color:#fff!important;
         display:flex!important;align-items:flex-end!important;justify-content:flex-start!important;
         padding:8px!important;
         font:800 11px/1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
@@ -315,22 +355,22 @@
         box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 14px rgba(0,0,0,.18)!important;
         transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease!important;
       }
-      .openx-clean-ui-swatch::before{
+      .openx-clean-ui-swatch::before,.openx-clean-icon-swatch::before{
         content:""!important;position:absolute!important;inset:0!important;pointer-events:none!important;
         background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 42%,rgba(0,0,0,.20))!important;
       }
-      .openx-clean-ui-swatch .openx-ui-dot{
+      .openx-clean-ui-swatch .openx-ui-dot,.openx-clean-icon-swatch .openx-ui-dot{
         width:13px!important;height:13px!important;flex:0 0 13px!important;border-radius:50%!important;
-        position:relative!important;z-index:2!important;background:var(--ui-swatch)!important;
+        position:relative!important;z-index:2!important;background:var(--ui-swatch,var(--icon-swatch))!important;
         border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 1px 4px rgba(0,0,0,.28)!important;
       }
-      .openx-clean-ui-swatch span:last-child,.openx-clean-ui-custom span{
+      .openx-clean-ui-swatch span:last-child,.openx-clean-icon-swatch span:last-child,.openx-clean-ui-custom span{
         position:relative!important;z-index:2!important;margin-left:5px!important;
       }
-      .openx-clean-ui-swatch:hover,.openx-clean-ui-custom:hover{
+      .openx-clean-ui-swatch:hover,.openx-clean-icon-swatch:hover,.openx-clean-ui-custom:hover{
         transform:translateY(-2px)!important;border-color:rgba(255,255,255,.40)!important;
       }
-      .openx-clean-ui-swatch.selected,.openx-clean-ui-custom.selected{
+      .openx-clean-ui-swatch.selected,.openx-clean-icon-swatch.selected,.openx-clean-ui-custom.selected{
         outline:3px solid var(--openx-ui-accent)!important;outline-offset:2px!important;
         border-color:#fff!important;
         box-shadow:0 0 0 1px var(--openx-ui-accent),0 8px 22px rgba(var(--openx-ui-rgb),.28)!important;
@@ -386,6 +426,26 @@
   }
   function normalizeUIColor(value){return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value):'#7c3aed'}
   function hexToRgbString(hex){const h=normalizeUIColor(hex).slice(1);return `${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)}`}
+  function syncToolbarIconColors(color){
+    const safe=normalizeUIColor(color);
+    const selector='.toolbar-container .tool > .icon-box > svg, .toolbar-container .tool > svg';
+    document.querySelectorAll(selector).forEach(svg=>{
+      svg.style.setProperty('stroke',safe,'important');
+      const btn=svg.closest('.tool');
+      if(btn) btn.style.setProperty('color',safe,'important');
+      if(btn && btn.id==='btnOpenProfile'){
+        svg.style.setProperty('fill',safe,'important');
+        svg.style.setProperty('stroke','none','important');
+        svg.querySelectorAll('*').forEach(node=>{
+          node.style.setProperty('fill',safe,'important');
+          node.style.setProperty('stroke','none','important');
+        });
+      } else {
+        svg.querySelectorAll('*').forEach(node=>node.style.setProperty('stroke',safe,'important'));
+      }
+    });
+  }
+
   function syncToolbarIconBackgrounds(color){
     const safe=normalizeUIColor(color);
     const rgb=hexToRgbString(safe);
@@ -414,6 +474,7 @@
     const refresh=()=>{
       const color=normalizeUIColor(document.documentElement.dataset.openxUiColor || localStorage.getItem('openx-ui-color') || '#5d35ff');
       syncToolbarIconBackgrounds(color);
+      syncToolbarIconColors(normalizeUIColor(document.documentElement.dataset.openxUiIconColor || localStorage.getItem('openx-ui-icon-color') || '#ffffff'));
     };
     const observer=new MutationObserver(mutations=>{
       if(mutations.some(m=>m.type==='attributes' && m.attributeName==='class')) refresh();
@@ -446,7 +507,9 @@
       '--openx-ui-panel-bg':`linear-gradient(145deg,rgba(${rgb},.19),rgba(${rgb},.055)),rgba(11,16,28,.94)`,
       '--openx-ui-control-bg':`linear-gradient(180deg,rgba(${rgb},.10),rgba(${rgb},.035)),rgba(18,24,38,.92)`,
       '--openx-ui-active-bg':`linear-gradient(180deg,rgba(${rgb},.30),rgba(${rgb},.12)),rgba(18,24,38,.94)`,
-      '--openx-ui-icon-bg':`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`
+      '--openx-ui-icon-bg':`linear-gradient(145deg,rgba(${rgb},.72),rgba(${rgb},.40))`,
+      '--openx-ui-icon-color':normalizeUIColor(document.documentElement.dataset.openxUiIconColor || localStorage.getItem('openx-ui-icon-color') || '#ffffff'),
+      '--openx-ui-icon-rgb':hexToRgbString(normalizeUIColor(document.documentElement.dataset.openxUiIconColor || localStorage.getItem('openx-ui-icon-color') || '#ffffff'))
     };
 
     Object.entries(vars).forEach(([name,value])=>{
@@ -456,6 +519,7 @@
     root.dataset.openxUiColor=color;
     root.classList.add('openx-ui-color-active');
     syncToolbarIconBackgrounds(color);
+    syncToolbarIconColors(normalizeUIColor(root.dataset.openxUiIconColor || localStorage.getItem('openx-ui-icon-color') || '#ffffff'));
     ensureToolbarIconObserver();
 
     document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-swatch')
@@ -521,6 +585,23 @@
           </div>
           <div class="openx-clean-ui-preview"><span class="openx-clean-ui-preview-dot" id="openxCleanUIColorPreviewDot"></span><span id="openxCleanUIColorPreviewText">Interface color: #5D35FF</span></div>
         </div>
+
+        <div class="openx-clean-ui-section" id="openxCleanIconColor">
+          <div class="openx-clean-label">Icon Color</div>
+          <div class="openx-clean-ui-grid" role="group" aria-label="Choose icon color">
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#ffffff" style="--icon-swatch:#ffffff" title="White"><span class="openx-ui-dot"></span><span>White</span></button>
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#e2e8f0" style="--icon-swatch:#e2e8f0" title="Silver"><span class="openx-ui-dot"></span><span>Silver</span></button>
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#0f172a" style="--icon-swatch:#0f172a" title="Black"><span class="openx-ui-dot"></span><span>Black</span></button>
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#38bdf8" style="--icon-swatch:#38bdf8" title="Sky"><span class="openx-ui-dot"></span><span>Sky</span></button>
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#22d3ee" style="--icon-swatch:#22d3ee" title="Cyan"><span class="openx-ui-dot"></span><span>Cyan</span></button>
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#a78bfa" style="--icon-swatch:#a78bfa" title="Lavender"><span class="openx-ui-dot"></span><span>Lavender</span></button>
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#facc15" style="--icon-swatch:#facc15" title="Yellow"><span class="openx-ui-dot"></span><span>Yellow</span></button>
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#4ade80" style="--icon-swatch:#4ade80" title="Green"><span class="openx-ui-dot"></span><span>Green</span></button>
+            <button type="button" class="openx-clean-icon-swatch" data-icon-color="#fb7185" style="--icon-swatch:#fb7185" title="Pink"><span class="openx-ui-dot"></span><span>Pink</span></button>
+            <label class="openx-clean-ui-custom" title="Custom icon color"><span>Custom</span><input id="openxCleanThemeIconColor" type="color" value="#ffffff" aria-label="Custom icon color"></label>
+          </div>
+          <div class="openx-clean-ui-preview"><span class="openx-clean-ui-preview-dot" id="openxCleanIconColorPreviewDot"></span><span id="openxCleanIconColorPreviewText">Icon color: #FFFFFF</span></div>
+        </div>
       </div>
       <div class="openx-clean-theme-foot"><button type="button" id="openxCleanThemeCancel">Cancel</button><button type="button" id="openxCleanThemeApply">Apply</button></div>
     </div>`;
@@ -528,9 +609,10 @@
     // Apply the saved UI color immediately so the toolbar/interface is themed
     // before the Theme dialog is opened.
     applyUIColor(normalizeUIColor(localStorage.getItem('openx-ui-color')||'#5d35ff'));
+    applyUIIconColor(normalizeUIColor(localStorage.getItem('openx-ui-icon-color')||'#ffffff'));
 
     const title=$('openxCleanFlyTitle'), opts=$('openxCleanFlyOptions');
-    let mode=null, pendingLayout=null, pendingBg=null, pendingUIColor=null, uiColorSnapshot=null;
+    let mode=null, pendingLayout=null, pendingBg=null, pendingUIColor=null, uiColorSnapshot=null, pendingIconColor=null, iconColorSnapshot=null;
     const importItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['🎬 Video','video'],['📓 Notebook','notebook']];
     const exportItems=[['🖼 Image','image'],['📄 PDF','pdf'],['📊 PPT','ppt'],['📝 Editable PDF','editable-pdf']];
 
@@ -545,12 +627,37 @@
       fly.style.top=Math.min(window.innerHeight-300,Math.max(8,r.top))+'px';
       fly.classList.remove('hidden');
     }
-    function closeTheme(restoreUIColor=false){if(restoreUIColor&&uiColorSnapshot) applyUIColor(uiColorSnapshot);modal.classList.add('hidden');}
+    function applyUIIconColor(color){
+      const safe=normalizeUIColor(color);
+      document.documentElement.dataset.openxUiIconColor=safe;
+      document.documentElement.style.setProperty('--openx-ui-icon-color',safe,'important');
+      document.documentElement.style.setProperty('--openx-ui-icon-rgb',hexToRgbString(safe),'important');
+      syncToolbarIconColors(safe);
+      document.querySelectorAll('#openxCleanIconColor .openx-clean-icon-swatch')
+        .forEach(btn=>btn.classList.toggle('selected',normalizeUIColor(btn.dataset.iconColor)===safe));
+      const custom=document.getElementById('openxCleanThemeIconColor');
+      const isPreset=document.querySelector(`#openxCleanIconColor .openx-clean-icon-swatch[data-icon-color="${safe}"]`);
+      const customTile=document.querySelector('#openxCleanIconColor .openx-clean-ui-custom');
+      if(customTile) customTile.classList.toggle('selected',!isPreset);
+      if(custom) custom.value=safe;
+      const dot=document.getElementById('openxCleanIconColorPreviewDot');
+      const label=document.getElementById('openxCleanIconColorPreviewText');
+      if(dot){dot.style.background=safe;dot.style.boxShadow=`0 0 0 4px rgba(${hexToRgbString(safe)},.14),0 0 16px rgba(${hexToRgbString(safe)},.24)`;}
+      if(label) label.textContent='Icon color: '+safe.toUpperCase();
+    }
+
+    function closeTheme(restoreUIColor=false){
+      if(restoreUIColor&&uiColorSnapshot) applyUIColor(uiColorSnapshot);
+      if(restoreUIColor&&iconColorSnapshot) applyUIIconColor(iconColorSnapshot);
+      modal.classList.add('hidden');
+    }
     function openTheme(){
       pendingLayout=localStorage.getItem('smartboard_bgPattern')||'plain';
       pendingBg=localStorage.getItem('smartboard_bgColor')||'#ffffff';
       pendingUIColor=normalizeUIColor(localStorage.getItem('openx-ui-color')||'#5d35ff');
+      pendingIconColor=normalizeUIColor(localStorage.getItem('openx-ui-icon-color')||'#ffffff');
       uiColorSnapshot=pendingUIColor;
+      iconColorSnapshot=pendingIconColor;
       $('openxCleanCustomColor').value=/^#[0-9a-f]{6}$/i.test(pendingBg)?pendingBg:'#ffffff';
       refreshTheme(); modal.classList.remove('hidden');
     }
@@ -558,6 +665,7 @@
       document.querySelectorAll('#openxCleanLayouts button').forEach(b=>b.classList.toggle('selected',b.dataset.layout===pendingLayout));
       document.querySelectorAll('#openxCleanColors button').forEach(b=>b.classList.toggle('selected',b.dataset.bg.toLowerCase()===String(pendingBg).toLowerCase()));
       applyUIColor(normalizeUIColor(pendingUIColor||'#5d35ff'));
+      applyUIIconColor(normalizeUIColor(pendingIconColor||'#ffffff'));
     }
 
     // Clone only the three main buttons: this deletes all old click listeners.
@@ -632,6 +740,18 @@
       applyUIColor(pendingUIColor);
       refreshTheme();
     });
+    $('openxCleanIconColor').addEventListener('click',e=>{
+      const b=e.target.closest('button[data-icon-color]');
+      if(!b) return;
+      pendingIconColor=normalizeUIColor(b.dataset.iconColor);
+      applyUIIconColor(pendingIconColor);
+      refreshTheme();
+    });
+    $('openxCleanThemeIconColor').addEventListener('input',e=>{
+      pendingIconColor=normalizeUIColor(e.target.value);
+      applyUIIconColor(pendingIconColor);
+      refreshTheme();
+    });
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden'))closeTheme(true)});
     $('openxCleanThemeApply').onclick=()=>{
       try{
@@ -644,6 +764,11 @@
         localStorage.setItem('openx-ui-color',chosenUI);
         uiColorSnapshot=chosenUI;
         applyUIColor(chosenUI);
+        const chosenIcon=normalizeUIColor(pendingIconColor||'#ffffff');
+        localStorage.setItem('openx-ui-icon-color',chosenIcon);
+        document.documentElement.dataset.openxUiIconColor=chosenIcon;
+        iconColorSnapshot=chosenIcon;
+        applyUIIconColor(chosenIcon);
         if(typeof redrawBoard==='function') redrawBoard();
       }catch(err){console.error('Theme apply error',err);}
       closeTheme();
