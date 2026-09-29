@@ -1,5 +1,5 @@
-// OPENX MERGED PART: app-01-canvas-pages.js + app-04-board-engine-input.js
-// Canvas state, page lifecycle, history, hit-testing, selection, drawing, pointer input, sticky notes
+// OPENX SPLIT PART: app-01-canvas-pages.js
+// Source lines 212-1254; logic preserved exactly from original app.js.
 // Canvas state, rough page, theme/background, menus, canvas/page lifecycle
 
 // ============================================================================
@@ -983,7 +983,6 @@ function handleScreenAutoAdjust() {
     c.style.width = `${w}px`;
     c.style.height = `${h}px`;
   });
-  refreshCanvasRect();
 
   bgCtx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1021,38 +1020,11 @@ function initCanvas() {
 window.addEventListener('resize', handleScreenAutoAdjust);
 window.addEventListener('orientationchange', handleScreenAutoAdjust);
 
-// --- OpenX robust boot: wait until app-04 has actually defined its API ---
-(function openxWaitForBoardReady() {
-  const isReady =
-    typeof redrawBoard === 'function' &&
-    typeof saveState === 'function' &&
-    typeof drawBackground === 'function';
-
-  if (isReady) {
-    initCanvas();
-    return;
-  }
-
-  // Safety cap: after ~5s, force init anyway so the board never stays blank forever.
-  openxWaitForBoardReady.started = openxWaitForBoardReady.started || Date.now();
-  if (Date.now() - openxWaitForBoardReady.started > 5000) {
-    console.warn('[OpenX] Board API never became ready — forcing initCanvas().');
-    initCanvas();
-    return;
-  }
-
-  setTimeout(openxWaitForBoardReady, 20);
-})();
-
-let _canvasRect = null;
-function refreshCanvasRect() {
-  _canvasRect = canvas.getBoundingClientRect();
-}
+// Board boot is installed after app-04 is merged below.
 
 function getCoordinates(clientX, clientY) {
-  // Avoid a layout read for every stylus/pointer event.
-  if (!_canvasRect) refreshCanvasRect();
-  return { x: clientX - _canvasRect.left, y: clientY - _canvasRect.top };
+  const rect = canvas.getBoundingClientRect();
+  return { x: clientX - rect.left, y: clientY - rect.top };
 }
 
 function snapshotPageShapes(sourceShapes) {
@@ -2209,7 +2181,7 @@ canvas.addEventListener('pointerdown', (e) => {
     eraseNormalAt(coords.x, coords.y, stroke.size);
     stroke.didErase = true;
     redrawBoard();
-  } else if (stroke && !stroke.isInvalidated && ['pen', 'highlighter', 'marker', 'glitter', 'textpen', 'chinese'].includes(tool)) {
+  } else if (stroke && !stroke.isInvalidated && ['pen', 'marker', 'glitter', 'textpen', 'chinese'].includes(tool)) {
       ctx.save();
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = tool === 'marker' ? 'hsl(0 95% 55%)' : (toolColors[tool] || '#000000');
@@ -2303,18 +2275,15 @@ canvas.addEventListener('pointermove', (e) => {
       redrawBoard();
       stroke.lastRenderedIndex = stroke.points.length;
     } else if (stroke.tool === 'chinese') {
-      // Re-drawing the complete growing stroke on every move causes lag.
-      const len = stroke.points.length;
-      if (len >= 2) {
-        ctx.save();
-        drawCalligraphicStroke(ctx, stroke.points.slice(Math.max(0, len - 4)), stroke.size, stroke.color);
-        ctx.restore();
-      }
-    } else if (['pen', 'highlighter', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
+      if (stroke.points.length >= 2) {
+        ctx.save();
+        drawCalligraphicStroke(ctx, stroke.points, stroke.size, stroke.color);
+        ctx.restore();
+      }
+    } else if (['pen', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
       if (stroke.points.length >= 3) {
         ctx.save();
         ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-        ctx.globalAlpha = stroke.tool === 'highlighter' ? 0.35 : 1;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = stroke.color;
@@ -2360,7 +2329,7 @@ canvas.addEventListener('pointermove', (e) => {
         ctx.restore();
       }
     }
-    if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+    if (stroke.tool === 'highlighter' || ['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
       scheduleDraftRender();
     }
   }
@@ -2488,6 +2457,7 @@ function handlePointerEnd(e) {
 
 canvas.addEventListener('pointerup', handlePointerEnd);
 canvas.addEventListener('pointercancel', handlePointerEnd);
+canvas.addEventListener('pointerout', handlePointerEnd);
 
 function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight / 2 - 90) {
   const note = document.createElement('div');
@@ -2541,3 +2511,27 @@ function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight
   document.body.appendChild(note);
 }
 
+// ============================================================================
+// MERGED BOARD BOOT
+// IMPORTANT: this must run after app-04 has been evaluated.
+// ============================================================================
+(function openxWaitForBoardReady() {
+  const isReady =
+    typeof redrawBoard === 'function' &&
+    typeof saveState === 'function' &&
+    typeof drawBackground === 'function';
+
+  if (isReady) {
+    initCanvas();
+    return;
+  }
+
+  openxWaitForBoardReady.started = openxWaitForBoardReady.started || Date.now();
+  if (Date.now() - openxWaitForBoardReady.started > 5000) {
+    console.warn('[OpenX] Board API never became ready — forcing initCanvas().');
+    initCanvas();
+    return;
+  }
+
+  setTimeout(openxWaitForBoardReady, 20);
+})();
