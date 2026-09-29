@@ -144,7 +144,6 @@
       }
 
       /* Primary actions use the exact selected color. */
-      html.openx-ui-color-active #btnAddPage,
       html.openx-ui-color-active #openxCleanThemeApply,
       html.openx-ui-color-active #openxThemeApply,
       html.openx-ui-color-active .openx-primary-action,
