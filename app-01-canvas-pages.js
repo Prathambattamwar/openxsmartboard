@@ -983,6 +983,7 @@ function handleScreenAutoAdjust() {
     c.style.width = `${w}px`;
     c.style.height = `${h}px`;
   });
+  refreshCanvasRect();
 
   bgCtx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1043,9 +1044,15 @@ window.addEventListener('orientationchange', handleScreenAutoAdjust);
   setTimeout(openxWaitForBoardReady, 20);
 })();
 
+let _canvasRect = null;
+function refreshCanvasRect() {
+  _canvasRect = canvas.getBoundingClientRect();
+}
+
 function getCoordinates(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  return { x: clientX - rect.left, y: clientY - rect.top };
+  // Avoid a layout read for every stylus/pointer event.
+  if (!_canvasRect) refreshCanvasRect();
+  return { x: clientX - _canvasRect.left, y: clientY - _canvasRect.top };
 }
 
 function snapshotPageShapes(sourceShapes) {

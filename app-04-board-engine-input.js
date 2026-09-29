@@ -932,7 +932,7 @@ canvas.addEventListener('pointerdown', (e) => {
     eraseNormalAt(coords.x, coords.y, stroke.size);
     stroke.didErase = true;
     redrawBoard();
-  } else if (stroke && !stroke.isInvalidated && ['pen', 'marker', 'glitter', 'textpen', 'chinese'].includes(tool)) {
+  } else if (stroke && !stroke.isInvalidated && ['pen', 'highlighter', 'marker', 'glitter', 'textpen', 'chinese'].includes(tool)) {
       ctx.save();
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = tool === 'marker' ? 'hsl(0 95% 55%)' : (toolColors[tool] || '#000000');
@@ -1026,15 +1026,18 @@ canvas.addEventListener('pointermove', (e) => {
       redrawBoard();
       stroke.lastRenderedIndex = stroke.points.length;
     } else if (stroke.tool === 'chinese') {
-      if (stroke.points.length >= 2) {
-        ctx.save();
-        drawCalligraphicStroke(ctx, stroke.points, stroke.size, stroke.color);
-        ctx.restore();
-      }
-    } else if (['pen', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
+      // Re-drawing the complete growing stroke on every move causes lag.
+      const len = stroke.points.length;
+      if (len >= 2) {
+        ctx.save();
+        drawCalligraphicStroke(ctx, stroke.points.slice(Math.max(0, len - 4)), stroke.size, stroke.color);
+        ctx.restore();
+      }
+    } else if (['pen', 'highlighter', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
       if (stroke.points.length >= 3) {
         ctx.save();
         ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+        ctx.globalAlpha = stroke.tool === 'highlighter' ? 0.35 : 1;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = stroke.color;
@@ -1080,7 +1083,7 @@ canvas.addEventListener('pointermove', (e) => {
         ctx.restore();
       }
     }
-    if (stroke.tool === 'highlighter' || ['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+    if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
       scheduleDraftRender();
     }
   }
@@ -1208,7 +1211,6 @@ function handlePointerEnd(e) {
 
 canvas.addEventListener('pointerup', handlePointerEnd);
 canvas.addEventListener('pointercancel', handlePointerEnd);
-canvas.addEventListener('pointerout', handlePointerEnd);
 
 function createStickyNote(x = window.innerWidth / 2 - 90, y = window.innerHeight / 2 - 90) {
   const note = document.createElement('div');
