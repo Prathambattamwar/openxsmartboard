@@ -754,6 +754,25 @@
       applyUIColor(pendingUIColor);
       refreshTheme();
     });
+    // Clicking the Custom tile itself must open the native color palette.
+    // The input is intentionally transparent for the aesthetic tile design,
+    // so explicitly invoke the browser picker when the tile text/background
+    // is clicked. The actual color input event still handles live preview.
+    document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-custom, #openxCleanIconColor .openx-clean-ui-custom').forEach(tile=>{
+      const input=tile.querySelector('input[type="color"]');
+      if(!input) return;
+      tile.addEventListener('click',e=>{
+        if(e.target===input) return;
+        e.preventDefault();
+        e.stopPropagation();
+        try{
+          if(typeof input.showPicker==='function') input.showPicker();
+          else input.click();
+        }catch(_){
+          try{ input.click(); }catch(__){}
+        }
+      });
+    });
     $('openxCleanIconColor').addEventListener('click',e=>{
       const b=e.target.closest('button[data-icon-color]');
       if(!b) return;
