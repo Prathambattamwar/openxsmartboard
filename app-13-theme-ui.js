@@ -396,8 +396,9 @@
       }
       .openx-clean-ui-custom input{
         position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
-        opacity:0!important;cursor:pointer!important;
+        opacity:0!important;cursor:pointer!important;pointer-events:none!important;
       }
+      .openx-clean-custom input{opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;position:absolute!important;}
       .openx-clean-ui-preview{
         margin-top:11px!important;min-height:38px!important;padding:8px 10px!important;
         display:flex!important;align-items:center!important;gap:9px!important;
@@ -427,6 +428,52 @@
         border-color:var(--openx-ui-accent)!important;color:#fff!important;
         box-shadow:0 8px 20px rgba(var(--openx-ui-rgb),.25)!important;
       }
+      /* CUSTOM SPECTRUM COLOR PICKER — app-local, no native browser popup */
+      .openx-custom-picker{
+        position:fixed!important;
+        width:164px!important;
+        padding:8px!important;
+        border:1px solid rgba(255,255,255,.28)!important;
+        border-radius:12px!important;
+        background:rgba(8,12,24,.98)!important;
+        box-shadow:0 18px 42px rgba(0,0,0,.48),0 0 24px rgba(var(--openx-ui-rgb),.16)!important;
+        z-index:2147483647!important;
+        opacity:1!important;
+      }
+      .openx-custom-picker.hidden{display:none!important}
+      .openx-custom-picker-title{
+        font-size:10px!important;font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important;
+        color:#cbd5e1!important;margin:1px 2px 7px!important;
+      }
+      .openx-custom-spectrum{
+        position:relative!important;width:148px!important;height:138px!important;
+        border-radius:8px!important;overflow:hidden!important;cursor:crosshair!important;
+        border:1px solid rgba(255,255,255,.24)!important;
+        box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.28)!important;
+        background:
+          linear-gradient(to bottom,rgba(255,255,255,1) 0%,rgba(255,255,255,0) 48%,rgba(0,0,0,0) 52%,rgba(0,0,0,1) 100%),
+          linear-gradient(to right,#ff0000 0%,#ffff00 16.66%,#00ff00 33.33%,#00ffff 50%,#0000ff 66.66%,#ff00ff 83.33%,#ff0000 100%)!important;
+      }
+      .openx-custom-spectrum::after{
+        content:""!important;position:absolute!important;inset:0!important;pointer-events:none!important;
+        background:linear-gradient(to bottom,rgba(255,255,255,1) 0%,transparent 50%,rgba(0,0,0,1) 100%)!important;
+      }
+      .openx-custom-picker-cross{
+        position:absolute!important;width:12px!important;height:12px!important;border:2px solid #fff!important;
+        border-radius:50%!important;box-shadow:0 0 0 1px rgba(0,0,0,.65),0 1px 4px rgba(0,0,0,.65)!important;
+        transform:translate(-50%,-50%)!important;pointer-events:none!important;z-index:3!important;
+      }
+      .openx-custom-picker-value{
+        margin-top:7px!important;display:flex!important;align-items:center!important;gap:7px!important;
+        padding:6px 7px!important;border-radius:8px!important;
+        border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.045)!important;
+        color:#e2e8f0!important;font:700 10px/1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+      }
+      .openx-custom-picker-value-dot{
+        width:12px!important;height:12px!important;flex:0 0 12px!important;border-radius:50%!important;
+        border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 1px 4px rgba(0,0,0,.35)!important;
+      }
+
       @media (max-width:620px){
         .openx-clean-ui-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
         .openx-clean-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -580,7 +627,7 @@
         <div class="openx-clean-grid" id="openxCleanColors">
           <button type="button" data-bg="#ffffff" style="background:#fff;color:#111">White</button><button type="button" data-bg="#f8fafc" style="background:#f8fafc;color:#111">Light</button><button type="button" data-bg="#121212">Dark</button><button type="button" data-bg="#0f172a">Navy</button>
         </div>
-        <div class="openx-clean-custom"><span>Custom color</span><input id="openxCleanCustomColor" type="color" value="#ffffff"></div>
+        <div class="openx-clean-custom" id="openxCleanBackgroundCustom" title="Custom board background color"><span>Custom color</span><input id="openxCleanCustomColor" type="color" value="#ffffff" aria-label="Custom board background color"></div>
 
         <div class="openx-clean-ui-section" id="openxCleanUIColor">
           <div class="openx-clean-label">UI Color</div>
@@ -595,7 +642,7 @@
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#db2777" style="--ui-swatch:#db2777" title="Pink"><span class="openx-ui-dot"></span><span>Pink</span></button>
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#dc2626" style="--ui-swatch:#dc2626" title="Red"><span class="openx-ui-dot"></span><span>Red</span></button>
             <button type="button" class="openx-clean-ui-swatch" data-ui-color="#64748b" style="--ui-swatch:#64748b" title="Slate"><span class="openx-ui-dot"></span><span>Slate</span></button>
-            <label class="openx-clean-ui-custom" title="Custom UI color"><span>Custom</span><input id="openxCleanThemeUIColor" type="color" value="#5d35ff" aria-label="Custom UI color"></label>
+            <button type="button" class="openx-clean-ui-custom" id="openxCleanThemeUIColorTile" title="Custom UI color"><span>Custom</span><input id="openxCleanThemeUIColor" type="color" value="#5d35ff" aria-label="Custom UI color"></button>
           </div>
           <div class="openx-clean-ui-preview"><span class="openx-clean-ui-preview-dot" id="openxCleanUIColorPreviewDot"></span><span id="openxCleanUIColorPreviewText">Interface color: #5D35FF</span></div>
         </div>
@@ -612,7 +659,7 @@
             <button type="button" class="openx-clean-icon-swatch" data-icon-color="#facc15" style="--icon-swatch:#facc15" title="Yellow"><span class="openx-ui-dot"></span><span>Yellow</span></button>
             <button type="button" class="openx-clean-icon-swatch" data-icon-color="#4ade80" style="--icon-swatch:#4ade80" title="Green"><span class="openx-ui-dot"></span><span>Green</span></button>
             <button type="button" class="openx-clean-icon-swatch" data-icon-color="#fb7185" style="--icon-swatch:#fb7185" title="Pink"><span class="openx-ui-dot"></span><span>Pink</span></button>
-            <label class="openx-clean-ui-custom" title="Custom icon color"><span>Custom</span><input id="openxCleanThemeIconColor" type="color" value="#ffffff" aria-label="Custom icon color"></label>
+            <button type="button" class="openx-clean-ui-custom" id="openxCleanThemeIconColorTile" title="Custom icon color"><span>Custom</span><input id="openxCleanThemeIconColor" type="color" value="#ffffff" aria-label="Custom icon color"></button>
           </div>
           <div class="openx-clean-ui-preview"><span class="openx-clean-ui-preview-dot" id="openxCleanIconColorPreviewDot"></span><span id="openxCleanIconColorPreviewText">Icon color: #FFFFFF</span></div>
         </div>
@@ -620,6 +667,103 @@
       <div class="openx-clean-theme-foot"><button type="button" id="openxCleanThemeCancel">Cancel</button><button type="button" id="openxCleanThemeApply">Apply</button></div>
     </div>`;
     document.body.appendChild(modal);
+
+    // App-local spectrum picker used by every Theme custom-color control.
+    const spectrumPicker=document.createElement('div');
+    spectrumPicker.id='openxCustomSpectrumPicker';
+    spectrumPicker.className='openx-custom-picker hidden';
+    spectrumPicker.innerHTML=`<div class="openx-custom-picker-title">Custom Color</div>
+      <div class="openx-custom-spectrum"><div class="openx-custom-picker-cross"></div></div>
+      <div class="openx-custom-picker-value"><span class="openx-custom-picker-value-dot"></span><span class="openx-custom-picker-value-text">#FFFFFF</span></div>`;
+    document.body.appendChild(spectrumPicker);
+    const spectrum=spectrumPicker.querySelector('.openx-custom-spectrum');
+    const cross=spectrumPicker.querySelector('.openx-custom-picker-cross');
+    const valueDot=spectrumPicker.querySelector('.openx-custom-picker-value-dot');
+    const valueText=spectrumPicker.querySelector('.openx-custom-picker-value-text');
+    let spectrumTarget=null;
+
+    function hsvToHex(h,s,v){
+      h=((h%360)+360)%360; s=Math.max(0,Math.min(1,s)); v=Math.max(0,Math.min(1,v));
+      const c=v*s, x=c*(1-Math.abs((h/60)%2-1)), m=v-c;
+      let r=0,g=0,b=0;
+      if(h<60){r=c;g=x;} else if(h<120){r=x;g=c;} else if(h<180){g=c;b=x;} else if(h<240){g=x;b=c;} else if(h<300){r=x;b=c;} else {r=c;b=x;}
+      const n=z=>Math.round((z+m)*255).toString(16).padStart(2,'0');
+      return '#'+n(r)+n(g)+n(b);
+    }
+    function hexToHsv(hex){
+      const h=normalizeUIColor(hex).slice(1);
+      let r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255;
+      const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+      let hue=0;
+      if(d){
+        if(max===r) hue=60*(((g-b)/d)%6);
+        else if(max===g) hue=60*((b-r)/d+2);
+        else hue=60*((r-g)/d+4);
+      }
+      if(hue<0)hue+=360;
+      const sat=max===0?0:d/max;
+      return {h:hue,s:sat,v:max};
+    }
+    function setSpectrumMarker(hex){
+      const hsv=hexToHsv(hex);
+      const w=spectrum.clientWidth||148,h=spectrum.clientHeight||138;
+      let y;
+      if(hsv.v>=.999)y=(hsv.s*.5)*h;
+      else y=(.5+(1-hsv.v)*.5)*h;
+      const x=(hsv.h/360)*w;
+      cross.style.left=Math.max(2,Math.min(w-2,x))+'px';
+      cross.style.top=Math.max(2,Math.min(h-2,y))+'px';
+    }
+    function openSpectrum(kind,anchor,initial){
+      spectrumTarget={kind,anchor};
+      const safe=normalizeUIColor(initial);
+      valueDot.style.background=safe; valueText.textContent=safe.toUpperCase();
+      spectrumPicker.classList.remove('hidden');
+      const r=anchor.getBoundingClientRect();
+      const pw=spectrumPicker.offsetWidth||164, ph=spectrumPicker.offsetHeight||195;
+      let left=r.left;
+      if(left+pw>window.innerWidth-8) left=window.innerWidth-pw-8;
+      if(left<8)left=8;
+      let top=r.bottom+8;
+      if(top+ph>window.innerHeight-8) top=r.top-ph-8;
+      if(top<8)top=8;
+      spectrumPicker.style.left=left+'px';
+      spectrumPicker.style.top=top+'px';
+      setSpectrumMarker(safe);
+    }
+    function closeSpectrum(){spectrumTarget=null;spectrumPicker.classList.add('hidden');}
+    function pickSpectrum(e){
+      if(!spectrumTarget)return;
+      const r=spectrum.getBoundingClientRect();
+      const x=Math.max(0,Math.min(r.width,e.clientX-r.left));
+      const y=Math.max(0,Math.min(r.height,e.clientY-r.top));
+      const h=(x/Math.max(1,r.width))*360;
+      const t=y/Math.max(1,r.height);
+      const s=Math.min(1,t*2);
+      const v=1-Math.max(0,(t-.5)*2);
+      const color=hsvToHex(h,s,v);
+      valueDot.style.background=color; valueText.textContent=color.toUpperCase();
+      cross.style.left=x+'px'; cross.style.top=y+'px';
+      if(spectrumTarget.kind==='ui'){
+        pendingUIColor=color; applyUIColor(color);
+      }else if(spectrumTarget.kind==='icon'){
+        pendingIconColor=color; applyUIIconColor(color);
+      }else if(spectrumTarget.kind==='bg'){
+        pendingBg=color;
+        const bgInput=$('openxCleanCustomColor'); if(bgInput)bgInput.value=color;
+        if(typeof updateTheme==='function')updateTheme(color);
+        if(typeof redrawBoard==='function')redrawBoard();
+      }
+    }
+    let spectrumDragging=false;
+    spectrum.addEventListener('pointerdown',e=>{spectrumDragging=true;spectrum.setPointerCapture?.(e.pointerId);pickSpectrum(e);});
+    spectrum.addEventListener('pointermove',e=>{if(spectrumDragging)pickSpectrum(e);});
+    spectrum.addEventListener('pointerup',()=>{spectrumDragging=false;});
+    spectrum.addEventListener('pointercancel',()=>{spectrumDragging=false;});
+    document.addEventListener('pointerdown',e=>{
+      if(!spectrumPicker.classList.contains('hidden') && !spectrumPicker.contains(e.target) && !e.target.closest('.openx-clean-custom,.openx-clean-ui-custom')) closeSpectrum();
+    });
+
     // Apply the saved UI color immediately so the toolbar/interface is themed
     // before the Theme dialog is opened.
     applyUIColor(normalizeUIColor(localStorage.getItem('openx-ui-color')||'#5d35ff'));
@@ -661,6 +805,7 @@
     }
 
     function closeTheme(restoreUIColor=false){
+      closeSpectrum();
       if(restoreUIColor&&uiColorSnapshot) applyUIColor(uiColorSnapshot);
       if(restoreUIColor&&iconColorSnapshot) applyUIIconColor(iconColorSnapshot);
       modal.classList.add('hidden');
@@ -754,24 +899,18 @@
       applyUIColor(pendingUIColor);
       refreshTheme();
     });
-    // Clicking the Custom tile itself must open the native color palette.
-    // The input is intentionally transparent for the aesthetic tile design,
-    // so explicitly invoke the browser picker when the tile text/background
-    // is clicked. The actual color input event still handles live preview.
-    document.querySelectorAll('#openxCleanUIColor .openx-clean-ui-custom, #openxCleanIconColor .openx-clean-ui-custom').forEach(tile=>{
-      const input=tile.querySelector('input[type="color"]');
-      if(!input) return;
-      tile.addEventListener('click',e=>{
-        if(e.target===input) return;
-        e.preventDefault();
-        e.stopPropagation();
-        try{
-          if(typeof input.showPicker==='function') input.showPicker();
-          else input.click();
-        }catch(_){
-          try{ input.click(); }catch(__){}
-        }
-      });
+    // Open the app-local spectrum picker instead of the browser-native color dialog.
+    $('openxCleanBackgroundCustom').addEventListener('click',e=>{
+      e.preventDefault(); e.stopPropagation();
+      openSpectrum('bg',$('openxCleanBackgroundCustom'),pendingBg||'#ffffff');
+    });
+    $('openxCleanThemeUIColorTile').addEventListener('click',e=>{
+      e.preventDefault(); e.stopPropagation();
+      openSpectrum('ui',$('openxCleanThemeUIColorTile'),pendingUIColor||'#5d35ff');
+    });
+    $('openxCleanThemeIconColorTile').addEventListener('click',e=>{
+      e.preventDefault(); e.stopPropagation();
+      openSpectrum('icon',$('openxCleanThemeIconColorTile'),pendingIconColor||'#ffffff');
     });
     $('openxCleanIconColor').addEventListener('click',e=>{
       const b=e.target.closest('button[data-icon-color]');
