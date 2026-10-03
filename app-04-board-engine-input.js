@@ -233,16 +233,30 @@ function pointInsideSelection(x, y, padding = 10) {
 }
 
 function getResizeHandleAtPosition(x, y) {
-  const b = getSelectionBounds();
-  if (!b) return null;
-  const handles = {
-    nw: { x:b.minX, y:b.minY }, ne:{ x:b.maxX, y:b.minY },
-    sw: { x:b.minX, y:b.maxY }, se:{ x:b.maxX, y:b.maxY }
-  };
-  for (const [corner, pt] of Object.entries(handles)) {
-    if (Math.hypot(x-pt.x, y-pt.y) <= 18) return { corner, bounds:b };
-  }
-  return null;
+  const b = getSelectionBounds();
+  if (!b) return null;
+
+  const midX = (b.minX + b.maxX) / 2;
+  const midY = (b.minY + b.maxY) / 2;
+
+  // 4 corners + vertical (top/bottom) + horizontal (left/right)
+  const handles = {
+    nw: { x: b.minX, y: b.minY },
+    ne: { x: b.maxX, y: b.minY },
+    sw: { x: b.minX, y: b.maxY },
+    se: { x: b.maxX, y: b.maxY },
+    t:  { x: midX,   y: b.minY },
+    b:  { x: midX,   y: b.maxY },
+    l:  { x: b.minX, y: midY },
+    r:  { x: b.maxX, y: midY }
+  };
+
+  for (const [corner, pt] of Object.entries(handles)) {
+    if (Math.hypot(x - pt.x, y - pt.y) <= 18) {
+      return { corner, bounds: b };
+    }
+  }
+  return null;
 }
 
 function cloneSelectionGeometry(shape) {
@@ -256,52 +270,101 @@ function cloneSelectionGeometry(shape) {
 }
 
 function beginSelectionResize(handleInfo, pointerX, pointerY) {
-  const b = handleInfo.bounds;
-  const opposite = {
-    nw:{x:b.maxX,y:b.maxY}, ne:{x:b.minX,y:b.maxY},
-    sw:{x:b.maxX,y:b.minY}, se:{x:b.minX,y:b.minY}
-  }[handleInfo.corner];
-  selectionResizeState = {
-    corner:handleInfo.corner, bounds:{...b}, anchor:opposite,
-    startPointer:{x:pointerX,y:pointerY}, items:selectedShapes.map(cloneSelectionGeometry)
-  };
+  const b = handleInfo.bounds;
+  const midX = (b.minX + b.maxX) / 2;
+  const midY = (b.minY + b.maxY) / 2;
+
+  // The stationary anchor point depends on which handle is dragged
+  const anchors = {
+    nw: { x: b.maxX, y: b.maxY },
+    ne: { x: b.minX, y: b.maxY },
+    sw: { x: b.maxX, y: b.minY },
+    se: { x: b.minX, y: b.minY },
+    t:  { x: midX,   y: b.maxY },
+    b:  { x: midX,   y: b.minY },
+    l:  { x: b.maxX, y: midY },
+    r:  { x: b.minX, y: midY }
+  };
+
+  selectionResizeState = {
+    corner: handleInfo.corner,
+    bounds: { ...b },
+    anchor: anchors[handleInfo.corner],
+    startPointer: { x: pointerX, y: pointerY },
+    items: selectedShapes.map(cloneSelectionGeometry)
+  };
 }
 
 function resizeSelectedGroup(pointerX, pointerY) {
-  const state = selectionResizeState;
-  if (!state) return;
-  const { bounds:b, anchor, corner } = state;
-  const startCorner = {
-    nw:{x:b.minX,y:b.minY}, ne:{x:b.maxX,y:b.minY},
-    sw:{x:b.minX,y:b.maxY}, se:{x:b.maxX,y:b.maxY}
-  }[corner];
-  const baseDx = startCorner.x-anchor.x, baseDy = startCorner.y-anchor.y;
-  const currDx = pointerX-anchor.x, currDy = pointerY-anchor.y;
-  const sx = Math.abs(baseDx) > .001 ? currDx/baseDx : 1;
-  const sy = Math.abs(baseDy) > .001 ? currDy/baseDy : 1;
-  let scale = Math.abs(sx) < Math.abs(sy) ? Math.abs(sx) : Math.abs(sy);
-  scale = Math.max(0.08, Math.min(20, scale));
-  state.items.forEach(orig => {
-    const s = orig.shape;
-    const tx = v => anchor.x + (v-anchor.x) * scale;
-    const ty = v => anchor.y + (v-anchor.y) * scale;
-    if (s.tool === 'line') {
-      s.x1=tx(orig.x1); s.y1=ty(orig.y1); s.x2=tx(orig.x2); s.y2=ty(orig.y2);
-      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
-    } else if (s.tool === 'circle') {
-      s.x=tx(orig.x); s.y=ty(orig.y); s.radius=Math.max(1, Math.abs(orig.radius||1)*scale);
-      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
-    } else if (orig.points) {
-      s.points = orig.points.map(pt => ({...pt, x:tx(pt.x), y:ty(pt.y)}));
-      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
-    } else {
-      if (orig.x != null) s.x=tx(orig.x);
-      if (orig.y != null) s.y=ty(orig.y);
-      if (orig.w != null) s.w=Math.max(1, Math.abs(orig.w)*scale);
-      if (orig.h != null) s.h=Math.max(1, Math.abs(orig.h)*scale);
-      if (orig.size != null) s.size=Math.max(1, orig.size*scale);
-    }
-  });
+  const state = selectionResizeState;
+  if (!state) return;
+
+  const { bounds: b, anchor, corner } = state;
+  const midX = (b.minX + b.maxX) / 2;
+  const midY = (b.minY + b.maxY) / 2;
+
+  const startHandles = {
+    nw: { x: b.minX, y: b.minY },
+    ne: { x: b.maxX, y: b.minY },
+    sw: { x: b.minX, y: b.maxY },
+    se: { x: b.maxX, y: b.maxY },
+    t:  { x: midX,   y: b.minY },
+    b:  { x: midX,   y: b.maxY },
+    l:  { x: b.minX, y: midY },
+    r:  { x: b.maxX, y: midY }
+  };
+
+  const startPt = startHandles[corner];
+  const baseDx = startPt.x - anchor.x;
+  const baseDy = startPt.y - anchor.y;
+  const currDx = pointerX - anchor.x;
+  const currDy = pointerY - anchor.y;
+
+  let sx = 1;
+  let sy = 1;
+
+  // Pure vertical resize
+  if (corner === 't' || corner === 'b') {
+    sy = Math.abs(baseDy) > 0.001 ? Math.max(0.08, currDy / baseDy) : 1;
+    sx = 1;
+  }
+  // Pure horizontal resize
+  else if (corner === 'l' || corner === 'r') {
+    sx = Math.abs(baseDx) > 0.001 ? Math.max(0.08, currDx / baseDx) : 1;
+    sy = 1;
+  }
+  // Corner resize (proportional scale)
+  else {
+    const rawSx = Math.abs(baseDx) > 0.001 ? currDx / baseDx : 1;
+    const rawSy = Math.abs(baseDy) > 0.001 ? currDy / baseDy : 1;
+    const scale = Math.max(0.08, Math.min(20, Math.min(Math.abs(rawSx), Math.abs(rawSy))));
+    sx = scale;
+    sy = scale;
+  }
+
+  state.items.forEach(orig => {
+    const s = orig.shape;
+    const tx = v => anchor.x + (v - anchor.x) * sx;
+    const ty = v => anchor.y + (v - anchor.y) * sy;
+
+    if (s.tool === 'line') {
+      s.x1 = tx(orig.x1);
+      s.y1 = ty(orig.y1);
+      s.x2 = tx(orig.x2);
+      s.y2 = ty(orig.y2);
+    } else if (s.tool === 'circle') {
+      s.x = tx(orig.x);
+      s.y = ty(orig.y);
+      s.radius = Math.max(2, Math.abs(orig.radius || 1) * Math.max(sx, sy));
+    } else if (orig.points) {
+      s.points = orig.points.map(pt => ({ x: tx(pt.x), y: ty(pt.y) }));
+    } else {
+      if (orig.x != null) s.x = tx(orig.x);
+      if (orig.y != null) s.y = ty(orig.y);
+      if (orig.w != null) s.w = Math.max(5, Math.abs(orig.w) * sx);
+      if (orig.h != null) s.h = Math.max(5, Math.abs(orig.h) * sy);
+    }
+  });
 }
 
 function pointInPolygon(point, polygon) {
@@ -518,10 +581,17 @@ function redrawBoard() {
       const handleSize = 12;
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#5d35ff';
-      [[minX,minY],[maxX,minY],[minX,maxY],[maxX,maxY]].forEach(([hx,hy]) => {
-        ctx.fillRect(hx-handleSize/2, hy-handleSize/2, handleSize, handleSize);
-        ctx.strokeRect(hx-handleSize/2, hy-handleSize/2, handleSize, handleSize);
-      });
+      const midX = (minX + maxX) / 2;
+      const midY = (minY + maxY) / 2;
+      // 4 corners + top/bottom + left/right edge handles.
+      const allHandles = [
+        [minX, minY], [maxX, minY], [minX, maxY], [maxX, maxY],
+        [midX, minY], [midX, maxY], [minX, midY], [maxX, midY]
+      ];
+      allHandles.forEach(([hx, hy]) => {
+        ctx.fillRect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+        ctx.strokeRect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+      });
     }
     ctx.restore();
   }
