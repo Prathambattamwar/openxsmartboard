@@ -80,6 +80,102 @@ function getClusters(pointersMap, radius) {
 
 let draftRenderFrame = null;
 
+// ============================================================================
+// LOW-LATENCY INK ENGINE
+// - Uses pointerrawupdate when the browser exposes it.
+// - Consumes coalesced stylus samples so no hardware points are thrown away.
+// - Renders only the newly arrived segment instead of rebuilding the stroke.
+// - Keeps the existing finalized shape/export rendering unchanged.
+// ============================================================================
+const LOW_LATENCY_INK_TOOLS = new Set([
+  'pen', 'highlighter', 'marker', 'glitter', 'textpen', 'chinese'
+]);
+
+function getPointerSamples(e) {
+  if (typeof e.getCoalescedEvents === 'function') {
+    const samples = e.getCoalescedEvents();
+    if (samples && samples.length) return samples;
+  }
+  return [e];
+}
+
+function drawLiveInkSegment(stroke, from, to, sampleIndex) {
+  if (!from || !to) return;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = stroke.tool === 'highlighter' ? 0.35 : 1;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = stroke.size;
+
+  if (stroke.tool === 'marker') {
+    // Fast live rainbow segment. The final stroke is still rendered by
+    // drawRainbowStroke() when the pointer is released.
+    const hue = (sampleIndex * 3.6) % 360;
+    ctx.strokeStyle = `hsl(${hue} 95% 55%)`;
+  } else {
+    ctx.strokeStyle = stroke.color;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function handleLowLatencyInkMove(e, isRawUpdate = false) {
+  const pointerId = e.pointerId;
+  const stroke = activePointers.get(pointerId);
+  if (!stroke || stroke.isInvalidated || !LOW_LATENCY_INK_TOOLS.has(stroke.tool)) return false;
+
+  // pointerrawupdate arrives before pointermove on browsers that support it.
+  // Ignore a later pointermove carrying the same/older hardware sample.
+  const eventTime = Number.isFinite(e.timeStamp) ? e.timeStamp : 0;
+  if (!isRawUpdate && stroke.lastRawEventTime != null && eventTime <= stroke.lastRawEventTime) {
+    return true;
+  }
+  if (isRawUpdate) stroke.lastRawEventTime = eventTime;
+
+  const samples = getPointerSamples(e);
+  for (const sample of samples) {
+    const sampleTime = Number.isFinite(sample.timeStamp) ? sample.timeStamp : eventTime;
+    if (sampleTime <= (stroke.lastInputTime ?? -Infinity)) continue;
+
+    const point = getCoordinates(sample.clientX, sample.clientY);
+    const previous = stroke.points[stroke.points.length - 1];
+    stroke.points.push(point);
+    stroke.lastInputTime = sampleTime;
+
+    // Chinese remains on its specialized pressure/speed renderer.
+    if (stroke.tool === 'chinese') {
+      const len = stroke.points.length;
+      if (len >= 2) {
+        ctx.save();
+        drawCalligraphicStroke(ctx, stroke.points.slice(Math.max(0, len - 4)), stroke.size, stroke.color);
+        ctx.restore();
+      }
+      continue;
+    }
+
+    if (previous) {
+      drawLiveInkSegment(stroke, previous, point, stroke.points.length - 1);
+    } else {
+      ctx.save();
+      ctx.fillStyle = stroke.color;
+      ctx.globalAlpha = stroke.tool === 'highlighter' ? 0.35 : 1;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, stroke.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  stroke.lastRenderedIndex = stroke.points.length;
+  return true;
+}
+
 function scheduleDraftRender() {
   needsDraftRender = true;
   if (draftRenderFrame !== null) return;
@@ -984,13 +1080,15 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 
   activePointers.set(e.pointerId, {
-    tool: tool,
-    color: toolColors[tool] || '#000000',
-    size: toolSizes[tool] || 4,
-    points: [coords],
-    lastRenderedIndex: 1,
-    isInvalidated: false
-  });
+    tool: tool,
+    color: toolColors[tool] || '#000000',
+    size: toolSizes[tool] || 4,
+    points: [coords],
+    lastRenderedIndex: 1,
+    lastInputTime: Number.isFinite(e.timeStamp) ? e.timeStamp : 0,
+    lastRawEventTime: null,
+    isInvalidated: false
+  });
 
   processEraserClusters();
 
@@ -1014,50 +1112,61 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 
+// Hardware-level pointer samples are delivered ahead of the normal pointermove
+// event on supported browsers. This is the primary path for zero-added-latency ink.
+if ('onpointerrawupdate' in window) {
+  canvas.addEventListener('pointerrawupdate', (e) => {
+    if (handleLowLatencyInkMove(e, true)) e.preventDefault();
+  }, { passive: false });
+}
+
 canvas.addEventListener('pointermove', (e) => {
-  e.preventDefault();
-  const coords = getCoordinates(e.clientX, e.clientY);
+  e.preventDefault();
 
-  if (currentTool === 'selected-eraser' && selectedEraserLasso?.pointerId === e.pointerId) {
-    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for (const evt of events) {
-      const next = getCoordinates(evt.clientX, evt.clientY);
-      const pts = selectedEraserLasso.points;
-      const prev = pts[pts.length - 1];
-      // Ignore tiny pointer jitter. This makes the dotted lasso smooth even
-      // with a finger or a high-frequency stylus.
-      if (!prev || Math.hypot(next.x - prev.x, next.y - prev.y) >= 2.2) pts.push(next);
-    }
-    redrawBoard();
-    return;
-  }
+  // Freehand ink is handled immediately by pointerrawupdate / coalesced samples.
+  // Returning here avoids duplicate work on the later pointermove event.
+  if (handleLowLatencyInkMove(e, false)) return;
 
-  if (currentTool === 'select') {
-    const dx = coords.x - dragStartX;
-    const dy = coords.y - dragStartY;
+  const coords = getCoordinates(e.clientX, e.clientY);
 
-    if (isResizing && selectionResizeState) {
-      resizeSelectedGroup(coords.x, coords.y);
-      redrawBoard();
-      return;
-    }
+  if (currentTool === 'selected-eraser' && selectedEraserLasso?.pointerId === e.pointerId) {
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const evt of events) {
+      const next = getCoordinates(evt.clientX, evt.clientY);
+      const pts = selectedEraserLasso.points;
+      const prev = pts[pts.length - 1];
+      if (!prev || Math.hypot(next.x - prev.x, next.y - prev.y) >= 2.2) pts.push(next);
+    }
+    redrawBoard();
+    return;
+  }
 
-    if (isDragging) {
-      if (selectedShapes.length > 0) {
-        selectedShapes.forEach(selectedShape => {
-          if (['rect', 'circle', 'image', 'video', 'text', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(selectedShape.tool)) {
-            selectedShape.x += dx;
-            selectedShape.y += dy;
-          } else if (selectedShape.tool === 'line') {
-            selectedShape.x1 += dx;
-            selectedShape.y1 += dy;
-            selectedShape.x2 += dx;
-            selectedShape.y2 += dy;
-          } else if (selectedShape.points) {
-            selectedShape.points.forEach(p => { p.x += dx; p.y += dy; });
-          }
-        });
-      } else if (lassoBox && lassoBox.pointerId === e.pointerId) {
+  if (currentTool === 'select') {
+    const dx = coords.x - dragStartX;
+    const dy = coords.y - dragStartY;
+
+    if (isResizing && selectionResizeState) {
+      resizeSelectedGroup(coords.x, coords.y);
+      redrawBoard();
+      return;
+    }
+
+    if (isDragging) {
+      if (selectedShapes.length > 0) {
+        selectedShapes.forEach(selectedShape => {
+          if (['rect', 'circle', 'image', 'video', 'text', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(selectedShape.tool)) {
+            selectedShape.x += dx;
+            selectedShape.y += dy;
+          } else if (selectedShape.tool === 'line') {
+            selectedShape.x1 += dx;
+            selectedShape.y1 += dy;
+            selectedShape.x2 += dx;
+            selectedShape.y2 += dy;
+          } else if (selectedShape.points) {
+            selectedShape.points.forEach(p => { p.x += dx; p.y += dy; });
+          }
+        });
+      } else if (lassoBox && lassoBox.pointerId === e.pointerId) {
         const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
         for (const evt of events) {
           const next = getCoordinates(evt.clientX, evt.clientY);
@@ -1067,96 +1176,36 @@ canvas.addEventListener('pointermove', (e) => {
         }
       }
       dragStartX = coords.x;
-      dragStartY = coords.y;
-      redrawBoard();
-      return;
-    }
-  }
+      dragStartY = coords.y;
+      redrawBoard();
+      return;
+    }
+  }
 
-  if (!activePointers.has(e.pointerId)) return;
+  const stroke = activePointers.get(e.pointerId);
+  if (!stroke || stroke.isInvalidated) return;
 
-  const stroke = activePointers.get(e.pointerId);
-  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-  
-  for (let i = 0; i < events.length; i++) {
-    stroke.points.push(getCoordinates(events[i].clientX, events[i].clientY));
-  }
+  const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const evt of events) {
+    const next = getCoordinates(evt.clientX, evt.clientY);
+    stroke.points.push(next);
 
-  if (activePointers.size >= 2 || activeErasers.size > 0) {
-    processEraserClusters();
-  }
+    if (stroke.tool === 'eraser') {
+      eraseNormalAlongPath(stroke.lastErasePoint, next, stroke.size);
+      stroke.lastErasePoint = { ...next };
+    }
+  }
 
-  if (!stroke.isInvalidated) {
-    if (stroke.tool === 'eraser') {
-      const newest = stroke.points[stroke.points.length - 1];
-      eraseNormalAlongPath(stroke.lastErasePoint, newest, stroke.size);
-      stroke.lastErasePoint = { ...newest };
-      stroke.didErase = true;
-      showNormalEraserCursor(e.clientX, e.clientY, stroke.size);
-      redrawBoard();
-      stroke.lastRenderedIndex = stroke.points.length;
-    } else if (stroke.tool === 'chinese') {
-      // Re-drawing the complete growing stroke on every move causes lag.
-      const len = stroke.points.length;
-      if (len >= 2) {
-        ctx.save();
-        drawCalligraphicStroke(ctx, stroke.points.slice(Math.max(0, len - 4)), stroke.size, stroke.color);
-        ctx.restore();
-      }
-    } else if (['pen', 'highlighter', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
-      if (stroke.points.length >= 3) {
-        ctx.save();
-        ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-        ctx.globalAlpha = stroke.tool === 'highlighter' ? 0.35 : 1;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = stroke.color;
-        const eraserSize = stroke.isPalm ? (PALM_ERASER_RADIUS * 2) : stroke.size;
-        ctx.lineWidth = stroke.tool === 'eraser' ? eraserSize : stroke.size;
+  if (activePointers.size >= 2 || activeErasers.size > 0) processEraserClusters();
 
-        ctx.beginPath();
-        let idx = stroke.lastRenderedIndex;
-        
-        if (idx === 1) {
-          ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
-          const midX = (stroke.points[1].x + stroke.points[2].x) / 2;
-          const midY = (stroke.points[1].y + stroke.points[2].y) / 2;
-          ctx.quadraticCurveTo(stroke.points[1].x, stroke.points[1].y, midX, midY);
-          stroke.lastRenderedIndex = 2;
-        }
-        
-        while (stroke.lastRenderedIndex < stroke.points.length - 1) {
-          idx = stroke.lastRenderedIndex;
-          const p0 = stroke.points[idx];
-          const p1 = stroke.points[idx+1];
-          
-          const prevMidX = (stroke.points[idx-1].x + p0.x) / 2;
-          const prevMidY = (stroke.points[idx-1].y + p0.y) / 2;
-          const nextMidX = (p0.x + p1.x) / 2;
-          const nextMidY = (p0.y + p1.y) / 2;
-          
-          ctx.moveTo(prevMidX, prevMidY);
-          ctx.quadraticCurveTo(p0.x, p0.y, nextMidX, nextMidY);
-          
-          stroke.lastRenderedIndex++;
-        }
-        
-        if (stroke.tool === 'glitter') {
-            ctx.lineWidth = stroke.size; ctx.stroke();
-            ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
-            ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
-        } else if (stroke.tool === 'marker') {
-            drawRainbowStroke(ctx, stroke.points, stroke.size);
-        } else {
-            ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
-    if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
-      scheduleDraftRender();
-    }
-  }
+  if (stroke.tool === 'eraser') {
+    stroke.didErase = true;
+    showNormalEraserCursor(e.clientX, e.clientY, stroke.size);
+    redrawBoard();
+    stroke.lastRenderedIndex = stroke.points.length;
+  } else if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+    scheduleDraftRender();
+  }
 });
 
 function handlePointerEnd(e) {
