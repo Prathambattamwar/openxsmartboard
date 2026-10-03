@@ -1031,7 +1031,16 @@ window.addEventListener('orientationchange', handleScreenAutoAdjust);
     typeof drawBackground === 'function';
 
   if (isReady) {
-    initCanvas();
+    // This file contains both app-01 and app-04. When they are merged,
+    // redrawBoard/saveState are already hoisted, so the old immediate
+    // initialization ran too early (before _canvasRect was initialized).
+    // Defer one macrotask so the entire merged module finishes evaluating
+    // and all lexical bindings/event handlers are initialized first.
+    setTimeout(() => {
+      try { initCanvas(); } catch (err) {
+        console.error('[OpenX] Canvas initialization failed:', err);
+      }
+    }, 0);
     return;
   }
 
