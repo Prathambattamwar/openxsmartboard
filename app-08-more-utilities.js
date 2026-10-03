@@ -70,16 +70,127 @@
 })();
 
 
-// ===== OPENX 3D WORLD — PARENT-SIDE EXIT HOTSPOT (FIXED) =====
-// The red Mapbox X is inside the 3D World iframe, so the parent page cannot
-// receive that iframe click directly. We place a transparent button ABOVE
-// the iframe at the same top-right position and handle the 3D World controls
-// with event delegation so this still works even though app-08 loads before
-// the final live viewer markup is parsed.
+// ===== OPENX 3D WORLD — LIVE VIEWER + EXIT FIX =====
+// The 3D World viewer markup may live inside an inert <template> in index.html.
+// Elements inside <template> are not rendered, so always create/use a LIVE
+// overlay attached directly to <body> before opening the iframe.
 (() => {
   'use strict';
 
   const byId = id => document.getElementById(id);
+  const isLive = el => !!el && document.body && document.body.contains(el);
+
+  function createLive3DWorldViewer() {
+    let overlay = byId('openx3DWorldOverlay');
+    let frame = byId('openx3DWorldFrame');
+
+    // A matching node can exist inside <template>; it is not a live DOM node.
+    if (!isLive(overlay) || !isLive(frame)) {
+      overlay = document.createElement('div');
+      overlay.id = 'openx3DWorldOverlay';
+      overlay.className = 'openx-3d-world-overlay hidden';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.innerHTML = `
+        <div class="openx-3d-world-frame">
+          <button id="close3DWorld" class="openx-3d-world-close" type="button" aria-label="Close 3D World">×</button>
+          <iframe id="openx3DWorldFrame" title="OpenX 3D World" allow="fullscreen; autoplay" allowfullscreen></iframe>
+        </div>`;
+
+      // Inline fallback styling guarantees the viewer is visible even when the
+      // host page CSS is loaded later or is overridden by another module.
+      Object.assign(overlay.style, {
+        position: 'fixed',
+        inset: '0',
+        display: 'flex',
+        alignItems: 'stretch',
+        justifyContent: 'stretch',
+        width: '100vw',
+        height: '100vh',
+        zIndex: '2147482999',
+        background: '#050816'
+      });
+
+      document.body.appendChild(overlay);
+      frame = overlay.querySelector('#openx3DWorldFrame');
+
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) close3DWorldHost(e);
+      }, true);
+    }
+
+    const shell = overlay.querySelector('.openx-3d-world-frame');
+    const closeButton = overlay.querySelector('#close3DWorld');
+
+    if (shell) {
+      Object.assign(shell.style, {
+        position: 'relative',
+        flex: '1 1 auto',
+        width: '100%',
+        height: '100%',
+        minWidth: '0',
+        minHeight: '0',
+        overflow: 'hidden',
+        isolation: 'isolate'
+      });
+    }
+
+    if (frame) {
+      Object.assign(frame.style, {
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        border: '0',
+        position: 'relative',
+        zIndex: '1'
+      });
+    }
+
+    if (closeButton && shell) {
+      Object.assign(closeButton.style, {
+        position: 'absolute',
+        top: '12px',
+        right: '12px',
+        width: '48px',
+        height: '48px',
+        minWidth: '48px',
+        minHeight: '48px',
+        margin: '0',
+        padding: '0',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxSizing: 'border-box',
+        zIndex: '2147483647',
+        pointerEvents: 'auto',
+        cursor: 'pointer',
+        border: '0',
+        borderRadius: '12px',
+        background: '#b53b3b',
+        color: '#fff',
+        fontSize: '30px',
+        lineHeight: '1',
+        fontWeight: '700',
+        opacity: '1',
+        visibility: 'visible',
+        appearance: 'none',
+        WebkitAppearance: 'none'
+      });
+
+      // Put the close button last so it is definitely painted above iframe.
+      shell.appendChild(closeButton);
+
+      if (!closeButton.__openx3DExitBound) {
+        closeButton.__openx3DExitBound = true;
+        const close = event => close3DWorldHost(event);
+        closeButton.addEventListener('pointerdown', close, true);
+        closeButton.addEventListener('pointerup', close, true);
+        closeButton.addEventListener('click', close, true);
+        closeButton.addEventListener('touchend', close, { capture: true, passive: false });
+      }
+    }
+
+    return { overlay, frame, shell, closeButton };
+  }
 
   function close3DWorldHost(e) {
     if (e) {
@@ -90,181 +201,81 @@
 
     const overlay = byId('openx3DWorldOverlay');
     const frame = byId('openx3DWorldFrame');
-    if (!overlay) return;
+    if (!isLive(overlay)) return;
 
     overlay.classList.add('hidden');
     overlay.setAttribute('aria-hidden', 'true');
     if (frame) frame.src = 'about:blank';
   }
 
-  function ensure3DExitHotspot() {
-    const overlay = byId('openx3DWorldOverlay');
-    const frame = byId('openx3DWorldFrame');
-    const shell = overlay?.querySelector('.openx-3d-world-frame');
-    const closeButton = byId('close3DWorld');
-    if (!overlay || !frame || !shell || !closeButton || !document.body.contains(overlay)) return;
-
-    // The 3D World is an iframe. Its Mapbox controls are inside that iframe,
-    // so the parent document cannot receive the iframe's X click. Put the
-    // OpenX close control ABOVE the iframe at the same top-right position.
-    Object.assign(shell.style, {
-      position: 'relative',
-      isolation: 'isolate',
-      overflow: 'hidden'
-    });
-
-    Object.assign(frame.style, {
-      position: 'relative',
-      zIndex: '1',
-      display: 'block'
-    });
-
-    Object.assign(closeButton.style, {
-      position: 'absolute',
-      top: '12px',
-      right: '12px',
-      width: '48px',
-      height: '48px',
-      minWidth: '48px',
-      minHeight: '48px',
-      margin: '0',
-      padding: '0',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      boxSizing: 'border-box',
-      zIndex: '2147483647',
-      pointerEvents: 'auto',
-      cursor: 'pointer',
-      border: '0',
-      borderRadius: '12px',
-      background: '#b53b3b',
-      color: '#ffffff',
-      fontSize: '30px',
-      lineHeight: '1',
-      fontWeight: '700',
-      opacity: '1',
-      visibility: 'visible',
-      transform: 'translateZ(0)',
-      WebkitAppearance: 'none',
-      appearance: 'none'
-    });
-
-    // Paint the parent close button after the iframe and wire it once.
-    if (closeButton.parentElement === shell) shell.appendChild(closeButton);
-    if (!closeButton.__openx3DExitBound) {
-      closeButton.__openx3DExitBound = true;
-      const close = event => close3DWorldHost(event);
-      closeButton.addEventListener('pointerdown', close, true);
-      closeButton.addEventListener('pointerup', close, true);
-      closeButton.addEventListener('click', close, true);
-      closeButton.addEventListener('touchend', close, { capture: true, passive: false });
+  function open3DWorld(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
     }
 
-    // Keep a small transparent shield around the visible X as an extra
-    // fallback for pointer/touch events that land on its rounded corners.
-    let hotspot = shell.querySelector('#openx3DWorldIframeExitHotspot');
-    if (!hotspot) {
-      hotspot = document.createElement('button');
-      hotspot.id = 'openx3DWorldIframeExitHotspot';
-      hotspot.type = 'button';
-      hotspot.setAttribute('aria-label', 'Exit 3D World');
-      Object.assign(hotspot.style, {
-        position: 'absolute',
-        top: '8px',
-        right: '8px',
-        width: '56px',
-        height: '56px',
-        padding: '0',
-        margin: '0',
-        border: '0',
-        borderRadius: '14px',
-        background: 'transparent',
-        color: 'transparent',
-        cursor: 'pointer',
-        zIndex: '2147483646',
-        pointerEvents: 'auto',
-        touchAction: 'manipulation',
-        WebkitTapHighlightColor: 'transparent',
-        opacity: '0'
-      });
-      const close = event => close3DWorldHost(event);
-      hotspot.addEventListener('pointerdown', close, true);
-      hotspot.addEventListener('pointerup', close, true);
-      hotspot.addEventListener('click', close, true);
-      hotspot.addEventListener('touchend', close, { capture: true, passive: false });
-      shell.appendChild(hotspot);
+    const menu = byId('moreDropdownMenu');
+    menu?.classList.add('hidden');
+
+    const { overlay, frame } = createLive3DWorldViewer();
+    if (!overlay || !frame) {
+      console.error('[OpenX] Could not create the live 3D World viewer.');
+      return;
     }
+
+    const worldUrl = new URL('./3D World.html', document.baseURI).href;
+    if (frame.src !== worldUrl) frame.src = worldUrl;
+
+    overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
   }
 
-  // DOM delegation: these elements are created later in index.html, after
-  // this script is loaded, so direct getElementById(...).addEventListener(...)
-  // at module-evaluation time is unreliable.
+  // Capture-phase delegation ensures this works even when #more3DWorld was
+  // created later or has another click listener attached to the same button.
   document.addEventListener('click', e => {
     const target = e.target instanceof Element ? e.target : null;
     if (!target) return;
 
-    const closeButton = target.closest('#close3DWorld');
-    if (closeButton) {
+    if (target.closest('#close3DWorld')) {
       close3DWorldHost(e);
       return;
     }
 
-    const openButton = target.closest('#more3DWorld');
-    if (openButton) {
-      e.preventDefault();
-      e.stopPropagation();
-
-      const overlay = byId('openx3DWorldOverlay');
-      const frame = byId('openx3DWorldFrame');
-      if (!overlay || !frame) return;
-
-      const worldUrl = new URL('./3D World.html', document.baseURI).href;
-      if (frame.src !== worldUrl) frame.src = worldUrl;
-
-      overlay.classList.remove('hidden');
-      overlay.setAttribute('aria-hidden', 'false');
-
-      ensure3DExitHotspot();
-      requestAnimationFrame(ensure3DExitHotspot);
-      setTimeout(ensure3DExitHotspot, 50);
+    if (target.closest('#more3DWorld')) {
+      // Do NOT depend on the static/inert #openx3DWorldOverlay in index.html.
+      // Build the live viewer here, then open it.
+      open3DWorld(e);
       return;
     }
 
-    // Also close when the user clicks the backdrop.
     if (target.id === 'openx3DWorldOverlay') {
       close3DWorldHost(e);
     }
   }, true);
 
-  function init3DExitHotspot() {
-    if (!byId('openx3DWorldOverlay') || !byId('openx3DWorldFrame')) return;
-    ensure3DExitHotspot();
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const overlay = byId('openx3DWorldOverlay');
+    if (isLive(overlay) && !overlay.classList.contains('hidden')) close3DWorldHost(e);
+  }, true);
 
-    if (!window.__openx3DExitResizeWired) {
-      window.__openx3DExitResizeWired = true;
-      window.addEventListener('resize', ensure3DExitHotspot, { passive: true });
-    }
-
-    if (!window.__openx3DExitObserver) {
-      const overlay = byId('openx3DWorldOverlay');
-      if (!overlay) return;
-      window.__openx3DExitObserver = new MutationObserver(() => {
-        if (!overlay.classList.contains('hidden')) ensure3DExitHotspot();
-      });
-      window.__openx3DExitObserver.observe(
-        overlay,
-        { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] }
-      );
-    }
-
-    window.__openxEnsure3DExitHotspot = ensure3DExitHotspot;
+  function init3DWorldViewer() {
+    // Create the live host only once the document body exists. The actual
+    // iframe is loaded only when the user clicks More > 3D World.
+    if (!document.body) return;
+    if (isLive(byId('openx3DWorldOverlay'))) return;
+    // No need to create the full viewer until the first open.
+    window.__openxOpen3DWorld = open3DWorld;
+    window.__openxEnsure3DExitHotspot = () => {
+      const viewer = createLive3DWorldViewer();
+      return viewer?.shell || null;
+    };
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init3DExitHotspot, { once: true });
+    document.addEventListener('DOMContentLoaded', init3DWorldViewer, { once: true });
   } else {
-    init3DExitHotspot();
+    init3DWorldViewer();
   }
 })();
 
