@@ -280,6 +280,162 @@
 })();
 
 
+// ===== OPENX STANDALONE LEARNING MODULES — LIVE VIEWER FIX =====
+// The module buttons can be parsed after this script and some versions of the
+// host HTML place viewer markup inside an inert <template>. Use delegated
+// capture-phase events and always create the viewer in the live <body>.
+(() => {
+  'use strict';
+
+  const MODULES = {
+    moreESP32Lab: {
+      key: 'esp32',
+      title: 'OpenX ESP32 Lab',
+      file: './OpenX_ESP32_Lab.html'
+    },
+    moreDailyAffairs: {
+      key: 'dailyAffairs',
+      title: 'OpenX Daily Affairs',
+      file: './OpenX_Daily_Affairs.html'
+    },
+    moreMolLab: {
+      key: 'mollab',
+      title: 'OpenX Mol Lab',
+      file: './OpenX_MolLab.html'
+    }
+  };
+
+  const byId = id => document.getElementById(id);
+  const isLive = el => !!el && !!document.body && document.body.contains(el);
+
+  function ensureModuleViewer(def) {
+    const overlayId = `openxModuleOverlay_${def.key}`;
+    const frameId = `openxModuleFrame_${def.key}`;
+
+    let overlay = byId(overlayId);
+    let frame = byId(frameId);
+
+    if (!isLive(overlay) || !isLive(frame)) {
+      overlay = document.createElement('div');
+      overlay.id = overlayId;
+      overlay.className = 'openx-module-overlay hidden';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.style.cssText = [
+        'position:fixed',
+        'inset:0',
+        'display:flex',
+        'align-items:stretch',
+        'justify-content:stretch',
+        'width:100vw',
+        'height:100vh',
+        'z-index:2147482998',
+        'background:rgba(5,8,22,.96)',
+        'backdrop-filter:blur(4px)'
+      ].join(';');
+
+      overlay.innerHTML = `
+        <div class="openx-module-frame" style="position:relative;width:100%;height:100%;overflow:hidden;background:#050816;">
+          <button class="openx-module-close" type="button" aria-label="Close ${def.title}" title="Close">×</button>
+          <iframe id="${frameId}" title="${def.title}" allow="fullscreen; autoplay; clipboard-read; clipboard-write" allowfullscreen style="display:block;width:100%;height:100%;border:0;background:#fff;"></iframe>
+        </div>`;
+
+      document.body.appendChild(overlay);
+      frame = overlay.querySelector(`#${frameId}`);
+
+      const close = event => {
+        if (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+        }
+        overlay.classList.add('hidden');
+        overlay.setAttribute('aria-hidden', 'true');
+        if (frame) frame.src = 'about:blank';
+      };
+
+      overlay.__openxClose = close;
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) close(e);
+      }, true);
+
+      const closeButton = overlay.querySelector('.openx-module-close');
+      if (closeButton) {
+        Object.assign(closeButton.style, {
+          position: 'absolute',
+          top: '14px',
+          right: '14px',
+          zIndex: '2147483647',
+          width: '48px',
+          height: '48px',
+          padding: '0',
+          margin: '0',
+          border: '0',
+          borderRadius: '12px',
+          background: '#b53b3b',
+          color: '#fff',
+          fontSize: '30px',
+          lineHeight: '1',
+          fontWeight: '700',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxSizing: 'border-box'
+        });
+        closeButton.addEventListener('pointerdown', close, true);
+        closeButton.addEventListener('pointerup', close, true);
+        closeButton.addEventListener('click', close, true);
+        closeButton.addEventListener('touchend', close, { capture: true, passive: false });
+      }
+    }
+
+    return { overlay, frame };
+  }
+
+  function openModule(def, event) {
+    if (!document.body) return;
+    event?.preventDefault();
+    event?.stopPropagation();
+    if (typeof event?.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+
+    byId('moreDropdownMenu')?.classList.add('hidden');
+
+    const { overlay, frame } = ensureModuleViewer(def);
+    if (!overlay || !frame) {
+      console.error(`[OpenX] Unable to create viewer for ${def.title}.`);
+      return;
+    }
+
+    const moduleUrl = new URL(def.file, document.baseURI).href;
+    if (frame.src !== moduleUrl) frame.src = moduleUrl;
+
+    overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    const button = target.closest('#moreESP32Lab, #moreDailyAffairs, #moreMolLab');
+    if (!button) return;
+
+    const def = MODULES[button.id];
+    if (def) openModule(def, event);
+  }, true);
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    for (const def of Object.values(MODULES)) {
+      const overlay = byId(`openxModuleOverlay_${def.key}`);
+      if (isLive(overlay) && !overlay.classList.contains('hidden')) {
+        overlay.__openxClose?.(event);
+      }
+    }
+  }, true);
+})();
+
+
 // Parent-side fallback for any 3D World module that sends a close message.
 window.addEventListener('message', event => {
   if (event?.data?.type !== 'OPENX_CLOSE_3D_WORLD') return;
