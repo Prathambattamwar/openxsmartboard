@@ -6,6 +6,16 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>OpenX Smartboard</title>
 <link href="styles.css" rel="stylesheet"/>
+<style id="openxCodingCompilerStyles">
+.openx-coding-compiler-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.78);backdrop-filter:blur(8px)}
+.openx-coding-compiler-overlay.hidden{display:none!important}
+.openx-coding-compiler-frame{position:relative;width:min(96vw,1400px);height:min(94vh,900px);background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.openx-coding-compiler-frame iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+.openx-coding-compiler-close{position:absolute;top:10px;right:10px;z-index:2;width:38px;height:38px;border:0;border-radius:999px;background:rgba(15,23,42,.92);color:#fff;font-size:26px;line-height:38px;text-align:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.openx-coding-compiler-close:hover{background:#111827}
+@media (max-width:700px){.openx-coding-compiler-frame{width:100vw;height:100vh;border-radius:0}.openx-coding-compiler-close{top:8px;right:8px}}
+</style>
+
 <!-- Export / Import support libraries -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -260,6 +270,7 @@
 /* Do not add or change icon boundaries/boxes */
 .tool { overflow: visible !important; }
 </style>
+
 <style id="openxCircuitLabIntegrationStyles">
 /* Circuit Lab is a separate HTML module. These styles only control its OpenX host overlay. */
 .openx-circuit-lab-overlay{position:fixed;inset:0;z-index:100050;background:rgba(4,7,12,.78);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:10px}
@@ -272,6 +283,7 @@
 .openx-circuit-lab-tile svg{display:block}
 @media(max-width:700px){.openx-circuit-lab-overlay{padding:0}.openx-circuit-lab-frame{border-radius:0}.openx-circuit-lab-close{right:8px;top:8px}}
 </style>
+
 <style id="openxPeriodicStyles">
 /* OPENX CLASSIC PERIODIC TABLE — replaces the old neon UI */
 .openx-periodic-modal{position:fixed;inset:0;z-index:10000050;background:rgba(8,15,25,.58);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
@@ -313,84 +325,21 @@
 .openx-upcoming-label{line-height:1.15;text-align:center}
 .openx-upcoming-badge{display:inline-block;margin-top:3px;padding:2px 6px;border-radius:999px;font-size:7px;line-height:1;font-weight:800;letter-spacing:.7px;background:rgba(99,102,241,.14);border:1px solid rgba(99,102,241,.32);color:#4f46e5}
 </style>
-</head>
-<body>
-<!-- OpenX intro video temporarily disabled for bandwidth testing. -->
 
-<!-- OPENX CODING COMPILER — standalone module viewer -->
+
+</head>
+<body class="openx-unlocked">
+<!-- OPENX CODING COMPILER — LIVE VIEWER (live DOM) -->
 <div class="openx-coding-compiler-overlay hidden" id="openxCodingCompilerOverlay" aria-hidden="true">
   <div class="openx-coding-compiler-frame">
     <button class="openx-coding-compiler-close" id="closeCodingCompiler" type="button" aria-label="Close Coding Compiler">×</button>
-    <iframe
-      id="openxCodingCompilerFrame"
-      title="OpenX Coding Compiler"
-      allow="clipboard-read; clipboard-write"
-      src="about:blank">
-    </iframe>
+    <iframe id="openxCodingCompilerFrame" title="OpenX Coding Compiler" allow="clipboard-read; clipboard-write"></iframe>
   </div>
 </div>
 
-<!-- ========================================== -->
-<!-- AUTHENTICATION & LICENSE OVERLAY           -->
-<!-- ========================================== -->
-<div id="authOverlay" style="position: fixed; inset: 0; background: #0f172a; z-index: 9999999; display: flex; align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-<div style="background: rgba(255, 255, 255, 0.03); padding: 40px 20px; border-radius: 24px; text-align: center; max-width: 600px; width: 95%; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 20px 40px rgba(0,0,0,0.5); backdrop-filter: blur(16px); animation: fadeIn 0.3s ease-out;">
-<!-- Step 1: Google Login -->
-<div id="authStepLogin">
-<img alt="OpenX Smartboard" src="./icon.png" style="width: 76px; height: 76px; object-fit: contain; border-radius: 18px; display: block; margin: 0 auto 20px auto;"/>
-<h2 style="color: white; margin-bottom: 8px; font-size: 24px; font-weight: 700;">Welcome to OpenX</h2>
-<p style="color: #94a3b8; margin-bottom: 32px; font-size: 15px;">Sign in to access your smartboard canvas.</p>
-<button id="btnGoogleLogin" style="background: white; color: #0f172a; border: none; padding: 14px 24px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; box-shadow: 0 4px 12px rgba(255,255,255,0.1); transition: transform 0.1s;">
-<svg style="width: 22px; height: 22px;" viewbox="0 0 24 24">
-<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
-<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
-<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"></path>
-<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path>
-</svg>
-      Sign in with Google
-    </button>
-</div>
-<!-- Step 2: License Key Input -->
-<div class="hidden" id="authStepKey" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-<div class="orbit-container" id="orbitContainer" style="margin-bottom: 20px; width: 120px; height: 120px; position: relative; display: flex; align-items: center; justify-content: center;">
-<div class="orbit" id="orbitArea" style="position: relative; width: 120px; height: 120px;">
-<svg class="orbit__ring" style="width: 120px; height: 120px; display: block;" viewbox="0 0 120 120">
-<circle class="orbit__path" cx="60" cy="60" r="48"></circle>
-</svg>
-<div class="orbit__hub" id="orbitHub" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: rgba(93, 53, 255, 0.15); border: 1px solid rgba(93, 53, 255, 0.35); border-radius: 14px; display: flex; align-items: center; justify-content: center; z-index: 2;">
-<svg class="key-icon" fill="none" id="keyIcon" stroke="#818cf8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="width: 22px; height: 22px;" viewbox="0 0 24 24"><path d="M21 2l-2 2m-1.5 1.5l1.5 1.5m-3 1.5l1.5 1.5M15 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-3 6a3 3 0 1 1 6 0 3 3 0 0 1-6 0z"></path></svg>
-<svg class="check-icon hidden" fill="none" id="checkIcon" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" style="width: 24px; height: 24px;" viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
-</div>
-</div>
-</div>
-<h2 style="color: white; margin-bottom: 8px; font-size: 1.55rem; font-weight: 700;">Activate License</h2>
-<p style="color: #94a3b8; font-size: 0.88rem; line-height: 1.45; max-width: 400px; margin-bottom: 24px;">
-         Enter your access key. If this is a new key, it will be <strong>permanently bound</strong> to your current Google account.
-        </p>
-<form id="licenseForm" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-<div class="key-inputs-container" id="keyInputsContainer" style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 20px; width: 100%; flex-wrap: wrap;">
-<div class="input-group" style="display: flex; gap: 5px;"><input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/></div>
-<span class="hyphen" style="color: #94a3b8; font-size: 1.1rem; font-weight: 700; padding: 0 1px;">-</span>
-<div class="input-group" style="display: flex; gap: 5px;"><input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/></div>
-<span class="hyphen" style="color: #94a3b8; font-size: 1.1rem; font-weight: 700; padding: 0 1px;">-</span>
-<div class="input-group" style="display: flex; gap: 5px;"><input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/></div>
-<span class="hyphen" style="color: #94a3b8; font-size: 1.1rem; font-weight: 700; padding: 0 1px;">-</span>
-<div class="input-group" style="display: flex; gap: 5px;"><input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/> <input autocomplete="off" class="key-box" maxlength="1" type="text"/></div>
-</div>
-<div class="status-message" id="statusMessage" style="font-size: 0.88rem; min-height: 20px; margin-bottom: 16px; font-weight: 500;"></div>
-<button class="primary-btn" disabled="" id="submitBtn" style="width: 100%; padding: 13px; border: none; border-radius: 12px; background-color: #5d35ff; color: #ffffff; font-size: 0.98rem; font-weight: 600; cursor: pointer; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(93, 53, 255, 0.3);" type="submit">
-<span class="btn-text">Unlock Smartboard</span>
-</button>
-</form>
-</div>
-<!-- Loading State -->
-<div class="hidden" id="authLoading" style="color: #94a3b8; font-size: 15px; margin-top: 24px;">
-<svg fill="none" height="28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="animation: spin 1s linear infinite; margin: 0 auto 12px auto; display: block;" viewbox="0 0 24 24" width="28"><line x1="12" x2="12" y1="2" y2="6"></line><line x1="12" x2="12" y1="18" y2="22"></line><line x1="4.93" x2="7.76" y1="4.93" y2="7.76"></line><line x1="16.24" x2="19.07" y1="16.24" y2="19.07"></line><line x1="2" x2="6" y1="12" y2="12"></line><line x1="18" x2="22" y1="12" y2="12"></line><line x1="4.93" x2="7.76" y1="19.07" y2="16.24"></line><line x1="16.24" x2="19.07" y1="7.76" y2="4.93"></line></svg>
-<span id="authLoadingText">Authenticating...</span>
-</div>
-<button class="hidden" id="btnLogout" style="background: transparent; color: #64748b; border: none; font-size: 13px; cursor: pointer; margin-top: 24px; transition: color 0.2s;">Sign out &amp; Use different account</button>
-</div>
-</div>
+
+<!-- Authentication/license gate removed: Smartboard starts unlocked. -->
+<!-- OpenX intro video temporarily disabled for bandwidth testing. -->
 <!-- ========================================== -->
 <!-- OPENX STYLUS PANEL (METALLIC + NEW PENS) -->
 <!-- ========================================== -->
@@ -425,11 +374,11 @@
 <button aria-label="Current color" class="openx-stylus-color-preview" id="openxStylusColorPreview" type="button"></button>
 </div>
 <div aria-label="Stylus tools" class="openx-stylus-tray" id="openxStylusTray">
-<!-- Exact required order: 1 Pen, 2 Rainbow Pen, 3 Highlighter, 4 Calligraphic Pen, 5 Text Pen, 6 Magic Pen -->
+<!-- Exact required order: 1 Pen, 2 Rainbow Pen, 3 Highlighter, 4 Chinese Pen, 5 Text Pen, 6 Magic Pen -->
 <button aria-label="Pen" class="openx-stylus-tool active" data-openx-name="Pen" data-openx-tool="pen" title="Pen" type="button"><span class="openx-tool-art pencil-art"></span></button>
 <button aria-label="Rainbow Pen" class="openx-stylus-tool" data-openx-name="Rainbow Pen" data-openx-tool="marker" title="Rainbow Pen" type="button"><span class="openx-tool-art brush-art"></span></button>
 <button aria-label="Highlighter" class="openx-stylus-tool" data-openx-name="Highlighter" data-openx-tool="highlighter" title="Highlighter" type="button"><span class="openx-tool-art highlighter-art"></span></button>
-<button aria-label="Calligraphic Pen" class="openx-stylus-tool" data-openx-name="Calligraphic Pen" data-openx-tool="chinese" title="Calligraphic Pen" type="button"><span class="openx-tool-art chinese-pen-art"></span></button>
+<button aria-label="Chinese Pen" class="openx-stylus-tool" data-openx-name="Chinese Pen" data-openx-tool="chinese" title="Chinese Pen" type="button"><span class="openx-tool-art chinese-pen-art"></span></button>
 <button aria-label="Text Pen" class="openx-stylus-tool" data-openx-name="Text Pen" data-openx-tool="textpen" title="Text Pen" type="button"><span class="openx-tool-art textpen-art"></span></button>
 <button aria-label="Magic Pen" class="openx-stylus-tool" data-openx-name="Magic Pen" data-openx-tool="glitter" title="Magic Pen" type="button"><span class="openx-tool-art magic-art"></span></button>
 </div>
@@ -518,9 +467,9 @@
 <div class="tool-group" style="position:relative;">
 <button class="tool" id="btnSelect" data-tool="select" title="Select"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"></path></svg></div><span class="tool-label">Select</span></button>
 </div>
-<div class="tool-group" style="position: relative;"><button class="tool active" id="btnStylusGroup" title="Stylus Tools"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></div><span class="tool-label">Stylus Tools</span></button><div class="horizontal-popover hidden" id="stylus-popover">
+<div class="tool-group" style="position: relative;"><button class="tool active" id="btnStylusGroup" title="Stylus Tools"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></div><span class="tool-label">Stylus</span></button><div class="horizontal-popover hidden" id="stylus-popover">
 <button class="tool active" data-tool="pen" title="Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button>
-<button class="tool" data-tool="chinese" title="Calligraphic Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" fill="currentColor" r="2"></circle></svg></button>
+<button class="tool" data-tool="chinese" title="Chinese Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" fill="currentColor" r="2"></circle></svg></button>
 <button class="tool" data-tool="highlighter" title="Highlighter"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M21 16l-9 9-9-9 9-9 9 9z"></path><path d="M16.5 11.5L21 7l-5-5-4.5 4.5"></path></svg></button>
 <button class="tool" data-tool="textpen" title="Text Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" x2="15" y1="20" y2="20"></line><line x1="12" x2="12" y1="4" y2="20"></line></svg></button>
 <button class="tool" data-tool="glitter" title="Glitter Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M12 2l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"></path></svg></button>
@@ -587,9 +536,9 @@
           <line x1="13.5" y1="14" x2="18.5" y2="14"/>
         </svg>
       </div>
-      <span class="tool-label">Geometry Tools</span>
+      <span class="tool-label">Geometry</span>
     </button><div class="dropdown-menu geometry-tools-dropdown hidden" id="geometryToolsDropdownMenu" style="width: 220px; bottom: 50px; left: -90px;">
-<div class="menu-section-title">Geometry Tools</div>
+<div class="menu-section-title">Geometry</div>
 <button class="menu-btn geometry-menu-btn" id="btnGeoRuler" type="button">
   <!-- Original Scale / Ruler Icon -->
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -677,18 +626,10 @@
             <span class="openx-upcoming-label">Mathematical Solutions</span>
             <small class="openx-upcoming-badge">UPCOMING</small>
           </button>
-          <!-- OpenX standalone learning modules -->
-          <button class="openx-more-tile openx-module-tile" id="moreAttendance" type="button" title="Open Attendance">
-            <span class="openx-more-icon">✓</span><span>Attendance</span>
-          </button>
-          <button class="openx-more-tile openx-module-tile" id="moreESP32Lab" type="button" title="Open ESP32 Lab">
-            <span class="openx-more-icon">⚡</span><span>ESP32 Lab</span>
-          </button>
-          <button class="openx-more-tile openx-module-tile" id="moreDailyAffairs" type="button" title="Open Daily Affairs">
-            <span class="openx-more-icon">📰</span><span>Daily Affairs</span>
-          </button>
-          <button class="openx-more-tile openx-module-tile openx-mollab-tile" id="moreMolLab" type="button" title="Open MolLab">
-            <span class="openx-more-icon" aria-hidden="true">⚗️</span><span>Mol Lab</span>
+          <button class="openx-more-tile openx-upcoming-tile" type="button" disabled aria-label="Attendance — Upcoming">
+            <span class="openx-more-icon">✓</span>
+            <span class="openx-upcoming-label">Attendance</span>
+            <small class="openx-upcoming-badge">UPCOMING</small>
           </button>
           <button class="openx-more-tile openx-upcoming-tile" type="button" disabled aria-label="Share Live Smartboard — Upcoming">
             <span class="openx-more-icon">↗</span>
@@ -939,14 +880,10 @@
 <button disabled="" id="openxSettingsApplyUpdate" style="flex:1; min-width:170px; background:#94a3b8; color:white; border:0; padding:10px 12px; border-radius:9px; font-weight:700; cursor:not-allowed;" type="button">Update to Latest Version</button>
 </div>
 </div>
-<!-- Modal Footer (Logout Button) -->
-<button id="modalLogoutBtn" style="background: #ef4444; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: filter 0.2s;">
-        Log Out Session
-      </button>
 </div>
 </div>
 <!-- OPENX INSTANT RADIAL MENU -->
-<div id="openxInstant" class="openx-instant-auth-locked" aria-label="Instant tools">
+<div id="openxInstant" aria-label="Instant tools">
   <button id="openxInstantCore" type="button" title="Instant" aria-label="Instant">
   <span class="openx-instant-hub">
     <span class="openx-hub-segment s1"></span>
@@ -961,23 +898,22 @@
   <div id="openxInstantRing" class="openx-instant-ring hidden"></div>
 </div>
 
-<!-- OpenX Smartboard split runtime: app-01 + app-04 are merged for the canvas/input engine.
-     Classic synchronous scripts are intentional so the shared OpenX state remains global. -->
 <script src="app-00-runtime-profile.js"></script>
-<script src="app-01-canvas-pages+app-04-board-engine-input.js"></script>
+<script src="app-01-canvas-pages.js"></script>
 <script src="app-02-tools-eraser.js"></script>
-<script src="app-03-import-export-render.js"></script>
+<script src="app-03-rendering-page-export.js"></script>
 <script src="app-05-simulations.js"></script>
-<script src="app-06-geometry.js"></script>
-<script src="app-07-geometry-menu-toolbar.js"></script>
+<script src="app-06-geometry.js" defer></script>
+<script src="app-07-geometry-menu-toolbar.js" defer></script>
 <script src="app-08-more-utilities.js"></script>
 <script src="app-09-main-menu-mindmap.js"></script>
 <script src="app-10-ai-chatbot.js"></script>
 <script src="app-11-ai-floating-chat.js"></script>
-<script src="app-12-import-export-final.js"></script>
-<script src="app-13-import-export-clean.js"></script>
+<script src="app-12-import-export.js"></script>
+<script src="app-13-theme-ui.js?v=whole-ui-color-20260929-1616"></script>
 <script src="app-14-instant-radial.js"></script>
 <script src="app-15-action-highlighter.js"></script>
+
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {
@@ -1341,21 +1277,508 @@
 </script>
 <!-- OpenX Planets: supplied Solar System source -->
 <template id="openxSolarSystemSource">
-  <style>
-    html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
-    .openx-nasa-solar-wrap { position:fixed; inset:0; width:100%; height:100%; background:#000; }
-    .openx-nasa-solar-frame { display:block; width:100%; height:100%; border:0; background:#000; }
-  </style>
-  <div class="openx-nasa-solar-wrap">
-    <iframe
-      class="openx-nasa-solar-frame"
-      src="https://eyes.nasa.gov/apps/solar-system/#/home"
-      title="Eyes on the Solar System - NASA/JPL"
-      allow="fullscreen; autoplay; xr-spatial-tracking"
-      allowfullscreen>
-    </iframe>
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Ultimate 3D Solar System Experience</title>
+<style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #010105;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Futuristic Glassmorphism HUD */
+        .hud-header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            background: rgba(15, 15, 35, 0.6);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            padding: 12px 35px;
+            border-radius: 50px;
+            text-align: center;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-size: 14px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        .hud-header span {
+            color: #00f3ff;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.8);
+        }
+
+        /* Planet Info Card */
+        #info-card {
+            position: absolute;
+            top: 100px;
+            left: 30px;
+            z-index: 10;
+            width: 340px;
+            background: rgba(10, 10, 25, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            border-radius: 18px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7), 0 0 25px rgba(0, 243, 255, 0.15);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #info-card h2 {
+            color: #00f3ff;
+            font-size: 28px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 12px rgba(0, 243, 255, 0.6);
+        }
+
+        #info-card p {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #cbd5e1;
+            margin-bottom: 15px;
+        }
+
+        .stats {
+            font-size: 12px;
+            color: #38bdf8;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            padding-top: 12px;
+            font-weight: 500;
+        }
+
+        /* Controls Hint */
+        .controls-hint {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            background: rgba(10, 10, 25, 0.75);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 10px 25px;
+            border-radius: 30px;
+            font-size: 13px;
+            color: #cbd5e1;
+            letter-spacing: 1px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        /* Planet Selector Menu */
+        .planet-menu {
+            position: absolute;
+            right: 30px;
+            top: 100px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .planet-menu::-webkit-scrollbar {
+            width: 4px;
+        }
+        .planet-menu::-webkit-scrollbar-thumb {
+            background: rgba(0, 243, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        .planet-btn {
+            background: rgba(15, 15, 35, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .planet-btn:hover {
+            background: rgba(0, 243, 255, 0.25);
+            border-color: #00f3ff;
+            transform: translateX(-6px);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.4);
+        }
+    </style>
+</head>
+<body>
+<div class="hud-header">Cinematic <span>Solar System</span> Command</div>
+<div id="info-card">
+<h2 id="planet-title">Sun</h2>
+<p id="planet-desc">The star at the center of our Solar System, providing gravity, light, and heat to all orbiting bodies.</p>
+<div class="stats" id="planet-stats">Type: Yellow Dwarf Star | Temp: 5,500°C</div>
+</div>
+<div class="planet-menu" id="menu"></div>
+<div class="controls-hint">Click Planets to Inspect • Drag to Rotate • Scroll to Zoom</div>
+<div id="canvas-container"></div>
+<!-- Three.js Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+        // Scene Setup
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        // Camera Setup
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 3000);
+        camera.position.set(0, 45, 100);
+
+        // Renderer Setup
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+
+        // Orbit Controls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxDistance = 400;
+        controls.minDistance = 8;
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x333333);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.PointLight(0xffffff, 2.2, 800, 0.3);
+        sunLight.position.set(0, 0, 0);
+        scene.add(sunLight);
+
+        // Deep Space Starfield
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 4000;
+        const starPositions = new Float32Array(starsCount * 3);
+        for(let i = 0; i < starsCount * 3; i++) {
+            starPositions[i] = (Math.random() - 0.5) * 1500;
+        }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, transparent: true, opacity: 0.8 });
+        const starField = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(starField);
+
+        // Robust Procedural Texture Builder using HTML5 Canvas
+        function createAdvancedTexture(planetName) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            switch(planetName) {
+                case 'Sun':
+                    let grad = ctx.createLinearGradient(0, 0, 0, 512);
+                    grad.addColorStop(0, '#ff8800');
+                    grad.addColorStop(0.5, '#ffcc00');
+                    grad.addColorStop(1, '#ff3300');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, 1024, 512);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                    for(let i=0; i<40; i++) {
+                        ctx.beginPath();
+                        ctx.arc(Math.random()*1024, Math.random()*512, Math.random()*50, 0, Math.PI*2);
+                        ctx.fill();
+                    }
+                    break;
+                case 'Mercury':
+                    ctx.fillStyle = '#6e6e6e';
+                    ctx.fillRect(0, 0, 1024, 512);
+                    ctx.fillStyle = '#424242';
+                    for(let i=0; i<300; i++) {
+                        ctx.beginPath();
+                        ctx.arc(Math.random()*1024, Math.random()*512, Math.random()*12, 0, Math.PI*2);
+                        ctx.fill();
+                    }
+                    break;
+                case 'Venus':
+                    ctx.fillStyle = '#c68b39';
+                    ctx.fillRect(0, 0, 1024, 512);
+                    ctx.fillStyle = '#e5aa55';
+                    for(let i=0; i<25; i++) {
+                        ctx.fillRect(0, Math.random()*512, 1024, Math.random()*30);
+                    }
+                    break;
+                case 'Earth':
+                    ctx.fillStyle = '#0f2c59'; // Ocean
+                    ctx.fillRect(0, 0, 1024, 512);
+                    ctx.fillStyle = '#2d6a4f'; // Landmasses
+                    for(let i=0; i<50; i++) {
+                        ctx.beginPath();
+                        ctx.ellipse(Math.random()*1024, Math.random()*512, 60+Math.random()*80, 40+Math.random()*50, Math.random()*Math.PI, 0, Math.PI*2);
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)'; // Clouds
+                    for(let i=0; i<30; i++) {
+                        ctx.fillRect(Math.random()*1024, Math.random()*512, Math.random()*150, Math.random()*25);
+                    }
+                    break;
+                case 'Mars':
+                    ctx.fillStyle = '#9e3311';
+                    ctx.fillRect(0, 0, 1024, 512);
+                    ctx.fillStyle = '#5c1d07';
+                    for(let i=0; i<60; i++) {
+                        ctx.fillRect(Math.random()*1024, Math.random()*512, Math.random()*40, Math.random()*20);
+                    }
+                    // Polar Caps
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, 1024, 25);
+                    ctx.fillRect(0, 487, 1024, 25);
+                    break;
+                case 'Jupiter':
+                    ctx.fillStyle = '#b07d43';
+                    ctx.fillRect(0, 0, 1024, 512);
+                    const jColors = ['#d4a373', '#8c5822', '#e59866', '#6e4723', '#f4a261'];
+                    jColors.forEach(col => {
+                        ctx.fillStyle = col;
+                        ctx.fillRect(0, Math.random()*512, 1024, 15 + Math.random()*35);
+                    });
+                    // Great Red Spot
+                    ctx.fillStyle = '#78281f';
+                    ctx.beginPath();
+                    ctx.ellipse(600, 320, 60, 35, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                case 'Saturn':
+                    ctx.fillStyle = '#e5c185';
+                    ctx.fillRect(0, 0, 1024, 512);
+                    ctx.fillStyle = '#bfa165';
+                    for(let i=0; i<20; i++) {
+                        ctx.fillRect(0, Math.random()*512, 1024, Math.random()*20);
+                    }
+                    break;
+                case 'Uranus':
+                    ctx.fillStyle = '#64dfdf';
+                    ctx.fillRect(0, 0, 1024, 512);
+                    ctx.fillStyle = '#48cae4';
+                    for(let i=0; i<15; i++) {
+                        ctx.fillRect(0, Math.random()*512, 1024, Math.random()*30);
+                    }
+                    break;
+                case 'Neptune':
+                    ctx.fillStyle = '#1d3557';
+                    ctx.fillRect(0, 0, 1024, 512);
+                    ctx.fillStyle = '#457b9d';
+                    for(let i=0; i<20; i++) {
+                        ctx.fillRect(0, Math.random()*512, 1024, Math.random()*25);
+                    }
+                    break;
+            }
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Planets Database
+        const planetData = [
+            { name: "Sun", size: 9, distance: 0, speed: 0, desc: "The glowing star at the center of our solar system, providing vital energy.", stats: "Type: Yellow Dwarf Star | Temp: 5,500°C" },
+            { name: "Mercury", size: 2.0, distance: 16, speed: 0.035, desc: "The smallest planet with extreme temperature shifts and a rocky cratered surface.", stats: "Distance: 57.9M km | Moons: 0" },
+            { name: "Venus", size: 3.0, distance: 25, speed: 0.025, desc: "A scorching hot world wrapped in a dense, toxic carbon dioxide atmosphere.", stats: "Distance: 108.2M km | Moons: 0" },
+            { name: "Earth", size: 3.3, distance: 36, speed: 0.018, desc: "Our magnificent home planet, uniquely harboring vast oceans and abundant life.", stats: "Distance: 149.6M km | Moons: 1" },
+            { name: "Mars", size: 2.4, distance: 48, speed: 0.014, desc: "The iconic Red Planet, featuring massive canyons, ancient volcanoes, and polar ice.", stats: "Distance: 227.9M km | Moons: 2" },
+            { name: "Jupiter", size: 6.0, distance: 64, speed: 0.009, desc: "The colossal gas giant renowned for its striking cloud bands and Great Red Spot.", stats: "Distance: 778.5M km | Moons: 95" },
+            { name: "Saturn", size: 5.0, distance: 82, speed: 0.006, desc: "Famous for its breathtaking system of brilliant icy rings orbiting the gas giant.", stats: "Distance: 1.4B km | Moons: 146" },
+            { name: "Uranus", size: 3.8, distance: 100, speed: 0.004, desc: "An ice giant that spins completely on its side with a unique pale cyan hue.", stats: "Distance: 2.9B km | Moons: 28" },
+            { name: "Neptune", size: 3.7, distance: 118, speed: 0.003, desc: "A windy, deep-blue ice giant at the outer edges of our planetary neighborhood.", stats: "Distance: 4.5B km | Moons: 16" }
+        ];
+
+        const planets = [];
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const menuContainer = document.getElementById('menu');
+
+        // Build Solar System Objects
+        planetData.forEach((data) => {
+            const pivot = new THREE.Group();
+            scene.add(pivot);
+
+            // Glowing Orbit Lines
+            if (data.distance > 0) {
+                const orbitPoints = [];
+                const segments = 128;
+                for (let i = 0; i <= segments; i++) {
+                    const theta = (i / segments) * Math.PI * 2;
+                    orbitPoints.push(new THREE.Vector3(Math.cos(theta) * data.distance, 0, Math.sin(theta) * data.distance));
+                }
+                const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPoints);
+                const orbitMat = new THREE.LineBasicMaterial({ color: 0x00f3ff, transparent: true, opacity: 0.18 });
+                const orbitLine = new THREE.Line(orbitGeo, orbitMat);
+                scene.add(orbitLine);
+            }
+
+            // Planet Mesh & Material
+            const geometry = new THREE.SphereGeometry(data.size, 32, 32);
+            const texture = createAdvancedTexture(data.name);
+            
+            let material;
+            if (data.name === 'Sun') {
+                material = new THREE.MeshBasicMaterial({ map: texture });
+            } else {
+                material = new THREE.MeshStandardMaterial({ 
+                    map: texture,
+                    roughness: 0.75,
+                    metalness: 0.15
+                });
+            }
+
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.x = data.distance;
+
+            // Saturn Detailed Rings
+            if (data.name === 'Saturn') {
+                const ringGeo = new THREE.RingGeometry(6.5, 10.5, 64);
+                const ringMat = new THREE.MeshStandardMaterial({ 
+                    color: 0xdeb887, 
+                    side: THREE.DoubleSide, 
+                    transparent: true, 
+                    opacity: 0.9 
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2;
+                mesh.add(ring);
+            }
+
+            pivot.add(mesh);
+            planets.push({ mesh, pivot, speed: data.speed, data });
+
+            // Sidebar Menu Buttons
+            const btn = document.createElement('button');
+            btn.className = 'planet-btn';
+            btn.innerText = data.name;
+            btn.onclick = () => focusOnPlanet(mesh, data);
+            menuContainer.appendChild(btn);
+        });
+
+        // Smooth Camera Focus Function
+        function focusOnPlanet(mesh, data) {
+            updateInfoCard(data);
+            const targetPos = new THREE.Vector3();
+            mesh.getWorldPosition(targetPos);
+
+            const offset = data.size * 4 + 7;
+            const finalCamPos = new THREE.Vector3(
+                targetPos.x + offset,
+                targetPos.y + offset / 2,
+                targetPos.z + offset
+            );
+
+            let progress = 0;
+            const startCamPos = camera.position.clone();
+            const startTarget = controls.target.clone();
+
+            function animateTransition() {
+                progress += 0.06;
+                camera.position.lerpVectors(startCamPos, finalCamPos, progress);
+                controls.target.lerpVectors(startTarget, targetPos, progress);
+                controls.update();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateTransition);
+                }
+            }
+            animateTransition();
+        }
+
+        function updateInfoCard(data) {
+            document.getElementById('planet-title').innerText = data.name;
+            document.getElementById('planet-desc').innerText = data.desc;
+            document.getElementById('planet-stats').innerText = data.stats;
+            
+            const card = document.getElementById('info-card');
+            card.style.transform = 'scale(1.04)';
+            setTimeout(() => card.style.transform = 'scale(1)', 200);
+        }
+
+        // Raycasting for Clickable Planets
+        window.addEventListener('click', (event) => {
+            if (event.target.closest('#info-card') || event.target.closest('.planet-menu')) return;
+
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(planets.map(p => p.mesh));
+
+            if (intersects.length > 0) {
+                const clickedMesh = intersects[0].object;
+                const matchedPlanet = planets.find(p => p.mesh === clickedMesh);
+                if (matchedPlanet) {
+                    focusOnPlanet(matchedPlanet.mesh, matchedPlanet.data);
+                }
+            }
+        });
+
+        // Main Animation Loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            planets.forEach(planet => {
+                planet.pivot.rotation.y += planet.speed * 0.4;
+                planet.mesh.rotation.y += 0.01; // Self rotation
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Window Resizing
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+
+
+
+
+<!-- OpenX Circuit Lab in-app viewer -->
+<div id="openxCircuitLabOverlay" class="openx-circuit-lab-overlay hidden" aria-hidden="true">
+  <div class="openx-circuit-lab-frame">
+    <button id="closeCircuitLab" class="openx-circuit-lab-close" type="button" aria-label="Close Circuit Lab">×</button>
+    <iframe id="openxCircuitLabFrame" title="OpenX Circuit Lab" allow="fullscreen" allowfullscreen></iframe>
   </div>
-</template> <!-- ADD THIS MISSING TAG HERE! -->
+</div>
+
+<!-- OpenX 3D World in-app viewer -->
+<div id="openx3DWorldOverlay" class="openx-3d-world-overlay hidden" aria-hidden="true">
+  <div class="openx-3d-world-frame">
+    <button id="close3DWorld" class="openx-3d-world-close" type="button" aria-label="Close 3D World">×</button>
+    <iframe id="openx3DWorldFrame" title="OpenX 3D World" allow="fullscreen; autoplay" allowfullscreen></iframe>
+  </div>
+</div>
+
+</body></html></template> <!-- ADD THIS MISSING TAG HERE! -->
 <!-- OpenX update prompt -->
 <div aria-hidden="true" aria-label="OpenX update available" aria-modal="true" class="openx-update-popup hidden" id="openxUpdatePopup" role="dialog">
 <div class="openx-update-card">
@@ -1375,47 +1798,7 @@
 <div class="openx-flyout-title" id="openxFlyoutTitle">Import</div>
 <div class="openx-flyout-options" id="openxFlyoutOptions"></div>
 </div>
-<!-- OPENX THEME MODAL -->
-<div aria-hidden="true" class="openx-theme-overlay hidden" id="openxThemeModal">
-<section aria-label="Theme" aria-modal="true" class="openx-theme-modal" role="dialog">
-<div class="openx-theme-header">
-<h2>Theme</h2>
-<button aria-label="Close Theme" id="openxThemeClose" type="button">×</button>
-</div>
-<div class="openx-theme-tabs">
-<button class="openx-theme-tab active" data-openx-theme-tab="template" type="button">Template</button>
-<button class="openx-theme-tab" data-openx-theme-tab="background" type="button">Background</button>
-</div>
-<div class="openx-theme-body">
-<div class="openx-theme-pane" data-openx-theme-pane="template">
-<div class="openx-theme-label">LAYOUT</div>
-<div class="openx-template-grid">
-<button class="openx-template-card" data-openx-theme-layout="plain" type="button"><span class="openx-preview plain"></span><b>Plain</b></button>
-<button class="openx-template-card" data-openx-theme-layout="grid" type="button"><span class="openx-preview grid"></span><b>Grid</b></button>
-<button class="openx-template-card" data-openx-theme-layout="lines" type="button"><span class="openx-preview lines"></span><b>Lines</b></button>
-</div>
-</div>
-<div class="openx-theme-pane hidden" data-openx-theme-pane="background">
-<div class="openx-theme-label">BACKGROUND</div>
-<div class="openx-bg-grid">
-<button class="openx-bg-swatch" data-openx-theme-bg="#ffffff" style="--swatch:#ffffff" title="White" type="button"></button>
-<button class="openx-bg-swatch" data-openx-theme-bg="#121212" style="--swatch:#121212" title="Black" type="button"></button>
-<button class="openx-bg-swatch" data-openx-theme-bg="#1a4a28" style="--swatch:#1a4a28" title="Green" type="button"></button>
-<button class="openx-bg-swatch" data-openx-theme-bg="#1f3b63" style="--swatch:#1f3b63" title="Blue" type="button"></button>
-<button class="openx-bg-swatch" data-openx-theme-bg="#5b2c6f" style="--swatch:#5b2c6f" title="Purple" type="button"></button>
-<button class="openx-bg-swatch" data-openx-theme-bg="#7b341e" style="--swatch:#7b341e" title="Orange" type="button"></button>
-<label class="openx-bg-custom" title="Custom color">＋<input id="openxThemeCustomColor" type="color" value="#121212"/></label>
-</div>
-</div>
-</div>
-<div class="openx-theme-footer">
-        <button id="openxThemeCancel" type="button">Cancel</button>
-        <button id="openxThemeApply" type="button">OK</button>
-      </div>
-    </section>
-  </div>
-
-  <!-- OpenX Utility Click Conflict Fix -->
+<!-- OpenX Utility Click Conflict Fix -->
   <style>
   #openxFixOverlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(7px)}
   #openxFixOverlay.show{display:flex}
@@ -1431,6 +1814,8 @@
     </div>
   </div>
   
+<script>/* UI color is managed by app-13-import-export-clean.js */</script>
+
   <script>
   (function(){
     const overlay=document.getElementById('openxFixOverlay');
@@ -1576,5 +1961,8 @@
   </div>
 </div>
 
+
+
+<!-- OpenX Theme hard-open repair: survives menu click handlers and menu auto-close logic. -->
 </body>
 </html>
