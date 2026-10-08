@@ -228,9 +228,6 @@
       border-bottom: 3px solid #334155;
     }
 
-    /* Authentication Overlay Animations */
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
   </style>
 <!-- OpenX Smartboard PWA -->
 <link href="./manifest.json" rel="manifest"/>
@@ -307,10 +304,604 @@
   </div>
 </div>
 
-<!-- Authentication/license UI removed. OpenX Smartboard starts directly. -->
+<!-- ========================================== -->
 
+<!-- ========================================== -->
+<div aria-hidden="true" class="openx-stylus-modal hidden" id="openxStylusModal">
+<div aria-label="Stylus settings" aria-modal="true" class="openx-stylus-panel" role="dialog">
+<div class="openx-stylus-header"><span id="openxStylusTitle">Pen</span><button aria-label="Close stylus panel" id="openxStylusClose" type="button">×</button></div>
+<div class="openx-stylus-body">
+<div class="openx-stylus-left">
+<div class="openx-stylus-controls">
+<input aria-label="Stylus thickness" id="openxStylusSize" max="100" min="1" type="range" value="3"/>
+
+<!-- NEW: Text Pen Language Selector (Matches your dark metallic theme) -->
+<select id="textPenInputLang" style="margin-left: 12px; padding: 6px 10px; border-radius: 8px; background: #202a35; color: #fff; border: 1px solid #68727d; outline: none; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);">
+    <option value="en">English</option>
+    <option value="hi">Hindi (हिन्दी)</option>
+    <option value="mr">Marathi (मराठी)</option>
+    <option value="gu">Gujarati (ગુજરાતી)</option>
+    <option value="bn">Bengali (বাংলা)</option>
+    <option value="ne">Nepali (नेपाली)</option>
+    <option value="ta">Tamil (தமிழ்)</option>
+    <option value="te">Telugu (తెలుగు)</option>
+    <option value="kn">Kannada (ಕನ್ನಡ)</option>
+    <option value="ml">Malayalam (മലയാളം)</option>
+    <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+    <option value="ur">Urdu (اردو)</option>
+    <option value="or">Odia (ଓଡ଼ିଆ)</option>
+    <option value="as">Assamese (অসমীয়া)</option>
+    <option value="sa">Sanskrit (संस्कृतम्)</option>
+    <option value="mai">Maithili (मैथिली)</option>
+    <option value="bho">Bhojpuri (भोजपुरी)</option>
+</select>
+<button aria-label="Current color" class="openx-stylus-color-preview" id="openxStylusColorPreview" type="button"></button>
+</div>
+<div aria-label="Stylus tools" class="openx-stylus-tray" id="openxStylusTray">
+<!-- Stylus order: Pen, Formula Pen, Rainbow Pen, Highlighter, Calligraphic Pen, Text Pen, Magic Pen -->
+<button aria-label="Pen" class="openx-stylus-tool active" data-openx-name="Pen" data-openx-tool="pen" title="Pen" type="button"><span class="openx-tool-art pencil-art"></span></button>
+<button aria-label="Formula Pen" class="openx-stylus-tool" data-openx-name="Formula Pen" data-openx-tool="formula" title="Formula Pen" type="button"><span class="openx-tool-art formula-pen-art"><svg class="formula-pen-svg" viewBox="0 0 80 260" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="oxFpGold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7b5a16"/><stop offset=".22" stop-color="#e7c45d"/>
+      <stop offset=".5" stop-color="#fff1a8"/><stop offset=".72" stop-color="#d8af39"/><stop offset="1" stop-color="#765313"/>
+    </linearGradient>
+    <linearGradient id="oxFpBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#071326"/><stop offset=".25" stop-color="#173e67"/>
+      <stop offset=".52" stop-color="#285b88"/><stop offset=".78" stop-color="#12385f"/><stop offset="1" stop-color="#061226"/>
+    </linearGradient>
+  </defs>
+  <path d="M40 3 L48 43 L62 67 L57 84 L58 100 L69 112 L69 230 Q67 252 40 258 Q13 252 11 230 L11 112 L22 100 L23 84 L18 67 L32 43 Z" fill="url(#oxFpBlue)" stroke="#07111e" stroke-width="3"/>
+  <path d="M40 3 L48 43 L62 67 L57 84 L23 84 L18 67 L32 43 Z" fill="url(#oxFpGold)" stroke="#18243a" stroke-width="3"/>
+  <path d="M23 84 H57 V102 H23 Z" fill="url(#oxFpGold)" stroke="#1b2638" stroke-width="3"/>
+  <path d="M16 103 H64 V116 H16 Z" fill="url(#oxFpGold)" stroke="#172238" stroke-width="3"/>
+  <path d="M11 226 H69 V238 H11 Z" fill="url(#oxFpGold)" stroke="#172238" stroke-width="3"/>
+  <path d="M16 116 H64 V224 H16 Z" fill="url(#oxFpBlue)" stroke="#0b1527" stroke-width="2"/>
+  <circle cx="40" cy="58" r="7" fill="#273b50"/>
+  <path d="M31 32 Q40 39 49 32" fill="none" stroke="#fff2a8" stroke-width="3" opacity=".8"/>
+  <g fill="#f4d96d" font-family="Georgia,serif" font-weight="800" text-anchor="middle">
+    <text x="40" y="165" font-size="24" transform="rotate(90 40 165)">FORMULA</text>
+  </g>
+  <g fill="#e8d477" font-family="Georgia,serif" font-size="9">
+    <text x="24" y="138">E = mc²</text><text x="23" y="150">f(x) dx</text>
+  </g>
+</svg></span></button>
+<button aria-label="Rainbow Pen" class="openx-stylus-tool" data-openx-name="Rainbow Pen" data-openx-tool="marker" title="Rainbow Pen" type="button"><span class="openx-tool-art brush-art"></span></button>
+<button aria-label="Highlighter" class="openx-stylus-tool" data-openx-name="Highlighter" data-openx-tool="highlighter" title="Highlighter" type="button"><span class="openx-tool-art highlighter-art"></span></button>
+<button aria-label="Calligraphic Pen" class="openx-stylus-tool" data-openx-name="Calligraphic Pen" data-openx-tool="chinese" title="Calligraphic Pen" type="button"><span class="openx-tool-art chinese-pen-art"></span></button>
+<button aria-label="Text Pen" class="openx-stylus-tool" data-openx-name="Text Pen" data-openx-tool="textpen" title="Text Pen" type="button"><span class="openx-tool-art textpen-art"></span></button>
+<button aria-label="Magic Pen" class="openx-stylus-tool" data-openx-name="Magic Pen" data-openx-tool="glitter" title="Magic Pen" type="button"><span class="openx-tool-art magic-art"></span></button>
+</div>
+</div>
+<div class="openx-stylus-colors" id="openxStylusColors"></div>
+</div>
+</div>
+</div>
+<!-- ========================================== -->
+<canvas id="board"></canvas>
+<!-- OPENX PULL-DOWN ROUGH PAGE -->
+<div aria-hidden="true" id="roughPagePanel">
+<canvas id="roughPageCanvas"></canvas>
+</div>
+<div aria-label="Pull down rough page" id="roughPageStrip">
+<div aria-label="Pull rough page" id="roughPageRing" role="button"></div>
+</div>
+<input accept="image/*" class="hidden" id="imageInput" type="file">
+<input accept="application/pdf,.pdf" class="hidden" id="pdfImportInput" type="file"/>
+<input accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" class="hidden" id="pptImportInput" type="file"/>
+<input accept="video/*" class="hidden" id="videoImportInput" type="file"/>
+<input accept=".oxsb,application/json" class="hidden" id="projectInput" type="file"/>
+<!-- ========================================== -->
+<!-- DYNAMIC POPOVERS (Activated by Multi-Tap)  -->
+<!-- ========================================== -->
+<!-- Size Popover (Double Tap) -->
+<div class="popover hidden" id="size-popover">
+<div class="popover-arrow"></div>
+<div class="size-preview" title="Tap to open Color Palette">
+<div class="size-preview-circle" id="sizePreviewCircle"></div>
+</div>
+<input id="sizePicker" max="100" min="1" style="width: 140px; cursor: pointer;" type="range" value="4"/>
+<span id="sizeValue" style="font-size: 16px; font-weight: 700; margin-top: 8px; text-align: center;">4px</span>
+</div>
+<!-- Color Popover (Triple Tap or Click Circle) -->
+<div class="popover hidden" id="color-popover">
+<div class="popover-arrow"></div>
+<div style="font-size: 12px; font-weight: 700; margin-bottom: 12px; color: var(--tb-text); text-transform: uppercase;">Tool Color</div>
+<div class="color-grid" id="colorGrid">
+<!-- Color buttons dynamically injected by app.js -->
+</div>
+</div>
+<!-- ========================================== -->
+<!-- MAIN MENU & DIRECT EXIT (Bottom Left)      -->
+<!-- ========================================== -->
+<div aria-label="Main Menu" class="toolbar-container toolbar-profile-left neon-toolbar" style="position: relative; display: flex; gap: 8px; align-items: center;">
+<button class="tool" id="btnOpenProfile" title="Profile"><div class="icon-box profile-avatar-box"><svg fill="white" stroke="none" viewbox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path></svg></div><span class="tool-label">Profile</span></button>
+<button class="tool" id="btnMainMenu" title="Main Menu"><div class="icon-box"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><line x1="3" x2="21" y1="12" y2="12"></line><line x1="3" x2="21" y1="6" y2="6"></line><line x1="3" x2="21" y1="18" y2="18"></line></svg></div><span class="tool-label">Main Menu</span></button>
+<button class="tool" id="btnDirectExit" title="Exit App"><div class="icon-box"><svg fill="none" height="24" stroke="#ef4444" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg></div><span class="tool-label">Exit</span></button><div class="dropdown-menu hidden" id="mainMenuDropdown" style="position: absolute; bottom: 65px; left: 0; width: 230px; z-index: 10005; max-height: 75vh; overflow-y: auto; text-align: left;">
+<button class="menu-btn" id="menuItemProfile" style="text-align: left; padding: 10px;">👤 Profile</button>
+<div style="height: 1px; background: var(--tb-border); margin: 4px 0;"></div>
+<button class="menu-btn" id="menuItemNew" style="text-align: left; padding: 10px;">📄 New Board</button>
+<button class="menu-btn" id="btnOpenDocMenu" style="text-align: left; padding: 10px;">📂 Open...</button>
+<button class="menu-btn" id="btnSaveCurrentMenu" style="text-align: left; padding: 10px;">💾 Save</button>
+<button class="menu-btn" id="btnSaveAllMenu" style="text-align: left; padding: 10px;">📝 Save As...</button>
+<div style="height: 1px; background: var(--tb-border); margin: 4px 0;"></div>
+<!-- Import / Export / Theme: fixed-size menu actions -->
+<button class="menu-btn openx-main-menu-action" id="openxImportMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">📥 Import <span>▸</span></button>
+<button class="menu-btn openx-main-menu-action" id="openxExportMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">📤 Export <span>▸</span></button>
+<button class="menu-btn openx-main-menu-action" id="openxThemeMenuBtn" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;" type="button">🎨 Theme <span>▸</span></button>
+<!-- Settings Submenu -->
+<div class="menu-accordion" style="width: 100%;">
+<button class="menu-btn" onclick="this.nextElementSibling.classList.toggle('hidden')" style="text-align: left; padding: 10px; width: 100%; display: flex; justify-content: space-between;">⚙️ Settings <span>▾</span></button>
+<div class="hidden" style="padding: 10px 15px;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+<span style="font-size: 13px; font-weight: 600;">Multitouch</span>
+<label style="position: relative; display: inline-block; width: 36px; height: 20px; cursor: pointer;">
+<input checked="" id="mainMultitouchToggle" style="opacity: 0; width: 0; height: 0;" type="checkbox"/>
+<span style="position: absolute; inset: 0; background-color: #5d35ff; border-radius: 24px;"></span>
+</label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<span style="font-size: 13px; font-weight: 600;">Palm Eraser</span>
+<span id="mainPalmSizeDisplay" style="font-size: 13px; font-weight: 700; color: #5d35ff;">50px</span>
+</div>
+<input id="mainPalmSizePicker" max="75" min="30" style="width: 100%; cursor: pointer;" type="range" value="50"/>
+</div>
+</div>
+</div>
+</div></div>
+<!-- OPENX LOWER TOOLBAR HIDE/SHOW BUTTON -->
+<button id="btnHideToolbar" class="openx-toolbar-toggle" type="button" title="Hide Toolbar" aria-label="Hide lower toolbar" aria-expanded="true">
+  <span class="openx-toolbar-toggle-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"></path></svg>
+  </span>
+</button>
+
+<!-- ========================================== -->
+<!-- MAIN TOOLBAR (Floating Bottom Center)      -->
+<!-- ========================================== -->
+<div class="toolbar-container toolbar-bottom neon-toolbar" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; z-index: 10000;">
+<div class="tool-group" style="position:relative;">
+<button class="tool" id="btnSelect" data-tool="select" title="Select"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"></path></svg></div><span class="tool-label">Select</span></button>
+</div>
+<div class="tool-group" style="position: relative;"><button class="tool active" id="btnStylusGroup" title="Stylus Tools"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></div><span class="tool-label">Stylus Tools</span></button><div class="horizontal-popover hidden" id="stylus-popover">
+<button class="tool active" data-tool="pen" title="Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button>
+<button class="tool formula-pen-mini" data-tool="formula" title="Formula Pen" aria-label="Formula Pen"><span class="formula-pen-mini-svg"><svg class="formula-pen-svg" viewBox="0 0 80 260" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="oxFpGold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7b5a16"/><stop offset=".22" stop-color="#e7c45d"/>
+      <stop offset=".5" stop-color="#fff1a8"/><stop offset=".72" stop-color="#d8af39"/><stop offset="1" stop-color="#765313"/>
+    </linearGradient>
+    <linearGradient id="oxFpBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#071326"/><stop offset=".25" stop-color="#173e67"/>
+      <stop offset=".52" stop-color="#285b88"/><stop offset=".78" stop-color="#12385f"/><stop offset="1" stop-color="#061226"/>
+    </linearGradient>
+  </defs>
+  <path d="M40 3 L48 43 L62 67 L57 84 L58 100 L69 112 L69 230 Q67 252 40 258 Q13 252 11 230 L11 112 L22 100 L23 84 L18 67 L32 43 Z" fill="url(#oxFpBlue)" stroke="#07111e" stroke-width="3"/>
+  <path d="M40 3 L48 43 L62 67 L57 84 L23 84 L18 67 L32 43 Z" fill="url(#oxFpGold)" stroke="#18243a" stroke-width="3"/>
+  <path d="M23 84 H57 V102 H23 Z" fill="url(#oxFpGold)" stroke="#1b2638" stroke-width="3"/>
+  <path d="M16 103 H64 V116 H16 Z" fill="url(#oxFpGold)" stroke="#172238" stroke-width="3"/>
+  <path d="M11 226 H69 V238 H11 Z" fill="url(#oxFpGold)" stroke="#172238" stroke-width="3"/>
+  <path d="M16 116 H64 V224 H16 Z" fill="url(#oxFpBlue)" stroke="#0b1527" stroke-width="2"/>
+  <circle cx="40" cy="58" r="7" fill="#273b50"/>
+  <path d="M31 32 Q40 39 49 32" fill="none" stroke="#fff2a8" stroke-width="3" opacity=".8"/>
+  <g fill="#f4d96d" font-family="Georgia,serif" font-weight="800" text-anchor="middle">
+    <text x="40" y="165" font-size="24" transform="rotate(90 40 165)">FORMULA</text>
+  </g>
+  <g fill="#e8d477" font-family="Georgia,serif" font-size="9">
+    <text x="24" y="138">E = mc²</text><text x="23" y="150">f(x) dx</text>
+  </g>
+</svg></span></button>
+<button class="tool" data-tool="chinese" title="Calligraphic Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" fill="currentColor" r="2"></circle></svg></button>
+<button class="tool" data-tool="highlighter" title="Highlighter"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M21 16l-9 9-9-9 9-9 9 9z"></path><path d="M16.5 11.5L21 7l-5-5-4.5 4.5"></path></svg></button>
+<button class="tool" data-tool="textpen" title="Text Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" x2="15" y1="20" y2="20"></line><line x1="12" x2="12" y1="4" y2="20"></line></svg></button>
+<button class="tool" data-tool="glitter" title="Glitter Pen"><svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="22"><path d="M12 2l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"></path></svg></button>
+<button class="tool rainbow-pen-tool" data-tool="marker" title="Rainbow Pen" aria-label="Rainbow Pen"><svg viewbox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#ff4d4d" d="M4 17a8 8 0 0 1 16 0h-2a6 6 0 0 0-12 0z"></path><path fill="#ffb703" d="M6.5 17a5.5 5.5 0 0 1 11 0h-2a3.5 3.5 0 0 0-7 0z"></path><path fill="#22c55e" d="M9 17a3 3 0 0 1 6 0h-2a1 1 0 0 0-2 0z"></path><path fill="#3b82f6" d="M3 19h18v2H3z"></path></svg></button>
+</div></div>
+<div class="tool-group" style="position: relative;"><button class="tool" id="btnShapesGroup" title="Shapes"><div class="icon-box"><svg viewbox="0 0 24 24"><rect height="7" rx="1" width="7" x="3" y="3"></rect><circle cx="17.5" cy="6.5" r="3.5"></circle><path d="M14 14h7v7h-7z"></path><polygon points="6.5,14 10,21 3,21"></polygon></svg></div><span class="tool-label">Shapes</span></button><div class="horizontal-popover hidden" id="shapes-popover">
+<button class="tool" data-tool="line" title="Line"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><line x1="4" x2="20" y1="20" y2="4"></line></svg></button>
+<button class="tool" data-tool="circle" title="Circle"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><circle cx="12" cy="12" r="10"></circle></svg></button>
+<button class="tool" data-tool="rect" title="Rectangle"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><rect height="18" rx="2" ry="2" width="18" x="3" y="3"></rect></svg></button>
+<button class="tool" data-tool="triangle" title="Triangle"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M12 2L2 22h20L12 2z"></path></svg></button>
+<button class="tool" data-tool="pentagon" title="Pentagon"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M12 2L2 9l4 13h12l4-13z"></path></svg></button>
+<button class="tool" data-tool="hexagon" title="Hexagon"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M12 2L3 7v10l9 5 9-5V7z"></path></svg></button>
+<button class="tool" data-tool="heptagon" title="Heptagon"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M12 2L4 7v8l6 7h4l6-7V7z"></path></svg></button>
+<button class="tool" data-tool="octagon" title="Octagon"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M7.76 2L2 7.76v8.48L7.76 22h8.48L22 16.24V7.76L16.24 2H7.76z"></path></svg></button>
+<button class="tool" data-tool="cylinder" title="Cylinder"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M12 5c-4.42 0-8 1.79-8 4s3.58 4 8 4 8-1.79 8-4-3.58-4-8-4z"></path><path d="M4 9v6c0 2.21 3.58 4 8 4s8-1.79 8-4V9"></path></svg></button>
+<button class="tool" data-tool="cube" title="Cube"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" x2="12" y1="22.08" y2="12"></line></svg></button>
+<button class="tool" data-tool="cuboid" title="Cuboid"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24"><rect height="12" rx="1" width="14" x="3" y="8"></rect><path d="M7 4h14v12"></path><path d="M21 4l-4 4"></path><path d="M7 4l-4 4"></path><path d="M21 16l-4 4"></path></svg></button>
+<!-- NEW: PREMIUM COLOR PICKER FOR SHAPES -->
+<div class="popover-divider"></div>
+<div class="shape-color-wrapper" title="Change Shape Color">
+<div class="shape-color-icon"></div>
+<!-- Using id="colorPicker" connects this directly to app.js! -->
+<input class="shape-color-picker" id="colorPicker" type="color" value="#ffffff"/>
+</div>
+</div></div>
+<div class="tool-group openx-eraser-container" style="position:relative;">
+<button class="tool" id="btnEraserMenu" title="Eraser Tools" type="button">
+  <div class="icon-box openx-eraser-main-icon"><svg viewbox="0 0 24 24"><path d="M7 21l-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path><path d="M22 21H7"></path><path d="m13.3 6.7 5.6 5.6"></path></svg></div><span class="tool-label">Eraser</span>
+</button>
+<div class="horizontal-popover hidden openx-eraser-popover" id="eraser-popover" role="menu" aria-label="Eraser tools">
+  <div class="openx-eraser-menu-head" aria-hidden="true">
+    <span class="openx-eraser-menu-title">Eraser tools</span>
+    <span class="openx-eraser-menu-hint">Choose an erase mode</span>
+  </div>
+  <button class="tool eraser-menu-option" id="btnNormalEraser" type="button" role="menuitem" title="Eraser">
+    <span class="eraser-option-icon"><svg viewBox="0 0 24 24"><path d="M7 21l-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path><path d="M22 21H7"></path><path d="m13.3 6.7 5.6 5.6"></path></svg></span>
+    <span class="eraser-option-copy"><strong>Erase</strong><small>Erase by dragging</small></span>
+  </button>
+  <button class="tool eraser-menu-option" id="btnSelectedEraser" type="button" role="menuitem" title="Selected Eraser">
+    <span class="eraser-option-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" stroke-dasharray="2 2"></path><path d="M8 17l6-6 3 3-6 6H8z"></path></svg></span>
+    <span class="eraser-option-copy"><strong>Selected erase</strong><small>Draw around an area</small></span>
+  </button>
+  <div class="openx-eraser-divider" aria-hidden="true"></div>
+  <button class="tool eraser-menu-option clear-all-option" id="btnClearAll" type="button" role="menuitem" title="Clear All">
+    <span class="eraser-option-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M6 7l1 13h10l1-13"></path><path d="M9 7V4h6v3"></path></svg></span>
+    <span class="eraser-option-copy"><strong>Clear all</strong><small>Remove everything on this page</small></span>
+  </button>
+</div>
+</div>
+<!-- Exact Ruler + Compass Icon for Geometry Tools -->
+  <div class="geometry-tools-container" style="position: relative;">
+    <button class="tool" id="btnGeometryTools" title="Geometry Tools">
+      <div class="icon-box">
+        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Ruler -->
+          <rect x="3" y="4" width="5" height="16" rx="1"/>
+          <line x1="8" y1="8" x2="5.5" y2="8"/>
+          <line x1="8" y1="12" x2="5.5" y2="12"/>
+          <line x1="8" y1="16" x2="5.5" y2="16"/>
+          <!-- Compass -->
+          <circle cx="16" cy="5" r="1.5"/>
+          <line x1="16" y1="6.5" x2="12" y2="20"/>
+          <line x1="16" y1="6.5" x2="20" y2="20"/>
+          <line x1="13.5" y1="14" x2="18.5" y2="14"/>
+        </svg>
+      </div>
+      <span class="tool-label">Geometry Tools</span>
+    </button><div class="dropdown-menu geometry-tools-dropdown hidden" id="geometryToolsDropdownMenu" style="width: 220px; bottom: 50px; left: -90px;">
+<div class="menu-section-title">Geometry Tools</div>
+<button class="menu-btn geometry-menu-btn" id="btnGeoRuler" type="button">
+  <!-- Original Scale / Ruler Icon -->
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="8" width="20" height="8" rx="1"></rect>
+    <line x1="6" y1="8" x2="6" y2="11"></line>
+    <line x1="10" y1="8" x2="10" y2="12"></line>
+    <line x1="14" y1="8" x2="14" y2="11"></line>
+    <line x1="18" y1="8" x2="18" y2="12"></line>
+  </svg>
+  <span>Scale</span>
+</button>
+<button class="menu-btn geometry-menu-btn" id="btnGeoProtractor" type="button">
+  <!-- Original Protractor Icon -->
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 17A10 10 0 0 1 22 17Z"></path>
+    <path d="M8 17A4 4 0 0 1 16 17"></path>
+    <circle cx="12" cy="17" r="1" fill="currentColor"></circle>
+  </svg>
+  <span>Protractor</span>
+</button>
+<button class="menu-btn geometry-menu-btn" id="btnGeoCompass" type="button">
+  <!-- Original Drawing Compass Icon -->
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="5" r="2"></circle>
+    <line x1="10.5" y1="6.5" x2="6" y2="20"></line>
+    <line x1="13.5" y1="6.5" x2="18" y2="20"></line>
+    <line x1="8.5" y1="13" x2="15.5" y2="13"></line>
+  </svg>
+  <span>Compass</span>
+</button>
+</div></div>
+<!-- Exact Atom Icon for Simulations -->
+  <button class="tool" id="btnOpenSimulations" title="Simulations">
+    <div class="icon-box">
+      <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Atom Nucleus -->
+        <circle cx="12" cy="12" r="1.5"/>
+        <!-- 3 Intersecting Orbits -->
+        <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/>
+        <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"/>
+        <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"/>
+      </svg>
+    </div>
+    <span class="tool-label">Simulations</span>
+  </button>
+<button class="tool" id="btnUndo" title="Undo"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"></path></svg></div><span class="tool-label">Undo</span></button>
+<button class="tool" id="btnRedo" title="Redo"><div class="icon-box"><svg viewbox="0 0 24 24"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"></path></svg></div><span class="tool-label">Redo</span></button>
+
+<button class="tool" id="btnEBooksDuplicate" title="e-Books">
+  <div class="icon-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+    </svg>
+  </div>
+  <span class="tool-label">e-Books</span>
+</button>
+<button class="tool" id="btnMore" title="More Options">
+      <div class="icon-box">
+        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
+        </svg>
+      </div>
+      <span class="tool-label">More</span>
+    </button>
+
+    <div class="dropdown-menu hidden openx-more-menu" id="moreDropdownMenu">
+      <div class="openx-more-arrow"></div>
+      <section class="openx-more-section">
+        <h3>Tools</h3>
+        <div class="openx-more-grid">
+          <button class="openx-more-tile tool-trigger" data-tool="text"><span class="openx-more-icon">T</span><span>Add Text</span></button>
+          <button class="openx-more-tile" id="moreSticky"><span class="openx-more-icon">▣</span><span>Sticky Notes</span></button>
+          <button class="openx-more-tile" id="moreImage"><span class="openx-more-icon">▧</span><span>Insert Image</span></button>
+<button class="openx-more-tile openx-module-tile" id="morePeriodicTable" type="button" title="Periodic Table">
+  <span class="openx-more-icon">⚛</span><span>Periodic Table</span>
+</button>
+          <button class="openx-more-tile" data-openx-modal="planets"><span class="openx-more-icon">♆</span><span>Planets</span></button>
+          <button class="openx-more-tile" data-openx-modal="calculator"><span class="openx-more-icon">▦</span><span>Calculator</span></button>
+          <button class="openx-more-tile" data-openx-modal="scientific"><span class="openx-more-icon">√</span><span>Scientific</span></button>
+          <button class="openx-more-tile" data-openx-modal="mindmap"><span class="openx-more-icon">⌘</span><span>Mind Map</span></button>
+          <button class="openx-more-tile" id="more3DWorld" type="button"><span class="openx-more-icon">🌐</span><span>3D World</span></button>
+          <button class="openx-more-tile" id="moreCodingCompiler" type="button" title="OpenX Coding Compiler"><span class="openx-more-icon">⌨</span><span>Coding Compiler</span></button>
+          <button class="openx-more-tile openx-upcoming-tile" type="button" disabled aria-label="Mathematical Solutions — Upcoming">
+            <span class="openx-more-icon">∑</span>
+            <span class="openx-upcoming-label">Mathematical Solutions</span>
+            <small class="openx-upcoming-badge">UPCOMING</small>
+          </button>
+          <!-- OpenX standalone learning modules -->
+          <button class="openx-more-tile openx-module-tile" id="moreAttendance" type="button" title="Open Attendance">
+            <span class="openx-more-icon">✓</span><span>Attendance</span>
+          </button>
+          <button class="openx-more-tile openx-module-tile" id="moreESP32Lab" type="button" title="Open ESP32 Lab">
+            <span class="openx-more-icon">⚡</span><span>ESP32 Lab</span>
+          </button>
+          <button class="openx-more-tile openx-module-tile" id="moreDailyAffairs" type="button" title="Open Daily Affairs">
+            <span class="openx-more-icon">📰</span><span>Daily Affairs</span>
+          </button>
+          <button class="openx-more-tile openx-module-tile openx-mollab-tile" id="moreMolLab" type="button" title="Open MolLab">
+            <span class="openx-more-icon" aria-hidden="true">⚗️</span><span>Mol Lab</span>
+          </button>
+          <button class="openx-more-tile openx-upcoming-tile" type="button" disabled aria-label="Share Live Smartboard — Upcoming">
+            <span class="openx-more-icon">↗</span>
+            <span class="openx-upcoming-label">Share Live Smartboard</span>
+            <small class="openx-upcoming-badge">UPCOMING</small>
+          </button>
+          <button class="openx-more-tile openx-circuit-lab-tile" id="moreCircuitLab" type="button" title="Open Circuit Lab">
+            <span class="openx-more-icon openx-circuit-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 7h5l2 3h4l2-3h3"/>
+                <path d="M4 17h5l2-3h4l2 3h3"/>
+                <circle cx="4" cy="7" r="1.5" fill="currentColor" stroke="none"/>
+                <circle cx="20" cy="7" r="1.5" fill="currentColor" stroke="none"/>
+                <circle cx="4" cy="17" r="1.5" fill="currentColor" stroke="none"/>
+                <circle cx="20" cy="17" r="1.5" fill="currentColor" stroke="none"/>
+                <path d="M11 10v4"/>
+              </svg>
+            </span>
+            <span>Circuit Lab</span>
+          </button>
+          <button class="openx-more-tile openx-toggle-row" id="roughBoardToggle"><span class="openx-more-icon">▤</span><span>Rough Board</span><i></i></button>
+          <div id="roughBoardPositionOptions" class="rough-board-position-options" hidden>
+            <button type="button" data-rough-position="top">Top</button>
+            <button type="button" data-rough-position="left">Left</button>
+            <button type="button" data-rough-position="right">Right</button>
+          </div>
+          <button class="openx-more-tile" data-openx-modal="timer"><span class="openx-more-icon">◷</span><span>Timer</span></button>
+        </div>
+      </section>
+      <div class="openx-submenu hidden openx-more-subpanel" id="themeLayoutSub">
+        <div class="openx-subpanel-title">Theme</div>
+        <div class="openx-more-subgrid">
+          <button class="menu-btn" data-layout="plain">Plain</button><button class="menu-btn" data-layout="grid">Grid</button><button class="menu-btn" data-layout="lines">Lines</button>
+        </div>
+      </div>
+      <div class="openx-submenu hidden openx-more-subpanel" id="themeColorSub">
+        <div class="openx-subpanel-title">Background Color</div>
+        <div class="openx-more-subgrid">
+          <button class="menu-btn" data-bg="#ffffff">White</button><button class="menu-btn" data-bg="#1e1e1e">Black</button><button class="menu-btn" data-bg="#1a4a28">Green</button><label class="menu-btn custom-color-label">Custom Color <input id="moreCustomBg" type="color" value="#ffffff"></label>
+        </div>
+      </div>
+    </div>
+    <!-- End of moreDropdownMenu -->
+  </div>
+</div>
+</div>
+</div>
+
+
+<!-- ========================================== -->
+<!-- PAGE CONTROLS (Floating Bottom Right)      -->
+<!-- ========================================== -->
+<div class="toolbar-container toolbar-right neon-toolbar" style="position: fixed; bottom: 20px; right: 20px; display: flex; align-items: center; z-index: 10000;">
+  
+  <button class="tool openx-infinity-toggle" id="btnInfinityCanvas" title="Infinity Canvas" aria-pressed="false">
+    <div class="icon-box"><span class="infinity-glyph">∞</span></div>
+    <span class="tool-label">Infinity</span>
+  </button>
+
+  <button class="tool disabled" id="btnPrevPage" title="Previous Page">
+    <div class="icon-box"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg></div>
+    <span class="tool-label">Previous</span>
+  </button>
+
+  <!-- Perfectly aligned Page Display -->
+  <div class="page-display-wrapper" style="min-width: 45px;">
+    <div class="page-display-number">
+      <span id="pageDisplay">1/1</span>
+    </div>
+    <span class="tool-label" style="opacity: 0.6;">Page</span>
+  </div>
+
+  <button class="tool disabled" id="btnNextPage" title="Next Page">
+    <div class="icon-box"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+    <span class="tool-label">Next</span>
+  </button>
+
+  <div class="divider" style="width: 1px; height: 30px; background: rgba(255,255,255,0.1); margin: 0 4px;"></div>
+
+  <button class="tool" id="btnAddPage" title="Add Page">
+    <div class="icon-box"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>
+    <span class="tool-label">Add</span>
+  </button>
+
+</div>
+<!-- ========================================== -->
+
+<!-- ========================================== -->
+<!-- PREMIUM SIMULATIONS MODAL OVERLAY          -->
+<!-- ========================================== -->
+<style>
+  /* Sidebar toggle animation style */
+  #sidePanel.closed {
+    transform: translateX(-100%);
+    position: absolute;
+    height: 100%;
+  }
+  /* Model grid styles */
+  .sketchfab-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .sketchfab-card { background: var(--tb-bg); border: 1px solid var(--tb-border); border-radius: 8px; overflow: hidden; cursor: pointer; transition: transform 0.2s; }
+  .sketchfab-card:hover { transform: translateY(-2px); border-color: #5d35ff; }
+  .sketchfab-card img { width: 100%; height: 90px; object-fit: cover; background: #000; }
+  .sketchfab-card h4 { font-size: 0.8rem; padding: 8px; margin: 0; color: var(--tb-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+
+<div class="hidden" id="simulationsModal" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px);">
+  <div class="sim-modal-content" style="border-radius: 20px; width: 95vw; height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.3); border: 1px solid var(--tb-border);">
+    
+    <!-- Top SmartBoard Controls -->
+    <div style="height: 60px; display: flex; align-items: center; padding: 0 24px; border-bottom: 1px solid var(--tb-border); justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px;">
+          <svg style="width:24px;height:24px;stroke:#5d35ff;fill:none;stroke-width:2;" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 17 22 12"></polyline></svg>
+          Interactive Learning Suite
+        </h2>
+        <div style="width: 1px; height: 24px; background-color: var(--tb-border);"></div>
+        <span id="active-sim-title" style="color: var(--tb-icon); font-size: 0.95rem; font-weight: 500;">No simulation loaded</span>
+        
+        <!-- Sketchfab 3D Controls -->
+        <div id="sketchfabControls" class="hidden" style="display: flex; gap: 8px; margin-left: 16px;">
+          <button onclick="playAnimation()" style="background: #5d35ff; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 4px;">▶ Play</button>
+          <button onclick="pauseAnimation()" style="background: rgba(0,0,0,0.1); color: var(--tb-text); border: 1px solid var(--tb-border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 4px;">⏸ Pause</button>
+        </div>
+      </div>
+      <button id="closeSimModalBtn" style="background: none; border: none; font-size: 32px; cursor: pointer; color: var(--tb-icon); line-height: 1;">×</button>
+    </div>
+
+    <div style="display: flex; flex: 1; overflow: hidden; position: relative;">
+      
+      <!-- Collapsible Side Panel -->
+      <div id="sidePanel" style="width: 320px; border-right: 1px solid var(--tb-border); display: flex; flex-direction: column; background: rgba(0,0,0,0.02); z-index: 10; transition: transform 0.3s ease;">
+        
+        <!-- Toggle Tabs -->
+        <div style="display: flex; border-bottom: 1px solid var(--tb-border);">
+          <button class="sim-tab-btn active" id="tab-3d" onclick="switchMode('3d')">3D Models</button>
+          <button class="sim-tab-btn" id="tab-phet" onclick="switchMode('phet')">2D PhET</button>
+          <button class="sim-tab-btn" id="tab-videos" onclick="switchMode('videos')">Videos</button>
+          <button class="sim-tab-btn" id="tab-ebooks" onclick="switchMode('ebooks')">e-Books</button>
+        </div>
+        
+        <!-- Search UI -->
+        <div style="padding: 12px; border-bottom: 1px solid var(--tb-border); display: flex; gap: 8px;">
+          <input id="searchInput" oninput="onSearchInput(event)" placeholder="Search 3D models..." style="flex: 1; padding: 10px 14px; background: var(--tb-bg); border: 1px solid var(--tb-border); border-radius: 8px; color: var(--tb-text); outline: none; font-family: inherit; font-size: 14px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);" type="text">
+          <button id="searchBtn" onclick="performSketchfabSearch()" style="background: #5d35ff; color: white; border: none; border-radius: 8px; padding: 0 12px; cursor: pointer; font-weight: 600;">Search</button>
+        </div>
+        
+        <!-- Content Tree -->
+        <div id="simTree" style="flex: 1; overflow-y: auto; padding: 12px;">
+          <!-- Dynamically injected via JavaScript -->
+        </div>
+      </div>
+
+      <!-- Main SmartBoard Stage Area -->
+      <div style="flex: 1; background: #0f172a; display: flex; flex-direction: column; position: relative;">
+        <button onclick="toggleSidebar()" style="position: absolute; top: 16px; left: 16px; z-index: 20; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; backdrop-filter: blur(4px); font-size: 13px; font-weight: 600; display: flex; gap: 6px; align-items: center; border: 1px solid rgba(255,255,255,0.1);">
+          <svg style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          Menu
+        </button>
+        
+        <div id="whiteboardPlaceholder" style="flex: 1; display: flex; justify-content: center; align-items: center; color: #64748b; font-size: 1.1rem; flex-direction: column; gap: 16px;">
+          <svg style="width:64px;height:64px;stroke:#334155;fill:none;stroke-width:1;" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+          Select a 3D model, simulation, video, or e-book from the panel to launch
+        </div>
+        
+        <iframe allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen="" class="hidden" id="phetIframe" style="width: 100%; height: 100%; border: none; background: #000;"></iframe>
+      </div>
+      
+    </div>
+  </div>
+</div>
+<!-- ========================================== -->
+<!-- USER PROFILE MODAL (OpenX Digital Card)    -->
+<!-- ========================================== -->
+<div class="hidden" id="profileModal" style="position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 999999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px);">
+<div class="profile-modal-content" style="border-radius: 20px; width: 460px; max-width: 95vw; padding: 28px; box-shadow: 0 25px 50px rgba(0,0,0,0.4); border: 1px solid var(--tb-border); display: flex; flex-direction: column; gap: 20px; position: relative;">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<h3 style="margin: 0; font-size: 18px; font-weight: 700;">User Profile &amp; Settings</h3>
+<button id="closeProfileModal" style="background: none; border: none; font-size: 28px; cursor: pointer; color: var(--tb-icon); line-height: 1;">×</button>
+</div>
+<!-- 3D OpenX Card Container -->
+<div class="profile-scene" id="cardFlipScene" title="Click to flip card">
+<div class="profile-card-inner">
+<!-- CARD FRONT -->
+<div class="p-card-face p-card-front">
+<div style="display: flex; justify-content: space-between; align-items: flex-start;">
+<div>
+<div style="font-size: 24px; font-weight: 800; color: #fff; display: flex; align-items: baseline;">Open<span style="font-size: 30px; font-family: Impact, sans-serif;">X</span></div>
+<div style="font-size: 8px; font-weight: 800; letter-spacing: 2.5px; color: #e2e8f0; margin-top: 2px;">SMART BOARD</div>
+</div>
+<div style="width: 40px; height: 30px; background: linear-gradient(135deg, #fde047, #ca8a04); border-radius: 5px;"></div>
+</div>
+<div>
+<div style="font-size: 8px; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; margin-bottom: 2px;">Profile Number</div>
+<div id="cardProfileNum" style="font-family: monospace; font-size: 18px; font-weight: 700; letter-spacing: 2px; color: #fff;">8920 4112 0098 7654</div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: flex-end;">
+<div>
+<div style="font-size: 8px; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af;">Card Holder</div>
+<div id="cardHolderName" style="font-size: 13px; font-weight: 600; text-transform: uppercase;">User Name</div>
+</div>
+<div>
+<div style="font-size: 8px; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af;">Expires</div>
+<div id="cardExpiryDate" style="font-family: monospace; font-size: 13px; font-weight: 700;">12/28</div>
+</div>
+</div>
+</div>
+<!-- CARD BACK -->
+<div class="p-card-face p-card-back">
+<div style="width: 100%; height: 40px; background: #000; margin-top: 20px;"></div>
+<div style="padding: 0 20px;">
+<div style="font-size: 8px; color: #9ca3af; margin-bottom: 4px;">SMARTBOARD PROFILE</div>
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<div style="background: #e5e7eb; padding: 6px 12px; border-radius: 4px; color: #111; font-family: monospace; font-weight: 800; letter-spacing: 2px;">8492</div>
+<div style="font-size: 9px; color: #9ca3af; max-width: 180px; line-height: 1.2;">OpenX Smartboard profile card.</div>
+</div>
+</div>
+<div style="padding: 0 20px 15px 20px; text-align: right; font-size: 8px; color: #64748b;">Click card to flip back</div>
+</div>
+</div>
+</div>
+<!-- Settings Controls moved to Main Menu > Settings; profile duplicate removed. -->
+<!-- OpenX Software Update -->
+<div id="openxSoftwareUpdateSettings" style="border-top: 1px solid var(--tb-border); padding-top: 16px; display: flex; flex-direction: column; gap: 10px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+<div>
+<div style="font-size:14px; font-weight:700;">Software Update</div>
+<div id="openxCurrentVersionText" style="font-size:12px; color:#64748b; margin-top:3px;">Current version: Checking...</div>
+</div>
+<span id="openxUpdateStatusBadge" style="font-size:11px; padding:5px 9px; border-radius:999px; background:#e2e8f0; color:#475569;">Checking</span>
+</div>
+<div id="openxUpdateStatusText" style="font-size:12px; color:#64748b; line-height:1.4;">Automatic update check runs every 6 hours.</div>
+<div style="display:flex; gap:8px; flex-wrap:wrap;">
+<button id="openxSettingsCheckUpdate" style="flex:1; min-width:150px; background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe; padding:10px 12px; border-radius:9px; font-weight:700; cursor:pointer;" type="button">Check for Updates</button>
+<button disabled="" id="openxSettingsApplyUpdate" style="flex:1; min-width:170px; background:#94a3b8; color:white; border:0; padding:10px 12px; border-radius:9px; font-weight:700; cursor:not-allowed;" type="button">Update to Latest Version</button>
+</div>
+</div>
+</div>
+</div>
 <!-- OPENX INSTANT RADIAL MENU -->
-<div id="openxInstant" class="openx-instant-auth-locked" aria-label="Instant tools">
+<div id="openxInstant" class="openx-instant-ready" aria-label="Instant tools">
   <button id="openxInstantCore" type="button" title="Instant" aria-label="Instant">
   <span class="openx-instant-hub">
     <span class="openx-hub-segment s1"></span>
@@ -325,25 +916,10 @@
   <div id="openxInstantRing" class="openx-instant-ring hidden"></div>
 </div>
 
-<!-- OpenX Smartboard split runtime: app-04 board-engine/input is merged into app-01.
-     Classic synchronous scripts intentionally preserve shared OpenX state. -->
-<script src="app-00-runtime-profile.js"></script>
-<script src="app-01-canvas-pages.js"></script>
-<script src="app-02-tools-eraser.js"></script>
-<script src="app-03-rendering-page-export.js"></script>
-<!-- app-04-board-engine-input.js intentionally omitted: its code is merged into app-01. -->
-<script src="app-05-simulations.js"></script>
-<script src="app-06-geometry.js"></script>
-<script src="app-07-geometry-menu-toolbar.js"></script>
-<script src="app-08-more-utilities.js"></script>
-<script src="app-09-main-menu-mindmap.js"></script>
-<script src="app-10-ai-chatbot.js"></script>
-<script src="app-11-ai-floating-chat.js"></script>
-<script src="app-12-import-export.js"></script>
-<script src="app-13-theme-ui.js"></script>
-<script src="app-14-instant-radial.js"></script>
-<script src="app-15-action-highlighter.js"></script>
-<script src="app-16-lower-toolbar-formula-pen.js"></script>
+<script src="app-board.js"></script>
+<script src="app-simulations.js"></script>
+<script src="app-geometry.js"></script>
+<script src="app-utilities.js"></script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
 (() => {
