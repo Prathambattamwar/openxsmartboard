@@ -1404,11 +1404,20 @@
     window.addEventListener('orientationchange', handleScreenAutoAdjust);
     initCanvas();
 
+    // Pointer sampling hot-path: cache the canvas rect for the active stroke.
+    // getBoundingClientRect() can trigger layout work on high-frequency stylus input.
+    let activeCanvasRect = null;
+
+    function refreshActiveCanvasRect() {
+      activeCanvasRect = canvas.getBoundingClientRect();
+      return activeCanvasRect;
+    }
+
     function getCoordinates(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      const sx = clientX - rect.left;
-      const sy = clientY - rect.top;
-      return infinityCanvasEnabled ? screenToWorld(sx, sy) : { x: sx, y: sy };
+      const rect = activeCanvasRect || canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      return infinityCanvasEnabled ? screenToWorld(sx, sy) : { x: sx, y: sy };
     }
 
     function syncCurrentPage() {
@@ -3269,6 +3278,59 @@ if (cluster.length >= 3) {
       redrawBoard();
     }
 
+    // Low-latency live ink renderer. During input we draw only the newly sampled
+    // segment. The complete smoothed path is rebuilt once when the stroke commits.
+    function renderLiveInkSegment(stroke, fromIndex) {
+      if (!stroke || stroke.isInvalidated || stroke.points.length < 2) return;
+      const pts = stroke.points;
+      const start = Math.max(1, fromIndex || 1);
+      const end = pts.length - 1;
+      if (start > end) return;
+
+      const targetCtx = stroke.tool === 'highlighter' ? draftCtx : ctx;
+      if (!targetCtx) return;
+
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'source-over';
+      targetCtx.globalAlpha = stroke.tool === 'highlighter' ? 0.35 : 1;
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+      targetCtx.lineWidth = stroke.size;
+      targetCtx.strokeStyle = stroke.color || '#000000';
+      targetCtx.beginPath();
+      const first = pts[start - 1];
+      targetCtx.moveTo(first.x, first.y);
+      for (let i = start; i <= end; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    function renderLiveChineseSegment(stroke, fromIndex) {
+      if (!stroke || stroke.isInvalidated || stroke.points.length < 2) return;
+      const pts = stroke.points;
+      const start = Math.max(1, fromIndex || 1);
+      if (start >= pts.length) return;
+
+      ctx.save();
+      ctx.strokeStyle = stroke.color || '#000000';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (let i = start; i < pts.length; i++) {
+        const p1 = pts[i - 1];
+        const p2 = pts[i];
+        const distance = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        let width = 30 / ((distance / 16) + 1.5) + 2;
+        width = Math.max(2, Math.min(40, width)) * (stroke.size / 10);
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     canvas.addEventListener('pointerdown', (e) => {
       // --- MULTITOUCH TOGGLE FIX ---
       if (!isMultitouchEnabled && !e.isPrimary) {
@@ -3277,6 +3339,7 @@ if (cluster.length >= 3) {
       
       e.preventDefault();
       closePopovers();
+      refreshActiveCanvasRect();
 
       // Infinity Canvas navigation is TOUCH-ONLY and requires exactly two
       // fingers. Mouse/stylus never starts an Infinity pan/zoom gesture.
@@ -3380,10 +3443,9 @@ if (cluster.length >= 3) {
     });
 
     canvas.addEventListener('pointermove', (e) => {
-      e.preventDefault();
+      // touch-action:none already prevents browser gestures; avoid preventDefault()
+      // on every high-frequency stylus sample.
 
-      // Infinity Canvas moves only while two touch pointers are active.
-      // Mouse, pen/stylus and single-finger movement continue through drawing.
       if (infinityCanvasEnabled && e.pointerType === 'touch' && infinityPointers.has(e.pointerId)) {
         infinityPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (infinityPointers.size >= 2) {
@@ -3392,48 +3454,44 @@ if (cluster.length >= 3) {
         }
       }
 
-      const coords = getCoordinates(e.clientX, e.clientY);
+      const coords = getCoordinates(e.clientX, e.clientY);
 
-      if (currentTool === 'selected-eraser' && selectedEraserLasso?.pointerId === e.pointerId) {
-        const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-        for (const evt of events) {
-          const next = getCoordinates(evt.clientX, evt.clientY);
-          const pts = selectedEraserLasso.points;
-          const prev = pts[pts.length - 1];
-          // Ignore tiny pointer jitter. This makes the dotted lasso smooth even
-          // with a finger or a high-frequency stylus.
-          if (!prev || Math.hypot(next.x - prev.x, next.y - prev.y) >= 2.2) pts.push(next);
-        }
-        redrawBoard();
-        return;
-      }
+      if (currentTool === 'selected-eraser' && selectedEraserLasso?.pointerId === e.pointerId) {
+        const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+        for (const evt of events) {
+          const next = getCoordinates(evt.clientX, evt.clientY);
+          const pts = selectedEraserLasso.points;
+          const prev = pts[pts.length - 1];
+          if (!prev || Math.hypot(next.x - prev.x, next.y - prev.y) >= 2.2) pts.push(next);
+        }
+        redrawBoard();
+        return;
+      }
 
-      if (currentTool === 'select') {
-        const dx = coords.x - dragStartX;
-        const dy = coords.y - dragStartY;
+      if (currentTool === 'select') {
+        const dx = coords.x - dragStartX;
+        const dy = coords.y - dragStartY;
 
-        if (isResizing && selectionResizeState) {
-          resizeSelectedGroup(coords.x, coords.y);
-          redrawBoard();
-          return;
-        }
+        if (isResizing && selectionResizeState) {
+          resizeSelectedGroup(coords.x, coords.y);
+          redrawBoard();
+          return;
+        }
 
-        if (isDragging) {
-          if (selectedShapes.length > 0) {
-            selectedShapes.forEach(selectedShape => {
-              if (['rect', 'circle', 'image', 'video', 'text', 'formula', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(selectedShape.tool)) {
-                selectedShape.x += dx;
-                selectedShape.y += dy;
-              } else if (selectedShape.tool === 'line') {
-                selectedShape.x1 += dx;
-                selectedShape.y1 += dy;
-                selectedShape.x2 += dx;
-                selectedShape.y2 += dy;
-              } else if (selectedShape.points) {
-                selectedShape.points.forEach(p => { p.x += dx; p.y += dy; });
-              }
-            });
-          } else if (lassoBox && lassoBox.pointerId === e.pointerId) {
+        if (isDragging) {
+          if (selectedShapes.length > 0) {
+            selectedShapes.forEach(selectedShape => {
+              if (['rect', 'circle', 'image', 'video', 'text', 'formula', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(selectedShape.tool)) {
+                selectedShape.x += dx;
+                selectedShape.y += dy;
+              } else if (selectedShape.tool === 'line') {
+                selectedShape.x1 += dx; selectedShape.y1 += dy;
+                selectedShape.x2 += dx; selectedShape.y2 += dy;
+              } else if (selectedShape.points) {
+                selectedShape.points.forEach(p => { p.x += dx; p.y += dy; });
+              }
+            });
+          } else if (lassoBox && lassoBox.pointerId === e.pointerId) {
             const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
             for (const evt of events) {
               const next = getCoordinates(evt.clientX, evt.clientY);
@@ -3443,93 +3501,45 @@ if (cluster.length >= 3) {
             }
           }
           dragStartX = coords.x;
-          dragStartY = coords.y;
-          redrawBoard();
-          return;
-        }
-      }
+          dragStartY = coords.y;
+          redrawBoard();
+          return;
+        }
+      }
 
-      if (!activePointers.has(e.pointerId)) return;
+      if (!activePointers.has(e.pointerId)) return;
 
-      const stroke = activePointers.get(e.pointerId);
-      const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-      
-      for (let i = 0; i < events.length; i++) {
-        stroke.points.push(getCoordinates(events[i].clientX, events[i].clientY));
-      }
+      const stroke = activePointers.get(e.pointerId);
+      const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      const renderFrom = Math.max(1, stroke.lastRenderedIndex || 1);
 
-      if (activePointers.size >= 3 || activeErasers.size > 0) {
-        processEraserClusters();
-      }
+      for (let i = 0; i < events.length; i++) {
+        const evt = events[i];
+        stroke.points.push(getCoordinates(evt.clientX, evt.clientY));
+      }
 
-      if (!stroke.isInvalidated) {
-        if (stroke.tool === 'eraser') {
-          const newest = stroke.points[stroke.points.length - 1];
-          eraseNormalAlongPath(stroke.lastErasePoint, newest, stroke.size);
-          stroke.lastErasePoint = { ...newest };
-          stroke.didErase = true;
-          showNormalEraserCursor(e.clientX, e.clientY, stroke.size);
-          redrawBoard();
-          stroke.lastRenderedIndex = stroke.points.length;
-        } else if (stroke.tool === 'chinese') {
-          if (stroke.points.length >= 2) {
-            ctx.save();
-            drawCalligraphicStroke(ctx, stroke.points, stroke.size, stroke.color);
-            ctx.restore();
-          }
-        } else if (['pen', 'formula', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
-          if (stroke.points.length >= 3) {
-            ctx.save();
-            ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.strokeStyle = stroke.color;
-            const eraserSize = stroke.isPalm ? (PALM_ERASER_RADIUS * 2) : stroke.size;
-            ctx.lineWidth = stroke.tool === 'eraser' ? eraserSize : stroke.size;
+      if (activePointers.size >= 3 || activeErasers.size > 0) processEraserClusters();
 
-            ctx.beginPath();
-            let idx = stroke.lastRenderedIndex;
-            
-            if (idx === 1) {
-              ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
-              const midX = (stroke.points[1].x + stroke.points[2].x) / 2;
-              const midY = (stroke.points[1].y + stroke.points[2].y) / 2;
-              ctx.quadraticCurveTo(stroke.points[1].x, stroke.points[1].y, midX, midY);
-              stroke.lastRenderedIndex = 2;
-            }
-            
-            while (stroke.lastRenderedIndex < stroke.points.length - 1) {
-              idx = stroke.lastRenderedIndex;
-              const p0 = stroke.points[idx];
-              const p1 = stroke.points[idx+1];
-              
-              const prevMidX = (stroke.points[idx-1].x + p0.x) / 2;
-              const prevMidY = (stroke.points[idx-1].y + p0.y) / 2;
-              const nextMidX = (p0.x + p1.x) / 2;
-              const nextMidY = (p0.y + p1.y) / 2;
-              
-              ctx.moveTo(prevMidX, prevMidY);
-              ctx.quadraticCurveTo(p0.x, p0.y, nextMidX, nextMidY);
-              
-              stroke.lastRenderedIndex++;
-            }
-            
-            if (stroke.tool === 'glitter') {
-                ctx.lineWidth = stroke.size; ctx.stroke();
-                ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
-                ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
-            } else if (stroke.tool === 'marker') {
-                drawRainbowStroke(ctx, stroke.points, stroke.size);
-            } else {
-                ctx.stroke();
-            }
-            ctx.restore();
-          }
-        }
-        if (stroke.tool === 'highlighter' || ['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
-          needsDraftRender = true;
-        }
-      }
+      if (!stroke.isInvalidated) {
+        if (stroke.tool === 'eraser') {
+          const newest = stroke.points[stroke.points.length - 1];
+          eraseNormalAlongPath(stroke.lastErasePoint, newest, stroke.size);
+          stroke.lastErasePoint = { ...newest };
+          stroke.didErase = true;
+          showNormalEraserCursor(e.clientX, e.clientY, stroke.size);
+          redrawBoard();
+          stroke.lastRenderedIndex = stroke.points.length;
+        } else if (stroke.tool === 'chinese') {
+          renderLiveChineseSegment(stroke, renderFrom);
+          stroke.lastRenderedIndex = stroke.points.length;
+        } else if (['pen', 'formula', 'marker', 'glitter', 'textpen', 'highlighter'].includes(stroke.tool)) {
+          // Cheap incremental rendering while writing. Complex marker/glitter effects
+          // are rebuilt once after pointerup instead of repeatedly for the whole stroke.
+          renderLiveInkSegment(stroke, renderFrom);
+          stroke.lastRenderedIndex = stroke.points.length;
+          if (stroke.tool === 'highlighter') needsDraftRender = false;
+        }
+      }
     });
 
     function handlePointerEnd(e) {
@@ -3660,6 +3670,7 @@ if (cluster.length >= 3) {
       }
 
       activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) activeCanvasRect = null;
       if (stroke.tool === 'eraser') hideNormalEraserCursor();
       processEraserClusters();
       needsDraftRender = true; 
@@ -3672,7 +3683,6 @@ if (cluster.length >= 3) {
 
     canvas.addEventListener('pointerup', handlePointerEnd);
     canvas.addEventListener('pointercancel', handlePointerEnd);
-    canvas.addEventListener('pointerout', handlePointerEnd);
 
     // Infinity Canvas viewport is controlled exclusively by the two-finger
     // touch gesture. Mouse-wheel zoom is intentionally disabled.
