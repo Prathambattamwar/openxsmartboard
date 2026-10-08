@@ -1204,116 +1204,6 @@
     </section>
   </div>
 
-  <!-- OpenX Utility Click Conflict Fix -->
-  <style>
-  #openxFixOverlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(7px)}
-  #openxFixOverlay.show{display:flex}
-  #openxFixPanel{position:relative;width:min(1100px,94vw);height:min(820px,90vh);background:#111827;border:1px solid #64748b;border-radius:18px;overflow:hidden;box-shadow:0 30px 100px rgba(0,0,0,.65)}
-  #openxFixFrame{width:100%;height:100%;border:0;background:#fff}
-  #openxFixClose{position:absolute;right:14px;top:12px;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid #64748b;background:#e5e7eb;color:#111827;font-size:24px;font-weight:800;cursor:pointer}
-  </style>
-  
-  <div aria-hidden="true" id="openxFixOverlay">
-    <div id="openxFixPanel">
-      <button aria-label="Close" id="openxFixClose" type="button">×</button>
-      <iframe id="openxFixFrame" title="OpenX Utility"></iframe>
-    </div>
-  </div>
-  
-  <script>
-  (function(){
-    const overlay=document.getElementById('openxFixOverlay');
-    const frame=document.getElementById('openxFixFrame');
-    const closeBtn=document.getElementById('openxFixClose');
-
-    function closeFix(){overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');frame.srcdoc='';}
-    function openFix(source){frame.srcdoc=source;overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');}
-
-    const baseHead=`<!doctype html><html><head><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f8fafc;font-family:Arial,sans-serif;color:#111827}
-    .wrap{max-width:620px;margin:0 auto;padding:70px 24px 30px}.title{text-align:center;font-weight:800;font-size:25px;margin-bottom:22px}
-    .display{width:100%;height:76px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;font-size:34px;text-align:right;padding:14px;margin-bottom:14px;outline:none}
-    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.grid button,.actions button{border:0;border-radius:12px;padding:17px 8px;font-size:20px;font-weight:700;cursor:pointer;background:#e2e8f0;color:#0f172a}.grid button.op{background:#334155;color:white}.grid button.eq{background:#2563eb;color:white}.sci{grid-template-columns:repeat(5,1fr);margin-bottom:10px}.timer{text-align:center;padding-top:80px}.timer input{width:130px;font-size:22px;padding:10px;text-align:center;border:1px solid #94a3b8;border-radius:10px}.time{font-size:82px;font-weight:800;margin:28px 0}.actions{display:flex;justify-content:center;gap:12px}.actions button{padding:13px 28px}.actions button.primary{background:#2563eb;color:white}
-    </style></head><body>`;
-    
-    function calc(scientific){
-      const sci=scientific?`<div class="grid sci">${['sin','cos','tan','log','√','(',')','^','π','e'].map(x=>`<button data-k="${x}">${x}</button>`).join('')}</div>`:'';
-      const keys=['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='];
-      return baseHead+`<div class="wrap"><div class="title">${scientific?'Scientific Calculator':'Calculator'}</div>${sci}<input id="d" class="display" readonly value="0"><div class="grid">${keys.map(x=>`<button class="${['÷','×','−','+'].includes(x)?'op':x==='='?'eq':''}" data-k="${x}">${x}</button>`).join('')}</div></div><script>
-      let expr='';const d=document.getElementById('d');function render(){d.value=expr||'0'}
-      document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;let k=b.dataset.k;if(k==='C'){expr='';render();return}if(k==='±'){expr=expr.startsWith('-')?expr.slice(1):'-'+expr;render();return}if(k==='√'){expr+='Math.sqrt(';render();return}if(k==='sin'||k==='cos'||k==='tan'||k==='log'){expr+='Math.'+(k==='log'?'log10':k)+'(';render();return}if(k==='π'){expr+='Math.PI';render();return}if(k==='e'){expr+='Math.E';render();return}if(k==='÷')k='/';if(k==='×')k='*';if(k==='−')k='-';if(k==='^')k='**';if(k==='='){try{expr=String(Function('return ('+expr+')')())}catch(err){expr='Error'}render();return}expr+=(k==='%'?'/100':k);render()});
-      <\/script>
-<!-- OpenX 3D World in-app viewer -->
-<div id="openx3DWorldOverlay" class="openx-3d-world-overlay hidden" aria-hidden="true">
-  <div class="openx-3d-world-frame">
-    <button id="close3DWorld" class="openx-3d-world-close" type="button" aria-label="Close 3D World">×</button>
-    <iframe id="openx3DWorldFrame" title="OpenX 3D World" allow="fullscreen; autoplay" allowfullscreen></iframe>
-  </div>
-</div>
-
-
-<script src="app-board.js"></script>
-<script src="app-simulations.js"></script>
-<script src="app-geometry.js"></script>
-<script src="app-utilities.js"></script>
-</body></html>`;
-    }
-    
-    function timer(){
-      return baseHead+`<div class="wrap timer"><div class="title">Timer</div><label>Minutes<br><input id="mins" type="number" min="1" max="999" value="5"></label><div id="time" class="time">05:00</div><div class="actions"><button id="start" class="primary">Start</button><button id="reset">Reset</button></div></div><script>
-      let id=null,sec=300;const m=document.getElementById('mins'),t=document.getElementById('time');function draw(){t.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}function set(){sec=Math.max(1,parseInt(m.value||5,10))*60;draw()}m.onchange=set;document.getElementById('start').onclick=()=>{if(id){clearInterval(id);id=null;start.textContent='Start';return}start.textContent='Pause';id=setInterval(()=>{if(sec<=0){clearInterval(id);id=null;start.textContent='Start';return}sec--;draw()},1000)};document.getElementById('reset').onclick=()=>{if(id)clearInterval(id);id=null;start.textContent='Start';set()};
-      <\/script>
-<!-- OpenX 3D World in-app viewer -->
-<div id="openx3DWorldOverlay" class="openx-3d-world-overlay hidden" aria-hidden="true">
-  <div class="openx-3d-world-frame">
-    <button id="close3DWorld" class="openx-3d-world-close" type="button" aria-label="Close 3D World">×</button>
-    <iframe id="openx3DWorldFrame" title="OpenX 3D World" allow="fullscreen; autoplay" allowfullscreen></iframe>
-  </div>
-</div>
-
-</body></html>`;
-    }
-    
-    function mindmap(){
-      return baseHead+`<style>#map{position:relative;height:calc(100vh - 130px);overflow:hidden;background:radial-gradient(circle,#dbeafe,#eff6ff 60%)}.node{position:absolute;padding:13px 20px;background:white;border:2px solid #64748b;border-radius:14px;box-shadow:0 8px 20px #0002;cursor:grab;font-weight:700;min-width:120px;text-align:center;user-select:none}.center{background:#2563eb;color:white;border-color:#1d4ed8}.toolbar{text-align:center;margin:14px}.toolbar button{padding:10px 16px;border:0;border-radius:9px;background:#334155;color:white;font-weight:700;cursor:pointer}svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.line{stroke:#64748b;stroke-width:2}</style><div class="toolbar"><button id="add">+ Add Idea</button></div><div id="map"><svg id="svg"></svg><div class="node center" contenteditable="true" style="left:42%;top:42%">Main Idea</div><div class="node" contenteditable="true" style="left:12%;top:18%">Idea 1</div><div class="node" contenteditable="true" style="left:70%;top:20%">Idea 2</div><div class="node" contenteditable="true" style="left:16%;top:70%">Idea 3</div><div class="node" contenteditable="true" style="left:70%;top:70%">Idea 4</div></div><script>
-      const map=document.getElementById('map'),svg=document.getElementById('svg');function lines(){svg.innerHTML='';let a=[...map.querySelectorAll('.node')],c=a[0].getBoundingClientRect(),r=map.getBoundingClientRect();a.slice(1).forEach(n=>{let q=n.getBoundingClientRect(),l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('class','line');l.setAttribute('x1',c.left+c.width/2-r.left);l.setAttribute('y1',c.top+c.height/2-r.top);l.setAttribute('x2',q.left+q.width/2-r.left);l.setAttribute('y2',q.top+q.height/2-r.top);svg.appendChild(l)})}function bind(n){let drag=false,dx,dy;n.addEventListener('pointerdown',e=>{if(e.target.isContentEditable)return;drag=true;let q=n.getBoundingClientRect();dx=e.clientX-q.left;dy=e.clientY-q.top;n.setPointerCapture(e.pointerId)});n.addEventListener('pointermove',e=>{if(!drag)return;let r=map.getBoundingClientRect();n.style.left=Math.max(0,e.clientX-r.left-dx)+'px';n.style.top=Math.max(0,e.clientY-r.top-dy)+'px';lines()});n.addEventListener('pointerup',()=>drag=false);n.addEventListener('input',lines)}map.querySelectorAll('.node').forEach(bind);add.onclick=()=>{let n=document.createElement('div');n.className='node';n.contentEditable='true';n.textContent='New Idea';n.style.left='45%';n.style.top='20%';map.appendChild(n);bind(n);lines();n.focus()};window.onresize=lines;setTimeout(lines,30);
-      <\/script>
-<!-- OpenX 3D World in-app viewer -->
-<div id="openx3DWorldOverlay" class="openx-3d-world-overlay hidden" aria-hidden="true">
-  <div class="openx-3d-world-frame">
-    <button id="close3DWorld" class="openx-3d-world-close" type="button" aria-label="Close 3D World">×</button>
-    <iframe id="openx3DWorldFrame" title="OpenX 3D World" allow="fullscreen; autoplay" allowfullscreen></iframe>
-  </div>
-</div>
-
-</body></html>`;
-    }
-
-    closeBtn.addEventListener('click',closeFix);
-    overlay.addEventListener('click',e=>{if(e.target===overlay)closeFix()});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFix()});
-
-    document.addEventListener('click',function(e){
-      const btn=e.target.closest('[data-openx-modal]');
-      if(!btn)return;
-      const key=btn.dataset.openxModal;
-      if(!['planets','calculator','scientific','timer','mindmap'].includes(key))return;
-      e.preventDefault();e.stopImmediatePropagation();
-
-      document.getElementById('moreDropdownMenu')?.classList.add('hidden');
-
-      if(key==='planets'){
-        const template = document.getElementById('openxSolarSystemSource');
-        if(template) openFix(template.innerHTML);
-        else alert('Solar System source was not found.');
-      } else if(key==='calculator') openFix(calc(false));
-      else if(key==='scientific') openFix(calc(true));
-      else if(key==='timer') openFix(timer());
-      else openFix(mindmap());
-    },true);
-  })();
-  </script>
-  
   <!-- OpenX update prompt -->
   <div aria-hidden="true" aria-label="OpenX update available" aria-modal="true" class="openx-update-popup hidden" id="openxUpdatePopup" role="dialog">
     <div class="openx-update-card">
@@ -1383,5 +1273,10 @@
     <div id="openxFormulaSolutionBody" class="openx-formula-solution-body"></div>
   </div>
 </div>
+<!-- OpenX Smartboard application modules -->
+<script src="app-board.js"></script>
+<script src="app-simulations.js"></script>
+<script src="app-geometry.js"></script>
+<script src="app-utilities.js"></script>
 </body>
 </html>
