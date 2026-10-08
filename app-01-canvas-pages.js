@@ -1,8 +1,3 @@
-// OPENX SPLIT PART: app-01-canvas-pages.js
-// Built from the updated monolithic source.
-// Auth/license code is intentionally excluded.
-// The former app-04 board-engine/input section is intentionally merged here.
-
     // ============================================================================
     // --- CANVAS & SMARTBOARD ENGINE ---
     // ============================================================================
@@ -1328,8 +1323,6 @@
       if (currentPageIndex < pagesData.length - 1) loadPage(currentPageIndex + 1);
     });
 
-
-// ===== MERGED BOARD ENGINE / INPUT =====
 
     function saveState() {
       undoStack.push(JSON.parse(JSON.stringify(shapes.map(s => {
