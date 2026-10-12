@@ -2309,14 +2309,37 @@
 
       try {
         openPagePicker(async (exportIndices) => {
-          let fileName = prompt('Enter a file name for your PDF:', 'smartboard-document');
-          if (fileName === null) return;
-          fileName = fileName.trim();
-          if (!fileName) {
-            alert('Please enter a file name for the PDF.');
-            return;
+          // Ask the browser for a real file destination while this callback is still
+          // running directly from the user's Export Selected click. A real file
+          // handle avoids silent/blocked synthetic downloads in Chromium/PWA setups.
+          let fileName = 'smartboard-document.pdf';
+          let saveHandle = null;
+          if (typeof window.showSaveFilePicker === 'function') {
+            try {
+              saveHandle = await window.showSaveFilePicker({
+                suggestedName: fileName,
+                types: [{ description: 'PDF document', accept: { 'application/pdf': ['.pdf'] } }]
+              });
+              fileName = saveHandle.name || fileName;
+            } catch (pickerError) {
+              if (pickerError && pickerError.name === 'AbortError') return;
+              console.warn('[OpenX PDF] Native save picker unavailable; falling back to browser download.', pickerError);
+            }
           }
-          if (!/\.pdf$/i.test(fileName)) fileName += '.pdf';
+
+          // Safari/WebViews and browsers without File System Access API use the
+          // existing name prompt followed by a Blob download fallback.
+          if (!saveHandle) {
+            let promptedName = prompt('Enter a file name for your PDF:', 'smartboard-document');
+            if (promptedName === null) return;
+            promptedName = promptedName.trim();
+            if (!promptedName) {
+              alert('Please enter a file name for the PDF.');
+              return;
+            }
+            fileName = promptedName;
+            if (!/\.pdf$/i.test(fileName)) fileName += '.pdf';
+          }
 
           const loader = document.getElementById('export-loader');
           if (loader) {
@@ -2367,26 +2390,39 @@
             }
 
             if (!pageCount) throw new Error('No valid pages were selected for export.');
-            // Use an explicit Blob URL download instead of jsPDF.save(). Some
-            // browser/webview combinations silently suppress jsPDF's FileSaver
-            // download when export finishes after the page-picker callback.
             const pdfBlob = pdf.output('blob');
             if (!(pdfBlob instanceof Blob) || pdfBlob.size < 100) {
               throw new Error('The PDF was generated but its file data is empty.');
             }
-            const downloadUrl = URL.createObjectURL(pdfBlob);
-            const downloadLink = document.createElement('a');
-            downloadLink.href = downloadUrl;
-            downloadLink.download = fileName;
-            downloadLink.style.display = 'none';
-            downloadLink.setAttribute('aria-hidden', 'true');
-            document.body.appendChild(downloadLink);
-            downloadLink.click();
-            downloadLink.remove();
-            // Keep the object URL alive long enough for the browser to start
-            // the download; immediate revocation can cancel downloads in some browsers.
-            setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
-            console.info(`[OpenX PDF] Download requested: ${fileName} (${pageCount} page(s), ${pdfBlob.size} bytes).`);
+
+            if (saveHandle) {
+              // Save into the exact file selected by the user, rather than relying
+              // on a background-triggered browser download.
+              const writable = await saveHandle.createWritable();
+              try {
+                await writable.write(pdfBlob);
+                await writable.close();
+              } catch (writeError) {
+                try { await writable.abort(); } catch (_) {}
+                throw writeError;
+              }
+              console.info(`[OpenX PDF] Saved file: ${fileName} (${pageCount} page(s), ${pdfBlob.size} bytes).`);
+              alert(`PDF saved successfully: ${fileName}`);
+            } else {
+              // Fallback for browsers without a native save-file picker.
+              const downloadUrl = URL.createObjectURL(pdfBlob);
+              const downloadLink = document.createElement('a');
+              downloadLink.href = downloadUrl;
+              downloadLink.download = fileName;
+              downloadLink.style.display = 'none';
+              downloadLink.setAttribute('aria-hidden', 'true');
+              document.body.appendChild(downloadLink);
+              downloadLink.click();
+              downloadLink.remove();
+              // Keep the object URL alive long enough for the browser to start the download.
+              setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+              console.info(`[OpenX PDF] Download requested: ${fileName} (${pageCount} page(s), ${pdfBlob.size} bytes).`);
+            }
           } catch (error) {
             console.error('[OpenX PDF] Export failed:', error);
             alert(`PDF export failed: ${error?.message || 'Unable to create the file.'}`);
