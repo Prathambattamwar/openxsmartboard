@@ -1045,7 +1045,16 @@
       const palette = darkCanvas ? darkCanvasColors : lightCanvasColors;
       Object.keys(palette).forEach(tool => { toolColors[tool] = palette[tool]; });
 
-      if (['pen','formula','marker','highlighter','chinese','textpen','glitter'].includes(currentTool)) {
+      // Geometry defaults now contrast with the selected board paper. Previously,
+      // every shape defaulted to black, nearly invisible on the dark grid.
+      const geometryTools = [
+        'line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon',
+        'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'
+      ];
+      const geometryInk = darkCanvas ? '#F8FAFC' : '#111827';
+      geometryTools.forEach(tool => { toolColors[tool] = geometryInk; });
+
+      if (['pen','formula','marker','highlighter','chinese','textpen','glitter','line','rect','circle','triangle','pentagon','hexagon','heptagon','octagon','cylinder','cube','cuboid'].includes(currentTool)) {
         currentColor = toolColors[currentTool];
         if (typeof mainColorPicker !== 'undefined' && mainColorPicker) mainColorPicker.value = currentColor;
       }
@@ -3150,7 +3159,15 @@ if (cluster.length >= 3) {
     }
 
     function renderDraftLayer() {
-      if (needsDraftRender) {
+      // Repaint the live shape/highlighter preview for the whole pointer hold,
+      // even if the browser coalesces events and a repaint flag is missed.
+      const hasLiveDraftPreview = Array.from(activePointers.values()).some(stroke =>
+        !stroke.isInvalidated && (
+          stroke.tool === 'highlighter' ||
+          ['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)
+        )
+      );
+      if (needsDraftRender || hasLiveDraftPreview) {
         const dpr = window.devicePixelRatio || 1;
         const z = infinityCanvasEnabled ? infinityZoom : 1;
         const px = infinityCanvasEnabled ? infinityPanX : 0;
@@ -3169,7 +3186,7 @@ if (cluster.length >= 3) {
           if (pts.length > 0) {
             draftCtx.save();
             draftCtx.globalCompositeOperation = 'source-over';
-            draftCtx.globalAlpha = 0.35;
+            draftCtx.globalAlpha = 0.60;
             draftCtx.lineCap = 'round';
             draftCtx.lineJoin = 'round';
             draftCtx.strokeStyle = stroke.color || '#eab308';
@@ -3191,22 +3208,36 @@ if (cluster.length >= 3) {
             draftCtx.restore();
           }
             } else if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
-              draftCtx.save();
-              draftCtx.lineCap = 'round';
-              draftCtx.lineJoin = 'round';
-              draftCtx.strokeStyle = stroke.color;
-              draftCtx.lineWidth = stroke.size;
-              
-              const pts = stroke.points;
-              if (pts.length >= 2) {
-                 const start = pts[0];
-                 const curr = pts[pts.length - 1];
-                 
-                 draftCtx.beginPath();
-                 drawShapePath(draftCtx, { tool: stroke.tool, x1: start.x, y1: start.y, x2: curr.x, y2: curr.y });
-              }
-              draftCtx.restore();
-            }
+              draftCtx.save();
+              draftCtx.lineCap = 'round';
+              draftCtx.lineJoin = 'round';
+
+              const pts = stroke.points || [];
+              if (pts.length >= 2) {
+                const first = pts[0];
+                const last = pts[pts.length - 1];
+                const previewShape = { tool: stroke.tool, x1: first.x, y1: first.y, x2: last.x, y2: last.y };
+                const bg = (typeof currentBgColor === 'string' ? currentBgColor : '#121212').replace('#', '');
+                const normalizedBg = bg.length === 3 ? bg.split('').map(ch => ch + ch).join('') : bg;
+                const r = parseInt(normalizedBg.slice(0, 2), 16) || 18;
+                const g = parseInt(normalizedBg.slice(2, 4), 16) || 18;
+                const b = parseInt(normalizedBg.slice(4, 6), 16) || 18;
+                const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+
+                // Contrast halo keeps the in-progress outline visible even when
+                // the selected shape ink color is close to the current paper.
+                draftCtx.globalAlpha = 0.72;
+                draftCtx.strokeStyle = brightness < 130 ? '#FFFFFF' : '#111827';
+                draftCtx.lineWidth = Math.max(2, Number(stroke.size) || 3) + 2.5;
+                drawShapePath(draftCtx, previewShape);
+
+                draftCtx.globalAlpha = 1;
+                draftCtx.strokeStyle = stroke.color || (brightness < 130 ? '#F8FAFC' : '#111827');
+                draftCtx.lineWidth = Math.max(1, Number(stroke.size) || 3);
+                drawShapePath(draftCtx, previewShape);
+              }
+              draftCtx.restore();
+            }
           }
         });
 
