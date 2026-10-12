@@ -1426,8 +1426,10 @@
       window.OpenXExport.ppt = exportPpt;
 
       function exportPdfViaExisting() {
-        byId('btnExportPDF')?.click();
-      }
+    const exportPdf = window.OpenXExport?.pdf;
+    if (typeof exportPdf === 'function') exportPdf();
+    else alert('PDF export is not ready. Please reload OpenX Smartboard and try again.');
+  }
 
       // One capture handler overrides old placeholder menu handlers without changing UI.
       document.addEventListener('click', async e => {
@@ -1601,7 +1603,7 @@
             // EXPORT: the implementations live inside the import/export module.
             // Expose them through window so this UI module can call them reliably.
             if (type === 'pdf') {
-                document.getElementById('btnExportPDF')?.click();
+                window.OpenXExport?.pdf?.();
             } else if (type === 'image') {
                 window.OpenXExport?.image?.();
             } else if (type === 'ppt') {

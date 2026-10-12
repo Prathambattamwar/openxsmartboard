@@ -1210,7 +1210,7 @@
         document.getElementById('flyoutExportPDF').onclick = () => { 
             menuFlyout.classList.add('hidden');
             // Triggers the proper Select Pages to Export modal
-            document.getElementById('btnExportPDF')?.click(); 
+            window.OpenXExport?.pdf?.(); 
         };
         
         document.getElementById('flyoutExportPPT').onclick = () => {
@@ -2240,61 +2240,70 @@
       });
     }
 
-    document.getElementById('btnExportPDF')?.addEventListener('click', async () => {
-      openPagePicker((exportIndices) => {
-        let fileName = prompt("Enter a file name for your PDF:", "smartboard-document");
-        if (!fileName) return;
-        if (!fileName.endsWith('.pdf')) fileName += '.pdf';
+    // PDF export implementation is exposed as a direct action because the current
+    // UI does not contain a real #btnExportPDF element. Older integrations can
+    // still use that button if one is added later.
+    function exportPdfDocument() {
+      openPagePicker((exportIndices) => {
+        let fileName = prompt("Enter a file name for your PDF:", "smartboard-document");
+        if (fileName === null) return;
+        fileName = fileName.trim();
+        if (!fileName) return;
+        if (!/\.pdf$/i.test(fileName)) fileName += '.pdf';
 
-        if (!window.jspdf) {
-          alert("PDF library is missing. Check your internet connection.");
-          return;
-        }
-        
-        const loader = document.getElementById('export-loader');
-        if(loader) loader.style.display = 'flex';
+        if (!window.jspdf || typeof window.jspdf.jsPDF !== 'function') {
+          alert("PDF library is missing. Check your internet connection and reload the app.");
+          return;
+        }
 
-        setTimeout(() => {
-          try {
-            const { jsPDF } = window.jspdf;
-            
-            const MAX_EXPORT_WIDTH = 2560; 
-            const cssW = window.innerWidth;
-            const cssH = window.innerHeight;
-            const dpr = window.devicePixelRatio || 1;
-            
-            let exportScale = dpr;
-            if ((cssW * dpr) > MAX_EXPORT_WIDTH) {
-              exportScale = MAX_EXPORT_WIDTH / cssW;
-            }
-            const exportWidth = cssW * exportScale;
-            const exportHeight = cssH * exportScale;
+        const loader = document.getElementById('export-loader');
+        if (loader) loader.style.display = 'flex';
 
-            const pdf = new jsPDF('landscape', 'px', [exportWidth, exportHeight]);
-            
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = exportWidth;
-            tempCanvas.height = exportHeight;
-            const tCtx = tempCanvas.getContext('2d');
+        setTimeout(() => {
+          try {
+            const { jsPDF } = window.jspdf;
+            const MAX_EXPORT_WIDTH = 2560;
+            const cssW = Math.max(1, window.innerWidth);
+            const cssH = Math.max(1, window.innerHeight);
+            const dpr = window.devicePixelRatio || 1;
+            const exportScale = Math.min(dpr, MAX_EXPORT_WIDTH / cssW);
+            const exportWidth = Math.max(1, Math.round(cssW * exportScale));
+            const exportHeight = Math.max(1, Math.round(cssH * exportScale));
+            const pdf = new jsPDF('landscape', 'px', [exportWidth, exportHeight]);
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = exportWidth;
+            tempCanvas.height = exportHeight;
+            const tCtx = tempCanvas.getContext('2d');
+            if (!tCtx) throw new Error('Unable to create a canvas for PDF export.');
 
-            exportIndices.forEach((pageIdx, step) => {
-              renderShapesToCanvas(tCtx, pagesData[pageIdx].shapes, exportScale, exportWidth, exportHeight);
-              const imgData = tempCanvas.toDataURL('image/jpeg', 0.7);
-              if (step > 0) pdf.addPage([exportWidth, exportHeight], 'landscape');
-              pdf.addImage(imgData, 'JPEG', 0, 0, exportWidth, exportHeight);
-            });
+            let pageCount = 0;
+            exportIndices.forEach((pageIdx) => {
+              const page = pagesData[pageIdx];
+              if (!page || !Array.isArray(page.shapes)) return;
+              tCtx.setTransform(1, 0, 0, 1, 0, 0);
+              tCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
+              renderShapesToCanvas(tCtx, page.shapes, exportScale, exportWidth, exportHeight);
+              const imgData = tempCanvas.toDataURL('image/jpeg', 0.88);
+              if (pageCount > 0) pdf.addPage([exportWidth, exportHeight], 'landscape');
+              pdf.addImage(imgData, 'JPEG', 0, 0, exportWidth, exportHeight);
+              pageCount += 1;
+            });
 
-            pdf.save(fileName);
+            if (!pageCount) throw new Error('No valid pages were selected for export.');
+            pdf.save(fileName);
+          } catch (error) {
+            console.error('PDF Export failed:', error);
+            alert(`PDF export failed: ${error?.message || 'Unable to create the file.'}`);
+          } finally {
+            if (loader) loader.style.display = 'none';
+          }
+        }, 50);
+      });
+    }
 
-          } catch (error) {
-            console.error("PDF Export failed:", error);
-            alert("An error occurred. The board might be too large for the device memory.");
-          } finally {
-            if(loader) loader.style.display = 'none';
-          }
-        }, 50);
-      });
-    });
+    window.OpenXExport = window.OpenXExport || {};
+    window.OpenXExport.pdf = exportPdfDocument;
+    document.getElementById('btnExportPDF')?.addEventListener('click', exportPdfDocument);
 
     function saveState() {
       undoStack.push(JSON.parse(JSON.stringify(shapes.map(s => {
