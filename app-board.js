@@ -2039,7 +2039,7 @@
 
     function drawMagicPenSparkles(targetCtx, pts, size) {
       if (!pts || pts.length < 2) return;
-      const spacing = Math.max(22, (Number(size) || 4) * 4.5);
+      const spacing = Math.max(12, (Number(size) || 4) * 2.8);
       const radius = Math.max(1.5, Math.min(2.7, (Number(size) || 4) * 0.55));
       let travelled = 0;
       let nextSparkle = spacing;
@@ -2115,7 +2115,7 @@
       targetCtx.stroke();
       targetCtx.restore();
 
-      const spacing = Math.max(22, width * 4.5);
+      const spacing = Math.max(12, width * 2.8);
       const radius = Math.max(1.5, Math.min(2.7, width * 0.55));
       let carry = Number(stroke.magicSparkleTravel) || 0;
       let untilNext = spacing - carry;
