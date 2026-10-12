@@ -9,28 +9,28 @@
 
   const STORAGE_KEY = 'openx_ui_theme_v1';
   const UI_COLORS = {
-    purple: { name: 'Purple', accent: '#5D35FF', gradient: 'linear-gradient(135deg,#7757ff 0%,#5d35ff 58%,#3217a8 100%)' },
-    blue:   { name: 'Blue',   accent: '#2563EB', gradient: 'linear-gradient(135deg,#4386ff 0%,#2563eb 58%,#123a99 100%)' },
-    cyan:   { name: 'Cyan',   accent: '#06B6D4', gradient: 'linear-gradient(135deg,#37d6e8 0%,#06b6d4 58%,#087b9b 100%)' },
-    teal:   { name: 'Teal',   accent: '#0D9488', gradient: 'linear-gradient(135deg,#2dc9b7 0%,#0d9488 58%,#07574f 100%)' },
-    green:  { name: 'Green',  accent: '#16A34A', gradient: 'linear-gradient(135deg,#3edb78 0%,#16a34a 58%,#08642c 100%)' },
-    amber:  { name: 'Amber',  accent: '#D97706', gradient: 'linear-gradient(135deg,#ffbd35 0%,#d97706 58%,#8b4300 100%)' },
-    orange: { name: 'Orange', accent: '#EA580C', gradient: 'linear-gradient(135deg,#ff8438 0%,#ea580c 58%,#a32e05 100%)' },
-    pink:   { name: 'Pink',   accent: '#DB2777', gradient: 'linear-gradient(135deg,#ff5f9d 0%,#db2777 58%,#94134d 100%)' },
-    red:    { name: 'Red',    accent: '#DC2626', gradient: 'linear-gradient(135deg,#ff5e5e 0%,#dc2626 58%,#941717 100%)' },
-    slate:  { name: 'Slate',  accent: '#64748B', gradient: 'linear-gradient(135deg,#93a4ba 0%,#64748b 58%,#374151 100%)' }
+    purple: { name: 'Purple', accent: '#5D35FF', gradient: 'linear-gradient(180deg,#7757ff 0%,#5d35ff 58%,#3217a8 100%)' },
+    blue:   { name: 'Blue',   accent: '#2563EB', gradient: 'linear-gradient(180deg,#4386ff 0%,#2563eb 58%,#123a99 100%)' },
+    cyan:   { name: 'Cyan',   accent: '#06B6D4', gradient: 'linear-gradient(180deg,#37d6e8 0%,#06b6d4 58%,#087b9b 100%)' },
+    teal:   { name: 'Teal',   accent: '#0D9488', gradient: 'linear-gradient(180deg,#2dc9b7 0%,#0d9488 58%,#07574f 100%)' },
+    green:  { name: 'Green',  accent: '#16A34A', gradient: 'linear-gradient(180deg,#3edb78 0%,#16a34a 58%,#08642c 100%)' },
+    amber:  { name: 'Amber',  accent: '#D97706', gradient: 'linear-gradient(180deg,#ffbd35 0%,#d97706 58%,#8b4300 100%)' },
+    orange: { name: 'Orange', accent: '#EA580C', gradient: 'linear-gradient(180deg,#ff8438 0%,#ea580c 58%,#a32e05 100%)' },
+    pink:   { name: 'Pink',   accent: '#DB2777', gradient: 'linear-gradient(180deg,#ff5f9d 0%,#db2777 58%,#94134d 100%)' },
+    red:    { name: 'Red',    accent: '#DC2626', gradient: 'linear-gradient(180deg,#ff5e5e 0%,#dc2626 58%,#941717 100%)' },
+    slate:  { name: 'Slate',  accent: '#64748B', gradient: 'linear-gradient(180deg,#93a4ba 0%,#64748b 58%,#374151 100%)' }
   };
 
   const ICON_COLORS = [
-    { name: 'White',    color: '#FFFFFF', gradient: 'linear-gradient(135deg,#ffffff,#dfe5ef)' },
-    { name: 'Silver',   color: '#CBD5E1', gradient: 'linear-gradient(135deg,#e8edf4,#a8b3c3)' },
-    { name: 'Black',    color: '#111827', gradient: 'linear-gradient(135deg,#263144,#080d18)' },
-    { name: 'Sky',      color: '#38BDF8', gradient: 'linear-gradient(135deg,#70d9ff,#1599d5)' },
-    { name: 'Cyan',     color: '#22D3EE', gradient: 'linear-gradient(135deg,#66edfa,#00a7c5)' },
-    { name: 'Lavender', color: '#C4B5FD', gradient: 'linear-gradient(135deg,#e0d8ff,#9b7cf3)' },
-    { name: 'Yellow',   color: '#FACC15', gradient: 'linear-gradient(135deg,#ffe76b,#d8a900)' },
-    { name: 'Green',    color: '#4ADE80', gradient: 'linear-gradient(135deg,#8bf5b1,#21ad5d)' },
-    { name: 'Pink',     color: '#F472B6', gradient: 'linear-gradient(135deg,#ffacd5,#e54891)' }
+    { name: 'White',    color: '#FFFFFF', gradient: 'linear-gradient(180deg,#ffffff,#dfe5ef)' },
+    { name: 'Silver',   color: '#CBD5E1', gradient: 'linear-gradient(180deg,#e8edf4,#a8b3c3)' },
+    { name: 'Black',    color: '#111827', gradient: 'linear-gradient(180deg,#263144,#080d18)' },
+    { name: 'Sky',      color: '#38BDF8', gradient: 'linear-gradient(180deg,#70d9ff,#1599d5)' },
+    { name: 'Cyan',     color: '#22D3EE', gradient: 'linear-gradient(180deg,#66edfa,#00a7c5)' },
+    { name: 'Lavender', color: '#C4B5FD', gradient: 'linear-gradient(180deg,#e0d8ff,#9b7cf3)' },
+    { name: 'Yellow',   color: '#FACC15', gradient: 'linear-gradient(180deg,#ffe76b,#d8a900)' },
+    { name: 'Green',    color: '#4ADE80', gradient: 'linear-gradient(180deg,#8bf5b1,#21ad5d)' },
+    { name: 'Pink',     color: '#F472B6', gradient: 'linear-gradient(180deg,#ffacd5,#e54891)' }
   ];
 
   const LEGACY_PRESET_MAP = {
@@ -85,7 +85,7 @@
     const chip = rgba(mixHex(accent, '#FFFFFF', 0.40), 0.20);
     const [ar, ag, ab] = rgb(accent);
     const [ir, ig, ib] = rgb(icon);
-    const toolbarBg = `linear-gradient(132deg, ${rgba(accent, 0.78)} 0%, ${rgba(dark, 0.93)} 55%, ${rgba(deep, 0.97)} 100%)`;
+    const toolbarBg = `linear-gradient(180deg, ${rgba(accent, 0.78)} 0%, ${rgba(dark, 0.93)} 55%, ${rgba(deep, 0.97)} 100%)`;
     const palette = {
       surface: rgba(dark, 0.975),
       raised: rgba(raised, 0.985),
@@ -162,7 +162,7 @@
       --ox-ui-icon: #ffffff;
       --ox-ui-hover: rgba(93,53,255,.23);
       --ox-ui-control: rgba(43,31,98,.98);
-      --ox-ui-toolbar-bg: linear-gradient(132deg,rgba(93,53,255,.78) 0%,rgba(41,22,95,.93) 55%,rgba(8,13,24,.97) 100%);
+      --ox-ui-toolbar-bg: linear-gradient(180deg,rgba(93,53,255,.78) 0%,rgba(41,22,95,.93) 55%,rgba(8,13,24,.97) 100%);
       --ox-ui-toolbar-solid: #29165f;
       --ox-ui-toolbar-chip: rgba(118,87,255,.20);
       --ox-ui-toolbar-label: #f7f8ff;
@@ -274,7 +274,7 @@
     .toolbar-container.neon-toolbar .tool.active .icon-box,
     .toolbar-container.neon-toolbar .tool:hover .icon-box,
     .toolbar-container.neon-toolbar .tool:focus-visible .icon-box {
-      background: linear-gradient(135deg, var(--ox-ui-accent), var(--ox-ui-accent-dark)) !important;
+      background: linear-gradient(180deg, var(--ox-ui-accent), var(--ox-ui-accent-dark)) !important;
       border-color: var(--ox-ui-accent-border) !important;
       box-shadow: 0 7px 18px var(--ox-ui-accent-soft), inset 0 1px 2px rgba(255,255,255,.25) !important;
     }
@@ -307,7 +307,7 @@
     .openx-instant-ring, #openxInstantRing { border-color: var(--ox-ui-accent-border) !important; }
     #openxInstantCore {
       color: var(--ox-ui-accent-contrast) !important;
-      background: linear-gradient(145deg, var(--ox-ui-accent), var(--ox-ui-accent-dark)) !important;
+      background: linear-gradient(180deg, var(--ox-ui-accent), var(--ox-ui-accent-dark)) !important;
       border-color: var(--ox-ui-accent-border) !important;
     }
     #openxInstantRing .openx-instant-item { background: var(--ox-ui-surface) !important; color: var(--ox-ui-icon) !important; }
@@ -340,7 +340,7 @@
       flex-direction: column !important;
       overflow: hidden !important;
       color: #F7F5FF !important;
-      background: linear-gradient(155deg, rgba(47,31,112,.98), rgba(24,19,65,.99)) !important;
+      background: linear-gradient(180deg, rgba(47,31,112,.98), rgba(24,19,65,.99)) !important;
       border: 1px solid rgba(117,83,255,.85) !important;
       border-radius: 22px !important;
       box-shadow: 0 28px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07) !important;
@@ -423,7 +423,7 @@
     }
     #openxCleanThemeModal .openx-clean-theme-foot #openxCleanThemeApply {
       color:#fff !important; border-color:var(--ox-ui-accent) !important;
-      background:linear-gradient(135deg,var(--ox-ui-accent),var(--ox-ui-accent-dark)) !important;
+      background:linear-gradient(180deg,var(--ox-ui-accent),var(--ox-ui-accent-dark)) !important;
       box-shadow:0 6px 18px var(--ox-ui-accent-soft) !important;
     }
       margin-top:16px !important; padding-top:12px !important; border-top:1px solid rgba(193,184,255,.14) !important;
@@ -451,7 +451,7 @@
     const buttons = Object.entries(UI_COLORS).map(([key, item]) =>
       `<button type="button" class="openx-ui-palette-option" data-ui-preset="${key}" style="--ox-ui-swatch-bg:${item.gradient}" aria-pressed="false"><span class="openx-ui-radio-dot"></span><span>${item.name}</span></button>`
     ).join('');
-    return buttons + `<button type="button" class="openx-ui-palette-option" data-ui-preset="custom" style="--ox-ui-swatch-bg:linear-gradient(120deg,#ff9eae 0%,#ffdc78 25%,#45d48b 50%,#36bff1 73%,#8b5cf6 100%)" aria-pressed="false"><span class="openx-ui-radio-dot"></span><span>Custom</span></button>`;
+    return buttons + `<button type="button" class="openx-ui-palette-option" data-ui-preset="custom" style="--ox-ui-swatch-bg:linear-gradient(180deg,#ff9eae 0%,#ffdc78 25%,#45d48b 50%,#36bff1 73%,#8b5cf6 100%)" aria-pressed="false"><span class="openx-ui-radio-dot"></span><span>Custom</span></button>`;
   }
 
   function iconMarkup() {
@@ -460,7 +460,7 @@
       const darkShade = mixHex(item.color, '#111827', 0.78);
       return `<button type="button" class="openx-ui-icon-option" data-icon-color="${item.color}" style="--ox-icon-swatch-bg:${item.gradient};--ox-icon-label:${labelColor}" aria-pressed="false"><span class="openx-ui-icon-dot" style="--ox-icon-color:${item.color}"></span><span>${item.name}</span></button>`;
     }).join('');
-    return buttons + `<button type="button" class="openx-ui-icon-option" data-icon-custom="1" style="--ox-icon-swatch-bg:linear-gradient(120deg,#ff9eae 0%,#ffdc78 25%,#45d48b 50%,#36bff1 73%,#8b5cf6 100%);--ox-icon-label:#ffffff" aria-pressed="false"><span class="openx-ui-icon-dot" style="--ox-icon-color:#ffffff"></span><span>Custom</span></button>`;
+    return buttons + `<button type="button" class="openx-ui-icon-option" data-icon-custom="1" style="--ox-icon-swatch-bg:linear-gradient(180deg,#ff9eae 0%,#ffdc78 25%,#45d48b 50%,#36bff1 73%,#8b5cf6 100%);--ox-icon-label:#ffffff" aria-pressed="false"><span class="openx-ui-icon-dot" style="--ox-icon-color:#ffffff"></span><span>Custom</span></button>`;
   }
 
 
