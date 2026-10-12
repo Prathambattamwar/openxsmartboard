@@ -1426,10 +1426,8 @@
       window.OpenXExport.ppt = exportPpt;
 
       function exportPdfViaExisting() {
-    const exportPdf = window.OpenXExport?.pdf;
-    if (typeof exportPdf === 'function') exportPdf();
-    else alert('PDF export is not ready. Please reload OpenX Smartboard and try again.');
-  }
+        byId('btnExportPDF')?.click();
+      }
 
       // One capture handler overrides old placeholder menu handlers without changing UI.
       document.addEventListener('click', async e => {
@@ -1551,7 +1549,7 @@
           mode=kind; title.textContent=kind==='import'?'📥 Import':'📤 Export';
           const list=kind==='import'?importItems:exportItems;
           opts.innerHTML='';
-          list.forEach(([label,type])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.type=type;b.dataset.openxMode=kind;opts.appendChild(b);});
+          list.forEach(([label,type])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.type=type;opts.appendChild(b);});
           const r=anchor.getBoundingClientRect();
           fly.style.left=Math.min(window.innerWidth-260,Math.max(8,r.right+8))+'px';
           fly.style.top=Math.min(window.innerHeight-300,Math.max(8,r.top))+'px';
@@ -1603,13 +1601,8 @@
             // EXPORT: the implementations live inside the import/export module.
             // Expose them through window so this UI module can call them reliably.
             if (type === 'pdf') {
-            const exportPdf = window.OpenXExport && window.OpenXExport.pdf;
-            if (typeof exportPdf === 'function') exportPdf();
-            else {
-              console.error('[OpenX PDF] Export bridge is missing. Check that app-board.js loaded without errors.');
-              alert('PDF export did not initialize. Open the browser console, check for errors, and reload OpenX Smartboard.');
-            }
-        } else if (type === 'image') {
+                document.getElementById('btnExportPDF')?.click();
+            } else if (type === 'image') {
                 window.OpenXExport?.image?.();
             } else if (type === 'ppt') {
                 window.OpenXExport?.ppt?.();
@@ -1642,27 +1635,6 @@
 
 
 
-
-    // PDF export click bridge: handles current clean flyout and legacy PDF buttons.
-    // Capture phase deliberately overrides stale/replaced listeners from older menus.
-    document.addEventListener('click', function openxPdfExportClickBridge(event) {
-      const target = event.target;
-      const pdfAction = target && target.closest(
-        '#openxCleanFlyOptions button[data-type=\"pdf\"][data-openx-mode=\"export\"], #flyoutExportPDF, [data-openx-export=\"pdf\"]'
-      );
-      if (!pdfAction) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      document.getElementById('openxCleanFlyout')?.classList.add('hidden');
-      document.getElementById('openxMenuFlyout')?.classList.add('hidden');
-      const exportPdf = window.OpenXExport && window.OpenXExport.pdf;
-      if (typeof exportPdf === 'function') {
-        exportPdf();
-      } else {
-        console.error('[OpenX PDF] PDF handler unavailable when Export > PDF was clicked.');
-        alert('PDF export is unavailable because the board module did not finish loading. Reload the page and check the browser console.');
-      }
-    }, true);
 
     // ================= OPENX INSTANT — FINAL WORKING RADIAL HUB =================
     (() => {

@@ -3798,3 +3798,35 @@ body.openx-toolbar-hidden #btnHideToolbar .openx-toolbar-toggle-icon svg {
 .ox-formula-error{border-color:#fecaca;background:#fff1f2;color:#991b1b}
 #selBtnFormulaSolve{background:linear-gradient(135deg,#7c3aed,#4f46e5)!important;color:#fff!important;border:none!important}
 @media(max-width:700px){.openx-formula-solution{padding:8px}.openx-formula-solution-card{width:98vw;margin:2vh auto}.openx-formula-solution-body{padding:14px}}
+
+
+/* OPENX STYLUS TOOLBOX — CONTAIN THE PANEL COLOR INSIDE ITS ROUNDED FRAME */
+#openxStylusModal {
+  background: transparent !important;
+}
+#openxStylusModal > .openx-stylus-panel {
+  position: relative !important;
+  isolation: isolate !important;
+  box-sizing: border-box !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  clip-path: inset(0 round 16px) !important;
+  background-clip: padding-box !important;
+}
+#openxStylusModal > .openx-stylus-panel > .openx-stylus-header,
+#openxStylusModal > .openx-stylus-panel > .openx-stylus-body {
+  position: relative;
+  z-index: 0;
+}
+#openxStylusColors {
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  border-radius: 10px !important;
+  contain: paint !important;
+}
+#openxStylusColors .custom-spectrum-picker {
+  display: block !important;
+  max-width: 100% !important;
+  border-radius: 7px !important;
+  clip-path: inset(0 round 7px) !important;
+}
