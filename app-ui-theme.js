@@ -177,10 +177,20 @@
     .openx-formula-solution-head, .openx-update-card, .sim-modal-content,
     .profile-modal-content, .page-card, .sketchfab-card, .openx-mindmap-toolbar,
     .openx-panel-head, .openx-eraser-popover, .openx-instant-hub,
-    .openx-stylus-panel, .openx-stylus-modal, .openx-clean-theme-card {
+    .openx-stylus-panel, .openx-clean-theme-card {
       background: var(--ox-ui-surface) !important;
       color: var(--ox-ui-text) !important;
       border-color: var(--ox-ui-border) !important;
+    }
+
+    /* The stylus modal is a full-screen positioning overlay, NOT a visible panel.
+       The theme surface belongs on .openx-stylus-panel only. Putting a themed
+       background on the outer modal paints a large colored rectangle around it. */
+    #openxStylusModal.openx-stylus-modal {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      color: inherit !important;
     }
     .openx-more-tile, .openx-ai-more-tile, .openx-instant-item,
     .openx-clean-grid button, .openx-clean-options button, .openx-theme-tab,
