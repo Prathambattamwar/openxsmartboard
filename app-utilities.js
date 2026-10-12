@@ -1551,7 +1551,7 @@
           mode=kind; title.textContent=kind==='import'?'📥 Import':'📤 Export';
           const list=kind==='import'?importItems:exportItems;
           opts.innerHTML='';
-          list.forEach(([label,type])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.type=type;opts.appendChild(b);});
+          list.forEach(([label,type])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.type=type;b.dataset.openxMode=kind;opts.appendChild(b);});
           const r=anchor.getBoundingClientRect();
           fly.style.left=Math.min(window.innerWidth-260,Math.max(8,r.right+8))+'px';
           fly.style.top=Math.min(window.innerHeight-300,Math.max(8,r.top))+'px';
@@ -1648,7 +1648,7 @@
     document.addEventListener('click', function openxPdfExportClickBridge(event) {
       const target = event.target;
       const pdfAction = target && target.closest(
-        '#openxCleanFlyOptions button[data-type=\"pdf\"], #flyoutExportPDF, [data-openx-export=\"pdf\"]'
+        '#openxCleanFlyOptions button[data-type=\"pdf\"][data-openx-mode=\"export\"], #flyoutExportPDF, [data-openx-export=\"pdf\"]'
       );
       if (!pdfAction) return;
       event.preventDefault();
