@@ -3161,29 +3161,35 @@ if (cluster.length >= 3) {
         
         activePointers.forEach(stroke => {
           if (!stroke.isInvalidated) {
-            if (stroke.tool === 'highlighter') {
-              draftCtx.save();
-              draftCtx.globalAlpha = 0.35;
-              draftCtx.lineCap = 'round';
-              draftCtx.lineJoin = 'round';
-              draftCtx.strokeStyle = stroke.color;
-              draftCtx.lineWidth = stroke.size;
-              draftCtx.beginPath();
-              draftCtx.moveTo(stroke.points[0].x, stroke.points[0].y);
-              for (let i = 1; i < stroke.points.length - 1; i++) {
-                const mid = { x: (stroke.points[i].x + stroke.points[i+1].x) / 2, y: (stroke.points[i].y + stroke.points[i+1].y) / 2 };
-                draftCtx.quadraticCurveTo(stroke.points[i].x, stroke.points[i].y, mid.x, mid.y);
-              }
-              if (stroke.tool === 'glitter') {
-                ctx.lineWidth = stroke.size; ctx.stroke();
-                ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
-                ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
-            } else if (stroke.tool === 'marker') {
-                drawRainbowStroke(draftCtx, stroke.points, stroke.size);
-            } else {
-                  draftCtx.stroke();
-              }
-              draftCtx.restore();
+        if (stroke.tool === 'highlighter') {
+          // Render the complete preview on the draft layer each animation frame.
+          // This avoids mixing incremental pixels with a layer that is cleared and
+          // rebuilt, and guarantees the newest pointer sample is visible.
+          const pts = stroke.points || [];
+          if (pts.length > 0) {
+            draftCtx.save();
+            draftCtx.globalCompositeOperation = 'source-over';
+            draftCtx.globalAlpha = 0.35;
+            draftCtx.lineCap = 'round';
+            draftCtx.lineJoin = 'round';
+            draftCtx.strokeStyle = stroke.color || '#eab308';
+            draftCtx.lineWidth = stroke.size || 16;
+            draftCtx.beginPath();
+            draftCtx.moveTo(pts[0].x, pts[0].y);
+            if (pts.length === 2) {
+              draftCtx.lineTo(pts[1].x, pts[1].y);
+            } else if (pts.length > 2) {
+              for (let i = 1; i < pts.length - 1; i++) {
+                const midX = (pts[i].x + pts[i + 1].x) / 2;
+                const midY = (pts[i].y + pts[i + 1].y) / 2;
+                draftCtx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+              }
+              const last = pts[pts.length - 1];
+              draftCtx.lineTo(last.x, last.y);
+            }
+            draftCtx.stroke();
+            draftCtx.restore();
+          }
             } else if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
               draftCtx.save();
               draftCtx.lineCap = 'round';
@@ -3676,12 +3682,17 @@ if (cluster.length >= 3) {
         } else if (stroke.tool === 'chinese') {
           renderLiveChineseSegment(stroke, renderFrom);
           stroke.lastRenderedIndex = stroke.points.length;
-        } else if (['pen', 'formula', 'marker', 'glitter', 'textpen', 'highlighter'].includes(stroke.tool)) {
-          // Cheap incremental rendering while writing. Complex marker/glitter effects
-          // are rebuilt once after pointerup instead of repeatedly for the whole stroke.
+        } else if (stroke.tool === 'highlighter') {
+          // The draft layer owns the complete preview; update it on the next RAF.
+          needsDraftRender = true;
+          stroke.lastRenderedIndex = stroke.points.length;
+        } else if (['pen', 'formula', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
+          // Low-latency incremental rendering for ink tools drawing directly on board.
           renderLiveInkSegment(stroke, renderFrom);
           stroke.lastRenderedIndex = stroke.points.length;
-          if (stroke.tool === 'highlighter') needsDraftRender = false;
+        } else if (['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
+          // Request a draft-layer repaint so the shape preview is visible before pointer-up.
+          needsDraftRender = true;
         }
       }
     });
