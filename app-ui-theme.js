@@ -343,7 +343,7 @@
       min-height: 0 !important; overflow-y: auto !important; padding: 20px 22px !important;
       color: #fff !important; background: transparent !important;
     }
-    #openxCleanThemeModal #openxUIThemeControlsV2 { display:block !important; margin:0 !important; padding:0 !important; border:0 !important; }
+    #openxCleanThemeModal #openxUIThemeControlsV2 { display:block !important; margin:22px 0 0 !important; padding:20px 0 0 !important; border:0 !important; border-top:1px solid rgba(193,184,255,.16) !important; }
     #openxCleanThemeModal .openx-ui-section-title {
       font-size: 12px !important; letter-spacing: .055em !important; font-weight: 850 !important;
       color: #e7e4ff !important; margin: 1px 0 10px !important; text-transform: uppercase !important;
@@ -409,15 +409,9 @@
       background:linear-gradient(135deg,var(--ox-ui-accent),var(--ox-ui-accent-dark)) !important;
       box-shadow:0 6px 18px var(--ox-ui-accent-soft) !important;
     }
-    #openxCleanThemeModal #openxUIBoardThemeDetails {
       margin-top:16px !important; padding-top:12px !important; border-top:1px solid rgba(193,184,255,.14) !important;
       color:#dfdcff !important; font-size:12px !important;
     }
-    #openxCleanThemeModal #openxUIBoardThemeDetails summary { cursor:pointer !important; font-weight:750 !important; padding:3px 0 8px !important; }
-    #openxCleanThemeModal #openxUIBoardThemeDetails .openx-ui-legacy-board-options { padding-top:6px !important; }
-    #openxCleanThemeModal #openxUIBoardThemeDetails .openx-clean-label { color:#e7e4ff !important; }
-    #openxCleanThemeModal #openxUIBoardThemeDetails .openx-clean-grid button { background:rgba(255,255,255,.08) !important; color:#fff !important; border-color:rgba(255,255,255,.16) !important; }
-    #openxCleanThemeModal #openxUIBoardThemeDetails .openx-clean-grid button.selected { outline-color:var(--ox-ui-accent) !important; border-color:var(--ox-ui-accent) !important; }
     @media (max-width:520px) {
       #openxCleanThemeModal .openx-clean-theme-head { padding:14px 16px !important; }
       #openxCleanThemeModal .openx-clean-theme-body { padding:16px !important; }
@@ -452,18 +446,6 @@
     return buttons + `<button type="button" class="openx-ui-icon-option" data-icon-custom="1" style="--ox-icon-swatch-bg:linear-gradient(120deg,#ff9eae 0%,#ffdc78 25%,#45d48b 50%,#36bff1 73%,#8b5cf6 100%);--ox-icon-label:#ffffff" aria-pressed="false"><span class="openx-ui-icon-dot" style="--ox-icon-color:#ffffff"></span><span>Custom</span></button>`;
   }
 
-  function preserveBoardOptions(body) {
-    if (!body || body.querySelector('#openxUIBoardThemeDetails')) return;
-    const previousEditor = body.querySelector('#openxUIThemeControls');
-    if (previousEditor) previousEditor.remove();
-    const nodes = Array.from(body.children);
-    const details = document.createElement('details');
-    details.id = 'openxUIBoardThemeDetails';
-    details.innerHTML = '<summary>Board layout &amp; paper settings</summary><div class="openx-ui-legacy-board-options"></div>';
-    const bucket = details.querySelector('.openx-ui-legacy-board-options');
-    nodes.forEach(node => bucket.appendChild(node));
-    body.appendChild(details);
-  }
 
   function wireThemeModal() {
     const modal = document.getElementById('openxCleanThemeModal');
@@ -472,7 +454,8 @@
     const applyButton = modal.querySelector('#openxCleanThemeApply');
     if (!body || !applyButton) return;
 
-    preserveBoardOptions(body);
+    // Keep the original Layout and Background controls in their original, always-visible section.
+    // UI palette controls are appended as an additional section below them; never collapse or remove old controls.
     if (!body.querySelector('#openxUIThemeControlsV2')) {
       const block = document.createElement('section');
       block.id = 'openxUIThemeControlsV2';
@@ -485,7 +468,7 @@
         <div class="openx-ui-icon-grid" id="openxUIIconGridV2">${iconMarkup()}</div>
         <label class="openx-ui-color-row" for="openxUIIconColorV2"><span class="openx-ui-color-dot" id="openxUIIconDot" style="--ox-color-dot:#FFFFFF"></span><span>Icon color: <strong id="openxUIIconHex">#FFFFFF</strong></span><input id="openxUIIconColorV2" type="color" value="#FFFFFF" aria-label="Custom icon color"></label>
       `;
-      body.insertBefore(block, body.firstChild);
+      body.appendChild(block);
     }
 
     if (modal.dataset.uiThemeV2Wired === '1') return;
