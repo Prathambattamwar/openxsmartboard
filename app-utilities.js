@@ -39,12 +39,29 @@
         .openx-stylus-panel {
             width: min(896px, 96vw) !important;
           }
-          #openxStylusModal {
+          #openxStylusModal.openx-stylus-modal {
             top: auto !important;
-            bottom: 85px !important; 
-            left: 50% !important; 
-            transform: translateX(-50%) scale(0.70) !important; 
+            bottom: 85px !important;
+            left: 50% !important;
+            transform: translateX(-50%) scale(0.70) !important;
             transform-origin: bottom center !important;
+            /* The outer element only positions the floating panel; it must never paint a box. */
+            background: transparent !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            filter: none !important;
+            outline: 0 !important;
+          }
+          #openxStylusModal.openx-stylus-modal::before,
+          #openxStylusModal.openx-stylus-modal::after {
+            content: none !important;
+            display: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
           }
           #openxStylusColors {
             display: block !important;
@@ -163,13 +180,20 @@
         title.textContent = tray.querySelector('.openx-stylus-tool.active')?.dataset.openxName || currentTool;
       };
       
-      const open = () => { 
-        if (typeof window.closePopovers === 'function') window.closePopovers(); 
-        document.getElementById('stylus-popover')?.classList.add('hidden');
-        modal.classList.remove('hidden'); 
-        modal.setAttribute('aria-hidden','false'); 
-        refresh(); 
-    };
+      const open = () => {
+        if (typeof window.closePopovers === 'function') window.closePopovers();
+        const legacyPopover = document.getElementById('stylus-popover');
+        legacyPopover?.classList.add('hidden');
+
+        /* Enforce transparency inline as a final guard against cached theme CSS.
+           Color/background belongs to the child .openx-stylus-panel, never this wrapper. */
+        ['background','background-color','background-image','box-shadow','backdrop-filter','-webkit-backdrop-filter','filter','border','outline'].forEach(property => {
+          modal.style.setProperty(property, property === 'background-image' ? 'none' : (property.startsWith('background') ? 'transparent' : 'none'), 'important');
+        });
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden','false');
+        refresh();
+      };
       const close = () => { modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); };
 
       // Capture phase prevents the old horizontal stylus popover from opening.

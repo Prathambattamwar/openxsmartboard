@@ -188,9 +188,28 @@
        background on the outer modal paints a large colored rectangle around it. */
     #openxStylusModal.openx-stylus-modal {
       background: transparent !important;
+      background-color: transparent !important;
+      background-image: none !important;
       border: 0 !important;
       box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      filter: none !important;
+      outline: 0 !important;
       color: inherit !important;
+    }
+    #openxStylusModal.openx-stylus-modal::before,
+    #openxStylusModal.openx-stylus-modal::after {
+      content: none !important;
+      display: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    #openxStylusModal.openx-stylus-modal > .openx-stylus-panel {
+      position: relative !important;
+      border-radius: 16px !important;
+      overflow: hidden !important;
+      isolation: isolate;
     }
     .openx-more-tile, .openx-ai-more-tile, .openx-instant-item,
     .openx-clean-grid button, .openx-clean-options button, .openx-theme-tab,
