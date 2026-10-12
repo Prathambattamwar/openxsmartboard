@@ -931,12 +931,12 @@
           }
           
           if (roughDrawStroke.tool === 'glitter') {
-              roughCtx.lineWidth = roughDrawStroke.size; roughCtx.stroke();
-              roughCtx.save(); roughCtx.strokeStyle = 'white'; roughCtx.lineWidth = roughDrawStroke.size * 0.4;
-              roughCtx.setLineDash([1, roughDrawStroke.size * 1.5]); roughCtx.stroke(); roughCtx.restore();
-          } else {
-              roughCtx.stroke();
-          }
+            // Continuous live stroke; no white dashed overlay.
+            roughCtx.lineWidth = roughDrawStroke.size;
+            roughCtx.stroke();
+          } else {
+            roughCtx.stroke();
+          }
           roughCtx.restore();
         }
       }
@@ -2015,6 +2015,125 @@
       targetCtx.stroke();
       targetCtx.restore();
     }
+    // Magic Pen renderer: smooth continuous ink plus sparse sparkle glints.
+    // The old white dashed overlay made the stroke look stitched or broken.
+    function paintMagicSparkle(targetCtx, x, y, radius) {
+      targetCtx.save();
+      targetCtx.globalAlpha = 0.9;
+      targetCtx.globalCompositeOperation = 'source-over';
+      targetCtx.fillStyle = '#fff7ff';
+      targetCtx.shadowColor = '#f5d0fe';
+      targetCtx.shadowBlur = Math.max(2, radius * 1.6);
+      targetCtx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const angle = -Math.PI / 2 + i * Math.PI / 4;
+        const r = i % 2 === 0 ? radius : radius * 0.22;
+        const px = x + Math.cos(angle) * r;
+        const py = y + Math.sin(angle) * r;
+        if (i === 0) targetCtx.moveTo(px, py); else targetCtx.lineTo(px, py);
+      }
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    function drawMagicPenSparkles(targetCtx, pts, size) {
+      if (!pts || pts.length < 2) return;
+      const spacing = Math.max(22, (Number(size) || 4) * 4.5);
+      const radius = Math.max(1.5, Math.min(2.7, (Number(size) || 4) * 0.55));
+      let travelled = 0;
+      let nextSparkle = spacing;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const segmentLength = Math.hypot(dx, dy);
+        if (!Number.isFinite(segmentLength) || segmentLength < 0.001) continue;
+        while (nextSparkle <= travelled + segmentLength) {
+          const t = (nextSparkle - travelled) / segmentLength;
+          paintMagicSparkle(targetCtx, a.x + dx * t, a.y + dy * t, radius);
+          nextSparkle += spacing;
+        }
+        travelled += segmentLength;
+      }
+    }
+
+    function drawMagicPenStroke(targetCtx, pts, size, color) {
+      if (!targetCtx || !pts || !pts.length) return;
+      const width = Math.max(1, Number(size) || 4);
+      const ink = color || '#a855f7';
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'source-over';
+      targetCtx.globalAlpha = 1;
+      targetCtx.strokeStyle = ink;
+      targetCtx.fillStyle = ink;
+      targetCtx.lineWidth = width;
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+      targetCtx.shadowColor = ink;
+      targetCtx.shadowBlur = Math.min(5, Math.max(1, width * 0.65));
+      if (pts.length === 1) {
+        targetCtx.beginPath();
+        targetCtx.arc(pts[0].x, pts[0].y, width / 2, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else {
+        targetCtx.beginPath();
+        targetCtx.moveTo(pts[0].x, pts[0].y);
+        if (pts.length === 2) targetCtx.lineTo(pts[1].x, pts[1].y);
+        else {
+          for (let i = 1; i < pts.length - 1; i++) {
+            const p = pts[i], n = pts[i + 1];
+            targetCtx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
+          }
+          const last = pts[pts.length - 1];
+          targetCtx.lineTo(last.x, last.y);
+        }
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+      drawMagicPenSparkles(targetCtx, pts, width);
+    }
+
+    // Live segments keep the same solid/glowing style while writing. Sparkle
+    // spacing carries across pointer events so marks don't bunch up per frame.
+    function drawMagicPenLiveSegment(targetCtx, stroke, startIndex, endIndex) {
+      const pts = stroke && stroke.points;
+      if (!targetCtx || !pts || pts.length < 2 || startIndex > endIndex) return;
+      const width = Math.max(1, Number(stroke.size) || 4);
+      const ink = stroke.color || '#a855f7';
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'source-over';
+      targetCtx.globalAlpha = 1;
+      targetCtx.strokeStyle = ink;
+      targetCtx.lineWidth = width;
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+      targetCtx.shadowColor = ink;
+      targetCtx.shadowBlur = Math.min(5, Math.max(1, width * 0.65));
+      targetCtx.beginPath();
+      targetCtx.moveTo(pts[startIndex - 1].x, pts[startIndex - 1].y);
+      for (let i = startIndex; i <= endIndex; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
+      targetCtx.stroke();
+      targetCtx.restore();
+
+      const spacing = Math.max(22, width * 4.5);
+      const radius = Math.max(1.5, Math.min(2.7, width * 0.55));
+      let carry = Number(stroke.magicSparkleTravel) || 0;
+      let untilNext = spacing - carry;
+      for (let i = startIndex; i <= endIndex; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (!Number.isFinite(len) || len < 0.001) continue;
+        while (untilNext <= len) {
+          const t = untilNext / len;
+          paintMagicSparkle(targetCtx, a.x + dx * t, a.y + dy * t, radius);
+          untilNext += spacing;
+        }
+        untilNext -= len;
+      }
+      stroke.magicSparkleTravel = (spacing - untilNext) % spacing;
+    }
+
     function isCanvasImageReady(source) {
       if (!source || typeof source !== 'object') return false;
       // HTMLImageElement
@@ -2122,10 +2241,8 @@
               inkCtx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
             }
             if (stroke.tool === 'glitter') {
-                inkCtx.lineWidth = stroke.size; inkCtx.stroke();
-                inkCtx.save(); inkCtx.strokeStyle = 'white'; inkCtx.lineWidth = stroke.size * 0.4;
-                inkCtx.setLineDash([1, stroke.size * 1.5]); inkCtx.stroke(); inkCtx.restore();
-            } else if (stroke.tool === 'marker') {
+              drawMagicPenStroke(inkCtx, pts, stroke.size, stroke.color);
+            } else if (stroke.tool === 'marker') {
                 drawRainbowStroke(inkCtx, stroke.points, stroke.size);
             } else {
                 inkCtx.stroke();
@@ -2981,10 +3098,8 @@ if (cluster.length >= 3) {
               ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
             }
             if (stroke.tool === 'glitter') {
-                ctx.lineWidth = stroke.size; ctx.stroke();
-                ctx.save(); ctx.strokeStyle = 'white'; ctx.lineWidth = stroke.size * 0.4;
-                ctx.setLineDash([1, stroke.size * 1.5]); ctx.stroke(); ctx.restore();
-            } else if (stroke.tool === 'marker') {
+              drawMagicPenStroke(ctx, stroke.points, stroke.size, stroke.color);
+            } else if (stroke.tool === 'marker') {
                 drawRainbowStroke(ctx, stroke.points, stroke.size);
             } else {
                 ctx.stroke();
@@ -3470,6 +3585,10 @@ if (cluster.length >= 3) {
 
       const targetCtx = stroke.tool === 'highlighter' ? draftCtx : ctx;
       if (!targetCtx) return;
+      if (stroke.tool === 'glitter') {
+        drawMagicPenLiveSegment(targetCtx, stroke, start, end);
+        return;
+      }
 
       targetCtx.save();
       targetCtx.globalCompositeOperation = 'source-over';
