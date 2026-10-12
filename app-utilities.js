@@ -1603,8 +1603,13 @@
             // EXPORT: the implementations live inside the import/export module.
             // Expose them through window so this UI module can call them reliably.
             if (type === 'pdf') {
-                window.OpenXExport?.pdf?.();
-            } else if (type === 'image') {
+            const exportPdf = window.OpenXExport && window.OpenXExport.pdf;
+            if (typeof exportPdf === 'function') exportPdf();
+            else {
+              console.error('[OpenX PDF] Export bridge is missing. Check that app-board.js loaded without errors.');
+              alert('PDF export did not initialize. Open the browser console, check for errors, and reload OpenX Smartboard.');
+            }
+        } else if (type === 'image') {
                 window.OpenXExport?.image?.();
             } else if (type === 'ppt') {
                 window.OpenXExport?.ppt?.();
@@ -1637,6 +1642,27 @@
 
 
 
+
+    // PDF export click bridge: handles current clean flyout and legacy PDF buttons.
+    // Capture phase deliberately overrides stale/replaced listeners from older menus.
+    document.addEventListener('click', function openxPdfExportClickBridge(event) {
+      const target = event.target;
+      const pdfAction = target && target.closest(
+        '#openxCleanFlyOptions button[data-type=\"pdf\"], #flyoutExportPDF, [data-openx-export=\"pdf\"]'
+      );
+      if (!pdfAction) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      document.getElementById('openxCleanFlyout')?.classList.add('hidden');
+      document.getElementById('openxMenuFlyout')?.classList.add('hidden');
+      const exportPdf = window.OpenXExport && window.OpenXExport.pdf;
+      if (typeof exportPdf === 'function') {
+        exportPdf();
+      } else {
+        console.error('[OpenX PDF] PDF handler unavailable when Export > PDF was clicked.');
+        alert('PDF export is unavailable because the board module did not finish loading. Reload the page and check the browser console.');
+      }
+    }, true);
 
     // ================= OPENX INSTANT — FINAL WORKING RADIAL HUB =================
     (() => {

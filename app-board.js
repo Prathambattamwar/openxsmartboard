@@ -1421,10 +1421,23 @@
     }
 
     function syncCurrentPage() {
-      pagesData[currentPageIndex].shapes = JSON.parse(JSON.stringify(shapes));
-      pagesData[currentPageIndex].undoStack = [...undoStack];
-      pagesData[currentPageIndex].redoStack = [...redoStack];
-      pagesData[currentPageIndex].infinityViewport = { x: infinityPanX, y: infinityPanY, zoom: infinityZoom };
+      // Keep a real, loaded Image reference for the active page. JSON.stringify(Image)
+      // turns it into {}, and drawImage({}, ...) throws while opening the export picker.
+      pagesData[currentPageIndex].shapes = shapes.map(shape => {
+        if (shape && shape.tool === 'image') {
+          const source = isCanvasImageReady(shape.imgObj) ? shape.imgObj : null;
+          return { ...shape, imgObj: source };
+        }
+        // DOM video elements should never be serialized into an invalid object.
+        if (shape && shape.tool === 'video') {
+          const copy = JSON.parse(JSON.stringify({ ...shape, videoObj: null }));
+          return { ...copy, videoObj: null };
+        }
+        return JSON.parse(JSON.stringify(shape));
+      });
+      pagesData[currentPageIndex].undoStack = [...undoStack];
+      pagesData[currentPageIndex].redoStack = [...redoStack];
+      pagesData[currentPageIndex].infinityViewport = { x: infinityPanX, y: infinityPanY, zoom: infinityZoom };
     }
 
     function loadPage(index, options = {}) {
@@ -1993,6 +2006,46 @@
       targetCtx.stroke();
       targetCtx.restore();
     }
+    function isCanvasImageReady(source) {
+      if (!source || typeof source !== 'object') return false;
+      // HTMLImageElement
+      if (typeof source.naturalWidth === 'number') {
+        return source.complete === true && source.naturalWidth > 0 && source.naturalHeight > 0;
+      }
+      // HTMLCanvasElement / OffscreenCanvas / ImageBitmap-like sources
+      if (typeof source.width === 'number' && typeof source.height === 'number') {
+        return source.width > 0 && source.height > 0 && source.constructor?.name !== 'Object';
+      }
+      // HTMLVideoElement
+      if (typeof source.videoWidth === 'number') {
+        return source.readyState >= 2 && source.videoWidth > 0 && source.videoHeight > 0;
+      }
+      return false;
+    }
+
+    async function loadImageForPdf(shape) {
+      if (!shape || shape.tool !== 'image') return shape;
+      if (isCanvasImageReady(shape.imgObj)) return shape;
+      if (typeof shape.imgSrc !== 'string' || !shape.imgSrc) return { ...shape, imgObj: null };
+
+      const image = new Image();
+      image.decoding = 'async';
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = (loaded) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeoutId);
+          resolve({ ...shape, imgObj: loaded && isCanvasImageReady(image) ? image : null });
+        };
+        const timeoutId = setTimeout(() => finish(false), 10000);
+        image.onload = () => finish(true);
+        image.onerror = () => finish(false);
+        image.src = shape.imgSrc;
+        if (image.complete) finish(image.naturalWidth > 0);
+      });
+    }
+
     function renderShapesToCanvas(targetCtx, pageShapes, scaleMultiplier, width, height) {
       targetCtx.save();
       drawBackground(targetCtx, width, height);
@@ -2001,9 +2054,13 @@
       pageShapes.forEach(stroke => {
         if (['image', 'text', 'line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)) {
           targetCtx.save();
-          if (stroke.tool === 'image' && stroke.imgObj) {
-            targetCtx.drawImage(stroke.imgObj, stroke.x, stroke.y, stroke.w, stroke.h);
-          } else if (stroke.tool === 'text') {
+          if (stroke.tool === 'image') {
+        // Page snapshots created by older builds can contain imgObj: {}. Skip those
+        // safely; PDF export separately reloads the image from imgSrc before rendering.
+        if (isCanvasImageReady(stroke.imgObj)) {
+          targetCtx.drawImage(stroke.imgObj, stroke.x, stroke.y, stroke.w, stroke.h);
+        }
+      } else if (stroke.tool === 'text') {
             targetCtx.font = `${Math.max(14, stroke.size * 5)}px sans-serif`;
             targetCtx.fillStyle = stroke.color || '#172033';
             targetCtx.fillText(stroke.text, stroke.x, stroke.y + stroke.size * 4);
@@ -2244,61 +2301,85 @@
     // UI does not contain a real #btnExportPDF element. Older integrations can
     // still use that button if one is added later.
     function exportPdfDocument() {
-      openPagePicker((exportIndices) => {
-        let fileName = prompt("Enter a file name for your PDF:", "smartboard-document");
-        if (fileName === null) return;
-        fileName = fileName.trim();
-        if (!fileName) return;
-        if (!/\.pdf$/i.test(fileName)) fileName += '.pdf';
+      if (!window.jspdf || typeof window.jspdf.jsPDF !== 'function') {
+        alert('PDF export library did not load. Check your internet connection and reload OpenX Smartboard.');
+        console.error('[OpenX PDF] window.jspdf.jsPDF is unavailable.');
+        return;
+      }
 
-        if (!window.jspdf || typeof window.jspdf.jsPDF !== 'function') {
-          alert("PDF library is missing. Check your internet connection and reload the app.");
-          return;
-        }
+      try {
+        openPagePicker(async (exportIndices) => {
+          let fileName = prompt('Enter a file name for your PDF:', 'smartboard-document');
+          if (fileName === null) return;
+          fileName = fileName.trim();
+          if (!fileName) {
+            alert('Please enter a file name for the PDF.');
+            return;
+          }
+          if (!/\.pdf$/i.test(fileName)) fileName += '.pdf';
 
-        const loader = document.getElementById('export-loader');
-        if (loader) loader.style.display = 'flex';
+          const loader = document.getElementById('export-loader');
+          if (loader) {
+            loader.style.display = 'flex';
+            loader.setAttribute('aria-live', 'polite');
+          }
 
-        setTimeout(() => {
           try {
+            // Give the busy overlay a frame to paint before doing canvas work.
+            await new Promise(resolve => requestAnimationFrame(() => resolve()));
+
             const { jsPDF } = window.jspdf;
-            const MAX_EXPORT_WIDTH = 2560;
-            const cssW = Math.max(1, window.innerWidth);
-            const cssH = Math.max(1, window.innerHeight);
-            const dpr = window.devicePixelRatio || 1;
-            const exportScale = Math.min(dpr, MAX_EXPORT_WIDTH / cssW);
+            const maxExportWidth = 2560;
+            const cssW = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
+            const cssH = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 720);
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            const exportScale = Math.max(0.25, Math.min(dpr, maxExportWidth / cssW));
             const exportWidth = Math.max(1, Math.round(cssW * exportScale));
             const exportHeight = Math.max(1, Math.round(cssH * exportScale));
             const pdf = new jsPDF('landscape', 'px', [exportWidth, exportHeight]);
             const tempCanvas = document.createElement('canvas');
             tempCanvas.width = exportWidth;
             tempCanvas.height = exportHeight;
-            const tCtx = tempCanvas.getContext('2d');
-            if (!tCtx) throw new Error('Unable to create a canvas for PDF export.');
+            const tCtx = tempCanvas.getContext('2d', { alpha: false });
+            if (!tCtx) throw new Error('The browser could not create a canvas for PDF export.');
 
             let pageCount = 0;
-            exportIndices.forEach((pageIdx) => {
+            for (const pageIdx of exportIndices) {
               const page = pagesData[pageIdx];
-              if (!page || !Array.isArray(page.shapes)) return;
+              if (!page || !Array.isArray(page.shapes)) continue;
+
+              // Hydrate image shapes because snapshots from older versions may only
+              // retain imgSrc and an empty imgObj. This prevents drawImage errors.
+              const exportShapes = await Promise.all(page.shapes.map(shape => loadImageForPdf(shape)));
               tCtx.setTransform(1, 0, 0, 1, 0, 0);
               tCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
-              renderShapesToCanvas(tCtx, page.shapes, exportScale, exportWidth, exportHeight);
-              const imgData = tempCanvas.toDataURL('image/jpeg', 0.88);
+              renderShapesToCanvas(tCtx, exportShapes, exportScale, exportWidth, exportHeight);
+
+              let imgData;
+              try {
+                imgData = tempCanvas.toDataURL('image/jpeg', 0.92);
+              } catch (canvasError) {
+                throw new Error('The page contains an image the browser cannot export. Re-insert the image and try again. ' + (canvasError?.message || ''));
+              }
               if (pageCount > 0) pdf.addPage([exportWidth, exportHeight], 'landscape');
-              pdf.addImage(imgData, 'JPEG', 0, 0, exportWidth, exportHeight);
+              pdf.addImage(imgData, 'JPEG', 0, 0, exportWidth, exportHeight, undefined, 'FAST');
               pageCount += 1;
-            });
+            }
 
             if (!pageCount) throw new Error('No valid pages were selected for export.');
             pdf.save(fileName);
+            console.info(`[OpenX PDF] Export complete: ${pageCount} page(s).`);
           } catch (error) {
-            console.error('PDF Export failed:', error);
+            console.error('[OpenX PDF] Export failed:', error);
             alert(`PDF export failed: ${error?.message || 'Unable to create the file.'}`);
           } finally {
             if (loader) loader.style.display = 'none';
           }
-        }, 50);
-      });
+        });
+      } catch (error) {
+        console.error('[OpenX PDF] Could not open the page selector:', error);
+        alert(`Could not open PDF export: ${error?.message || 'Please reload OpenX Smartboard and try again.'}`);
+      }
     }
 
     window.OpenXExport = window.OpenXExport || {};
