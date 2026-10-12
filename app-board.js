@@ -3279,6 +3279,7 @@ if (cluster.length >= 3) {
       const hasLiveDraftPreview = Array.from(activePointers.values()).some(stroke =>
         !stroke.isInvalidated && (
           stroke.tool === 'highlighter' ||
+          stroke.tool === 'glitter' ||
           ['line', 'rect', 'circle', 'triangle', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'cylinder', 'cube', 'cuboid'].includes(stroke.tool)
         )
       );
@@ -3293,7 +3294,13 @@ if (cluster.length >= 3) {
         
         activePointers.forEach(stroke => {
           if (!stroke.isInvalidated) {
-        if (stroke.tool === 'highlighter') {
+        if (stroke.tool === 'glitter') {
+          // Rebuild Magic Pen on the transparent draft canvas every frame using the
+          // same renderer as the committed stroke. Sparkles therefore follow the
+          // pointer during the stroke instead of appearing only on pointer-up.
+          const pts = stroke.points || [];
+          if (pts.length > 0) drawMagicPenStroke(draftCtx, pts, stroke.size, stroke.color);
+        } else if (stroke.tool === 'highlighter') {
           // Render the complete preview on the draft layer each animation frame.
           // This avoids mixing incremental pixels with a layer that is cleared and
           // rebuilt, and guarantees the newest pointer sample is visible.
@@ -3730,7 +3737,7 @@ if (cluster.length >= 3) {
         eraseNormalAt(coords.x, coords.y, stroke.size);
         stroke.didErase = true;
         redrawBoard();
-      } else if (stroke && !stroke.isInvalidated && ['pen', 'formula', 'marker', 'glitter', 'textpen', 'chinese'].includes(tool)) {
+      } else if (stroke && !stroke.isInvalidated && ['pen', 'formula', 'marker', 'textpen', 'chinese'].includes(tool)) {
           ctx.save();
           ctx.globalCompositeOperation = 'source-over';
           ctx.fillStyle = tool === 'marker' ? 'hsl(0 95% 55%)' : (toolColors[tool] || '#000000');
@@ -3821,7 +3828,12 @@ if (cluster.length >= 3) {
       if (activePointers.size >= 3 || activeErasers.size > 0) processEraserClusters();
 
       if (!stroke.isInvalidated) {
-        if (stroke.tool === 'eraser') {
+        if (stroke.tool === 'glitter') {
+          // Keep the full Magic Pen stroke in the draft layer while writing so its
+          // sparkle pattern and smoothed ink are visible continuously.
+          needsDraftRender = true;
+          stroke.lastRenderedIndex = stroke.points.length;
+        } else if (stroke.tool === 'eraser') {
           const newest = stroke.points[stroke.points.length - 1];
           eraseNormalAlongPath(stroke.lastErasePoint, newest, stroke.size);
           stroke.lastErasePoint = { ...newest };
@@ -3836,7 +3848,7 @@ if (cluster.length >= 3) {
           // The draft layer owns the complete preview; update it on the next RAF.
           needsDraftRender = true;
           stroke.lastRenderedIndex = stroke.points.length;
-        } else if (['pen', 'formula', 'marker', 'glitter', 'textpen'].includes(stroke.tool)) {
+        } else if (['pen', 'formula', 'marker', 'textpen'].includes(stroke.tool)) {
           // Low-latency incremental rendering for ink tools drawing directly on board.
           renderLiveInkSegment(stroke, renderFrom);
           stroke.lastRenderedIndex = stroke.points.length;
