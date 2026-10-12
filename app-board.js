@@ -2367,8 +2367,26 @@
             }
 
             if (!pageCount) throw new Error('No valid pages were selected for export.');
-            pdf.save(fileName);
-            console.info(`[OpenX PDF] Export complete: ${pageCount} page(s).`);
+            // Use an explicit Blob URL download instead of jsPDF.save(). Some
+            // browser/webview combinations silently suppress jsPDF's FileSaver
+            // download when export finishes after the page-picker callback.
+            const pdfBlob = pdf.output('blob');
+            if (!(pdfBlob instanceof Blob) || pdfBlob.size < 100) {
+              throw new Error('The PDF was generated but its file data is empty.');
+            }
+            const downloadUrl = URL.createObjectURL(pdfBlob);
+            const downloadLink = document.createElement('a');
+            downloadLink.href = downloadUrl;
+            downloadLink.download = fileName;
+            downloadLink.style.display = 'none';
+            downloadLink.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+            // Keep the object URL alive long enough for the browser to start
+            // the download; immediate revocation can cancel downloads in some browsers.
+            setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+            console.info(`[OpenX PDF] Download requested: ${fileName} (${pageCount} page(s), ${pdfBlob.size} bytes).`);
           } catch (error) {
             console.error('[OpenX PDF] Export failed:', error);
             alert(`PDF export failed: ${error?.message || 'Unable to create the file.'}`);
