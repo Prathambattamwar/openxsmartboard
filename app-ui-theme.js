@@ -314,6 +314,23 @@
     #openxInstantRing .openx-instant-item:hover,
     #openxInstantRing .openx-instant-item.active { background: var(--ox-ui-accent-soft) !important; border-color: var(--ox-ui-accent-border) !important; }
 
+    /* Instant > Stylus: keep the pen artwork visible but remove the colored tile behind it.
+       These higher-specificity rules intentionally override the generic radial-item theme. */
+    #openxInstantRing .openx-instant-item.openx-instant-stylus-item,
+    #openxInstantRing .openx-instant-item.openx-instant-stylus-item:hover,
+    #openxInstantRing .openx-instant-item.openx-instant-stylus-item:active,
+    #openxInstantRing .openx-instant-item.openx-instant-stylus-item:focus,
+    #openxInstantRing .openx-instant-item.openx-instant-stylus-item:focus-visible {
+      background: transparent !important;
+      background-color: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      outline: none !important;
+    }
+    #openxInstantRing .openx-instant-item.openx-instant-stylus-item .openx-instant-art {
+      background-color: transparent !important;
+    }
+
     /* Theme editor styling modeled after the supplied reference. */
     #openxCleanThemeModal { background: rgba(3,5,15,.70) !important; backdrop-filter: blur(12px) !important; }
     #openxCleanThemeModal .openx-clean-theme-card {
