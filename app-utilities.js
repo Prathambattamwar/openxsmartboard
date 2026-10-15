@@ -2441,6 +2441,61 @@
   const formulaSolutionClose = document.getElementById('openxFormulaSolutionClose');
   if (!formulaEngineHost || !formulaOverlay) return;
 
+  // MyScript keeps its own ink preview inside this recognition surface. It must
+  // remain mounted for recognition, but must never paint over the actual board.
+  if (!document.getElementById('openx-formula-surface-visual-fix')) {
+    const formulaSurfaceStyle = document.createElement('style');
+    formulaSurfaceStyle.id = 'openx-formula-surface-visual-fix';
+    formulaSurfaceStyle.textContent = `
+      #openxFormulaEngine.openx-formula-engine {
+        position: fixed !important;
+        inset: 0 !important;
+        left: 0 !important; top: 0 !important;
+        width: 100vw !important; height: 100vh !important;
+        min-width: 0 !important; min-height: 0 !important;
+        margin: 0 !important; padding: 0 !important;
+        opacity: 0 !important;
+        visibility: visible !important;
+        pointer-events: none !important;
+        z-index: -1 !important;
+        overflow: hidden !important;
+        color: transparent !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+      #openxFormulaEngine.openx-formula-engine * {
+        opacity: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        box-shadow: none !important;
+      }
+      #openxFormulaOverlay.openx-formula-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important; height: 100vh !important;
+        pointer-events: none !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+      #openxFormulaOverlay .openx-formula-object {
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+      }
+      #openxFormulaOverlay .openx-formula-object:not(.selected) {
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+    `;
+    document.head.appendChild(formulaSurfaceStyle);
+  }
+
   let formulaEditor = null;
   let formulaEngineReady = false;
   let formulaExportTimer = null;
@@ -2923,20 +2978,13 @@
 
   function removeFormulaObjectForStrokes(strokes, formulaSessionId) {
     if (!Array.isArray(strokes) || !strokes.length) return;
-
-    // Remove the actual ink shapes by object identity. sourceStrokes contains point
-    // snapshots, not references to the original shape/points arrays, so comparing
-    // against sourceStrokes can never reliably remove the visible handwriting.
     const originalInkShapes = new Set(strokes.filter(Boolean));
     shapes = shapes.filter(shape => {
       if (originalInkShapes.has(shape)) return false;
-      // Recognition may emit more than one export for a single writing session.
-      // Keep only the latest rendered formula for that session.
       return !(shape?.tool === 'formula' &&
         shape?.source === 'formula-pen' &&
         shape.formulaSessionId === formulaSessionId);
     });
-
     selectedShapes = selectedShapes.filter(shape => shapes.includes(shape));
   }
 
@@ -2944,20 +2992,17 @@
     latex = normalizeLatexForStorage(latex);
     const session = formulaSession;
     if (!latex || !session?.shapes?.length) return;
-
     const sessionId = session.id || (session.id = `fp_${Date.now()}_${Math.random().toString(36).slice(2,7)}`);
     const obj = makeFormulaObject(latex, session.shapes);
     if (!obj) return;
     obj.formulaSessionId = sessionId;
 
-    // Replace this session's handwritten ink with its recognized math object.
-    // Later partial/final exports update the same object instead of duplicating it.
+    // Replace both the handwritten source strokes and any earlier recognition
+    // output for this same session. Keep the original formula coordinates/sizing.
     removeFormulaObjectForStrokes(session.shapes, sessionId);
     shapes.push(obj);
     currentFormulaLatex = latex;
     currentFormulaObject = obj;
-    window.currentFormulaLatex = latex;
-    window.currentFormulaObject = obj;
     redrawBoard();
     saveState();
     syncCurrentPage();
