@@ -2921,28 +2921,43 @@
     };
   }
 
-  function removeFormulaObjectForStrokes(strokes) {
+  function removeFormulaObjectForStrokes(strokes, formulaSessionId) {
     if (!Array.isArray(strokes) || !strokes.length) return;
-    const set = new Set(strokes);
-    shapes = shapes.filter(s => !(s.tool === 'formula' && s.source === 'formula-pen' && s.sourceStrokes && s.sourceStrokes.some(group => group === strokes[0].points)));
+
+    // Remove the actual ink shapes by object identity. sourceStrokes contains point
+    // snapshots, not references to the original shape/points arrays, so comparing
+    // against sourceStrokes can never reliably remove the visible handwriting.
+    const originalInkShapes = new Set(strokes.filter(Boolean));
+    shapes = shapes.filter(shape => {
+      if (originalInkShapes.has(shape)) return false;
+      // Recognition may emit more than one export for a single writing session.
+      // Keep only the latest rendered formula for that session.
+      return !(shape?.tool === 'formula' &&
+        shape?.source === 'formula-pen' &&
+        shape.formulaSessionId === formulaSessionId);
+    });
+
+    selectedShapes = selectedShapes.filter(shape => shapes.includes(shape));
   }
 
   function handleRecognizedFormula(latex) {
     latex = normalizeLatexForStorage(latex);
-    if (!latex || !formulaSession?.shapes?.length) return;
-    const obj = makeFormulaObject(latex, formulaSession.shapes);
-    if (!obj) return;
+    const session = formulaSession;
+    if (!latex || !session?.shapes?.length) return;
 
-    // Replace an older recognized object generated from the same active session.
-    const previous = shapes.find(s => s.tool === 'formula' && s.source === 'formula-pen' && s.formulaSessionId === formulaSession.id);
-    if (previous) {
-      const idx = shapes.indexOf(previous);
-      if (idx >= 0) shapes.splice(idx, 1);
-    }
-    obj.formulaSessionId = formulaSession.id || (formulaSession.id = `fp_${Date.now()}_${Math.random().toString(36).slice(2,7)}`);
+    const sessionId = session.id || (session.id = `fp_${Date.now()}_${Math.random().toString(36).slice(2,7)}`);
+    const obj = makeFormulaObject(latex, session.shapes);
+    if (!obj) return;
+    obj.formulaSessionId = sessionId;
+
+    // Replace this session's handwritten ink with its recognized math object.
+    // Later partial/final exports update the same object instead of duplicating it.
+    removeFormulaObjectForStrokes(session.shapes, sessionId);
     shapes.push(obj);
     currentFormulaLatex = latex;
     currentFormulaObject = obj;
+    window.currentFormulaLatex = latex;
+    window.currentFormulaObject = obj;
     redrawBoard();
     saveState();
     syncCurrentPage();
