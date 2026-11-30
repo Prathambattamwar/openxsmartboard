@@ -4,7 +4,6 @@ const ACTIVE_CACHE = 'openx-smartboard-active-v3';
 const APP_SHELL = [
   './index.html',
   './styles.css',
-  './app.js',
   './manifest.json',
   './icon.png',
   './icon-512.png'

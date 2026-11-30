@@ -380,7 +380,7 @@
         if (!overlay || !frame) return;
 
         // The uploaded compiler file is kept as a separate module.
-        const compilerUrl = new URL('./OpenX_Compiler%20(1).html', document.baseURI).href;
+        const compilerUrl = new URL('./OpenX_Compiler.html', document.baseURI).href;
         if (frame.src !== compilerUrl) frame.src = compilerUrl;
 
         overlay.classList.remove('hidden');
