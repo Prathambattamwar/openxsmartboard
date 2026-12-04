@@ -38,8 +38,19 @@
     return /\.pdf(?:$|[?#])/.test(pathAndQuery) || /\/pdfs?\//.test(pathAndQuery) ||
       /pdfopen\.aspx/.test(pathAndQuery) || /download.?pdf|pdf.?download/.test(pathAndQuery);
   }
+  function normalizeSourceUrl(value) {
+    const url = getUrl(value);
+    if (!url || !isEbalHost(url)) return null;
+    url.protocol = 'https:';
+    return url;
+  }
+  function proxyUrl(value) {
+    const source = normalizeSourceUrl(value);
+    if (!source) return null;
+    return new URL('/api/ebalbharati-proxy?url=' + encodeURIComponent(source.href), location.origin).href;
+  }
   function titleFromUrl(url, supplied) {
-    if (supplied) return String(supplied).trim().slice(0, 90);
+    if (supplied && !/^(download|open|view|read)$/i.test(String(supplied).trim())) return String(supplied).trim().slice(0, 90);
     const file = decodeURIComponent(url.pathname.split('/').pop() || '').replace(/\.pdf$/i, '');
     return file || 'eBalbharati textbook';
   }
@@ -137,23 +148,25 @@
     return tab;
   }
   function openLibrary(urlValue) {
-    const url = getUrl(urlValue || 'https://books.ebalbharati.in/ebook.aspx');
-    if (!url || !isEbalHost(url)) { showStatus('The official eBalbharati library address is not valid.'); return; }
-    const tab = addTab('library', url.href, 'eBalbharati Library');
+    const sourceUrl = normalizeSourceUrl(urlValue || 'https://books.ebalbharati.in/ebook.aspx');
+    if (!sourceUrl) { showStatus('The official eBalbharati library address is not valid.'); return; }
+    const embeddedUrl = proxyUrl(sourceUrl.href);
+    const tab = addTab('library', embeddedUrl, 'eBalbharati Library');
     if (els.libraryFrame) {
-      els.libraryFrame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
-      if (els.libraryFrame.src !== url.href) els.libraryFrame.src = url.href;
+      els.libraryFrame.setAttribute('sandbox', 'allow-scripts allow-forms');
+      if (els.libraryFrame.src !== embeddedUrl) els.libraryFrame.src = embeddedUrl;
     }
     activateTab(tab.id);
     showStatus('');
   }
   async function openPdf(urlValue, title) {
-    const url = getUrl(urlValue);
-    if (!url || !isEbalHost(url) || !isPdfUrl(url)) {
+    const sourceUrl = normalizeSourceUrl(urlValue);
+    if (!sourceUrl || !isPdfUrl(sourceUrl)) {
       showStatus('Please provide a direct PDF link from the official eBalbharati website.');
       return;
     }
-    const tab = addTab('pdf', url.href, titleFromUrl(url, title));
+    const embeddedUrl = proxyUrl(sourceUrl.href);
+    const tab = addTab('pdf', embeddedUrl, titleFromUrl(sourceUrl, title));
     if (tab.doc || tab.loading || tab.fallback) { activateTab(tab.id); return; }
     if (!window.pdfjsLib) {
       tab.error = 'The PDF.js library is unavailable. Check the internet connection and reload OpenX.';
@@ -162,7 +175,7 @@
     tab.loading = true; tab.error = '';
     activateTab(tab.id); setPageControls(tab); showStatus('Loading ' + tab.title + '…');
     try {
-      const loadingTask = pdfjsLib.getDocument({ url: url.href, withCredentials: false });
+      const loadingTask = pdfjsLib.getDocument({ url: embeddedUrl, withCredentials: false });
       tab.task = loadingTask;
       const doc = await loadingTask.promise;
       if (!state.tabs.includes(tab)) { await doc.destroy(); return; }
@@ -171,8 +184,8 @@
     } catch (error) {
       tab.loading = false; tab.error = ''; tab.fallback = true; tab.task = null;
       activateTab(tab.id);
-      showStatus('This host did not allow PDF.js to read the file directly. OpenX is displaying the PDF inside this canvas document instead. If the source blocks embedded PDFs too, paste another direct PDF link.');
-      if (els.pdfFrame) els.pdfFrame.src = url.href;
+      showStatus('PDF.js could not render this file. OpenX is trying the same PDF in its embedded document view.');
+      if (els.pdfFrame) els.pdfFrame.src = embeddedUrl;
       console.warn('OpenX eBalbharati PDF.js load failed; using in-app PDF frame:', error);
     }
   }
@@ -298,6 +311,13 @@
       }
     }
   }, true);
+
+  window.addEventListener('message', (event) => {
+    if (!els.libraryFrame || event.source !== els.libraryFrame.contentWindow) return;
+    const data = event.data || {};
+    if (data.type !== 'OPENX_EBALBHARATI_PDF' || typeof data.url !== 'string') return;
+    openPdf(data.url, typeof data.title === 'string' ? data.title : undefined);
+  });
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target === els.url) {
