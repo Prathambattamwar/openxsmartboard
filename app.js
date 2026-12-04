@@ -8118,16 +8118,12 @@ if (cluster.length >= 3) {
     document.getElementById('shapes-popover')?.classList.remove('hidden');
   });
 
-  // Open e-Books (PDFs) in the right-side canvas instead of a new tab.
-  const ebookViewer = document.getElementById('openxEbookViewer');
-  const ebookFrame = document.getElementById('openxEbookFrame');
-  const ebookUrl = document.getElementById('openxEbookUrl');
-  const ebookLoad = document.getElementById('openxEbookLoad');
-  const ebookClose = document.getElementById('openxEbookClose');
-  function toggleEbookViewer(){const show=!ebookViewer.classList.contains('hidden');ebookViewer.classList.toggle('hidden');if(!show&&ebookFrame)ebookFrame.src='about:blank';}
-  if(ebookLoad)ebookLoad.addEventListener('click',(e)=>{e.preventDefault();e.stopPropagation();const u=ebookUrl&&ebookUrl.value.trim();if(u){ebookViewer.classList.remove('hidden');ebookFrame.src=u;}});
-  if(ebookClose)ebookClose.addEventListener('click',(e)=>{e.preventDefault();e.stopPropagation();ebookViewer.classList.add('hidden');ebookFrame.src='about:blank';});
-  document.getElementById('btnEBooksDuplicate')?.addEventListener('click',(e)=>{e.preventDefault();e.stopPropagation();toggleEbookViewer();});
+  // Open e-Books (PDFs) in the Simulations viewer (right-side canvas) instead of a new tab.
+  document.getElementById('btnEBooksDuplicate')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof window.openSimModal === 'function') window.openSimModal(e);
+  });
 
   // Keep only the full-screen compass canvas click-through. The ruler and
   // protractor are actual interactive surfaces and must receive pointer input.

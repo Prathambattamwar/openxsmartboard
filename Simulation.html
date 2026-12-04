@@ -4126,8 +4126,9 @@
                                   dlBtn.style.fontSize = "1.2rem";
                                   dlBtn.title = "Download PDF";
                                   dlBtn.onclick = (e) => {
-                                      e.stopPropagation(); // Stops the iframe from loading when clicking download
-                                      window.open(item.downloadUrl, '_blank');
+                                      e.stopPropagation();
+                                      // Open the PDF in the canvas viewer instead of a new tab
+                                      loadSimulation(item.name, item.downloadUrl, false);
                                   };
                                   simEl.appendChild(dlBtn);
                               }
@@ -4306,10 +4307,8 @@
     }
 
     function loadSimulation(name, url, external = false) {
-      if (external) {
-        window.open(url, '_blank');
-        return;
-      }
+      // Always load into the canvas iframe viewer instead of opening a new tab.
+      // (External URLs that block framing will show blank — a server-side limit.)
 
       document.getElementById("sketchfabControls").classList.add("hidden");
       viewerAPI = null;
@@ -4805,7 +4804,8 @@
         card.querySelector(".ncert-btn-read").onclick = openBook;
         card.querySelector(".ncert-btn-download").onclick = (e) => {
           e.stopPropagation();
-          window.open(pdfUrl, '_blank');
+          // Open the PDF in the canvas viewer instead of a new tab
+          loadSimulation(`${item.title} (${item.classLabel})`, pdfUrl, false);
         };
 
         grid.appendChild(card);
