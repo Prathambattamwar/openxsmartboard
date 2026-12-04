@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1220">
+  <title>Build an Atom</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #0b1220;
+    }
+    .app {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .header {
+      height: 54px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 10px;
+      color: #f3f7ff;
+      background: #0b1220;
+      border-bottom: 1px solid #26374e;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+    .atom-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border: 1px solid #3d7189;
+      border-radius: 8px;
+      color: #65e5e5;
+      background: #12283b;
+      font-size: 20px;
+    }
+    .simulation {
+      display: block;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      border: 0;
+      background: #fff;
+    }
+    .toolbar {
+      position: fixed;
+      z-index: 5;
+      top: 64px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      opacity: .18;
+      transition: opacity .2s ease;
+    }
+    .toolbar:hover, .toolbar:focus-within { opacity: 1; }
+    .toolbar button {
+      width: 35px;
+      height: 35px;
+      border: 1px solid #617a96;
+      border-radius: 8px;
+      background: #10243a;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .toolbar button:hover { background: #244664; }
+    @media (max-width: 600px) {
+      .header { height: 46px; min-height: 46px; padding: 0 12px; font-size: 14px; }
+      .atom-icon { width: 27px; height: 27px; font-size: 18px; }
+      .toolbar { top: 54px; right: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <span class="atom-icon" aria-hidden="true">⚛</span>
+      <span>Build an Atom</span>
+    </header>
+
+    <!-- Official PhET simulation embedded directly into this website. -->
+    <iframe
+      class="simulation"
+      id="phetFrame"
+      title="Build an Atom — PhET Interactive Simulation"
+      src="https://phet.colorado.edu/sims/html/build-an-atom/latest/build-an-atom_en.html"
+      allow="fullscreen; autoplay"
+      allowfullscreen
+      loading="eager"
+      referrerpolicy="strict-origin-when-cross-origin">
+    </iframe>
+
+    <div class="toolbar" aria-label="Simulation controls">
+      <button id="reloadButton" type="button" title="Reload simulation" aria-label="Reload simulation">↻</button>
+      <button id="fullscreenButton" type="button" title="Full screen simulation" aria-label="Full screen simulation">⛶</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const frame = document.getElementById('phetFrame');
+      const simulationUrl = 'https://phet.colorado.edu/sims/html/build-an-atom/latest/build-an-atom_en.html';
+
+      document.getElementById('reloadButton').addEventListener('click', () => {
+        frame.src = simulationUrl;
+      });
+
+      document.getElementById('fullscreenButton').addEventListener('click', async () => {
+        try {
+          if (frame.requestFullscreen) {
+            await frame.requestFullscreen();
+          }
+        } catch (error) {
+          // Fullscreen may be restricted by the browser; the embedded simulation remains available.
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

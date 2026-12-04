@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Mapbox UI - Fullscreen</title>
+    
+    <!-- Mapbox GL JS v3 (Required for Globe & Standard 3D features) -->
+    <script src='https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.js'></script>
+    <link href='https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css' rel='stylesheet' />
+    
+    <!-- Mapbox Geocoder (Search Bar) -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.0/mapbox-gl-geocoder.min.js"></script>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.0/mapbox-gl-geocoder.css" type="text/css">
+    
+    <!-- Mapbox Directions (Routing) -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-directions/v4.1.1/mapbox-gl-directions.js"></script>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-directions/v4.1.1/mapbox-gl-directions.css" type="text/css">
+
+    <!-- Mapbox Draw (Drawing Tools) -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.js"></script>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.css" type="text/css">
+
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; font-family: Arial, sans-serif; }
+        
+        #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+        
+        /* Moved to Bottom-Left so it doesn't overlap with the Directions Panel */
+        .custom-menu {
+            position: absolute;
+            bottom: 30px;
+            left: 10px;
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            z-index: 1;
+            font-size: 14px;
+            width: 110px;
+        }
+        .custom-menu ul { list-style: none; margin: 0; padding: 0; }
+        .custom-menu li { cursor: pointer; color: #333; padding: 10px 15px; border-bottom: 1px solid #eee; transition: background 0.2s;}
+        .custom-menu li:last-child { border-bottom: none; }
+        .custom-menu li:hover { background-color: #f4f4f4; }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+    
+    <!-- The Bottom Left Style Menu -->
+    <div class="custom-menu">
+        <ul id="style-menu">
+            <li data-style="mapbox://styles/mapbox/standard">3D Standard</li>
+            <li data-style="mapbox://styles/mapbox/satellite-streets-v12">Satellite</li>
+            <li data-style="mapbox://styles/mapbox/outdoors-v12">Outdoors</li>
+            <li data-style="mapbox://styles/mapbox/dark-v11">Dark Mode</li>
+        </ul>
+    </div>
+
+    <script>
+        // INSERT YOUR MAPBOX TOKEN HERE
+        mapboxgl.accessToken = 'pk.eyJ1Ijoic2hhbXN1bmRhciIsImEiOiJjbXVhejlwNGIwaGJ3MndzOTljbTEzMXlxIn0.5ctjcOjVZn3t-cE7_CDIgA';
+        
+        const map = new mapboxgl.Map({
+            container: 'map',
+            style: 'mapbox://styles/mapbox/standard', // Uses new 3D models and lighting
+            center: [78.9629, 22.5937], // Center of India
+            zoom: 1.5, // Zoomed out to see the globe
+            pitch: 0,
+            projection: 'globe' // Displays the Earth as a 3D globe
+        });
+
+        // 1. Atmosphere and 3D Terrain
+        map.on('style.load', () => {
+            // Adds atmosphere (stars and space background)
+            map.setFog({
+                'color': 'rgb(186, 210, 235)', // Lower atmosphere
+                'high-color': 'rgb(36, 92, 223)', // Higher atmosphere
+                'horizon-blend': 0.02, 
+                'space-color': 'rgb(11, 11, 25)', // Space background
+                'star-intensity': 0.6 // Stars in the background
+            });
+
+            // Adds 3D Terrain mapping (Mountains/Valleys)
+            if (!map.getSource('mapbox-dem')) {
+                map.addSource('mapbox-dem', {
+                    'type': 'raster-dem',
+                    'url': 'mapbox://mapbox.mapbox-terrain-dem-v1',
+                    'tileSize': 512,
+                    'maxzoom': 14
+                });
+                map.setTerrain({ 'source': 'mapbox-dem', 'exaggeration': 1.5 });
+            }
+        });
+
+        // 2. Search Bar (Geocoder) - Top Right
+        const geocoder = new MapboxGeocoder({
+            accessToken: mapboxgl.accessToken,
+            mapboxgl: mapboxgl,
+            placeholder: 'Search for places...'
+        });
+        map.addControl(geocoder, 'top-right');
+
+        // 3. Geolocation (Find My Location) - Top Right below Geocoder
+        const geolocate = new mapboxgl.GeolocateControl({
+            positionOptions: { enableHighAccuracy: true },
+            trackUserLocation: true,
+            showUserHeading: true
+        });
+        map.addControl(geolocate, 'top-right');
+
+        // 4. Zoom & Compass Controls - Top Right
+        map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+        // 5. Drawing Tools - Top Right
+        const draw = new MapboxDraw({
+            displayControlsDefault: false,
+            controls: { polygon: true, line_string: true, point: true, trash: true }
+        });
+        map.addControl(draw, 'top-right');
+
+        // 6. Directions & Routing (A to B driving/walking) - Top Left
+        const directions = new MapboxDirections({
+            accessToken: mapboxgl.accessToken,
+            unit: 'metric',
+            profile: 'mapbox/driving'
+        });
+        map.addControl(directions, 'top-left');
+
+        // 7. Interactive Marker & Popup for India
+        const popup = new mapboxgl.Popup({ offset: 25 })
+            .setHTML('<h3>India</h3><p>Center of the Map.</p>');
+
+        new mapboxgl.Marker({ color: '#FF0000' })
+            .setLngLat([78.9629, 22.5937])
+            .setPopup(popup)
+            .addTo(map);
+
+        // 8. Style Menu Logic
+        const menuItems = document.querySelectorAll('#style-menu li');
+        menuItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                const styleUrl = e.target.getAttribute('data-style');
+                map.setStyle(styleUrl);
+            });
+        });
+    </script>
+</body>
+</html>

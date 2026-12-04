@@ -1,0 +1,2414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
+<title>OptenX Circuit Lab — Pro Edition (MNA + Blast Physics Engine)</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,system-ui,-apple-system,Arial,sans-serif;background:#070a10;color:#eef3ff}
+button,input,select{font:inherit}
+button{border:1px solid #303b51;background:#151d2b;color:#eef3ff;border-radius:8px;padding:6px 10px;cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap}
+button:hover{background:#222d40}
+button.active-tool{background:#059669!important;border-color:#34d399!important;color:#fff}
+.primary{background:#694cff!important;border-color:#8b78ff!important}
+.danger-btn{background:#991b1b!important;border-color:#f87171!important;color:#fff}
+.warn-btn{background:#b45309!important;border-color:#fbbf24!important;color:#fff}
+.app{height:100vh;display:grid;grid-template-rows:58px 1fr 30px}
+header{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#0b1018;border-bottom:1px solid #293247;overflow-x:auto}
+.logo{font-weight:800;font-size:16px;margin-right:6px;white-space:nowrap}
+.logo i{color:#8e75ff;font-style:normal}
+.grow{flex:1}
+.status{font-size:12px;color:#9aa8bd;white-space:nowrap;padding:4px 8px;border-radius:6px;background:#111826}
+.status.blast-alert{background:#7f1d1d;color:#fecaca;font-weight:700;animation:pulseAlert .6s infinite alternate}
+@keyframes pulseAlert{from{transform:scale(1)}to{transform:scale(1.03)}}
+.main{display:grid;grid-template-columns:255px 1fr 340px;min-height:0}
+aside{background:#0e151f;overflow-y:auto;padding:10px}
+.left{border-right:1px solid #293247}
+.right{border-left:1px solid #293247}
+.title{font-size:10px;color:#8290a6;text-transform:uppercase;letter-spacing:1px;margin:10px 2px 6px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.comp{min-height:56px;text-align:left;padding:7px;display:flex;flex-direction:column;justify-content:center}
+.comp b{display:flex;align-items:center;gap:5px;font-size:11px}
+.comp small{display:block;color:#7d8ba2;font-size:9px;margin-top:3px}
+.help,.card{background:#0c121b;border:1px solid #293247;border-radius:10px;padding:10px;margin-top:9px;font-size:11px;line-height:1.45}
+.card h3{font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.workspace{position:relative;min-width:0;background-color:#0d131c;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:24px 24px}
+#board{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+.toolbar{position:absolute;top:9px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:5px;background:#090e17f0;border:1px solid #30394d;border-radius:11px;padding:6px;z-index:5;align-items:center}
+.blast-banner{position:absolute;top:62px;left:50%;transform:translateX(-50%);background:#7f1d1df2;border:2px solid #ef4444;color:#fff;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:700;z-index:6;display:none;box-shadow:0 8px 25px #000a;align-items:center;gap:10px}
+.blast-banner.show{display:flex}
+.hint{position:absolute;bottom:9px;left:12px;color:#8293ad;font-size:11px;pointer-events:none;background:#090e17cc;padding:4px 8px;border-radius:6px}
+footer{border-top:1px solid #293247;background:#090d14;color:#758299;font-size:10px;display:flex;gap:18px;align-items:center;padding:0 10px}
+.kv{display:flex;justify-content:space-between;align-items:center;min-height:17px;margin:5px 0;color:#aab6c9}
+.kv b{color:#e7edfa;font-family:monospace;font-variant-numeric:tabular-nums}
+.good{color:#4ade80}.warn{color:#fbbf24}.bad{color:#fb7185}
+#measure{max-height:165px;overflow:auto;contain:layout paint;scrollbar-gutter:stable}
+#analysis{min-height:120px;overflow:auto;contain:layout paint}
+#inspector{min-height:150px;contain:layout paint}
+.right .card{contain:layout style}
+.logic-controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.logic-controls label{margin-top:0}
+.logic-output{font-size:13px;font-weight:800;color:#4ade80;text-align:center;padding:8px;border:1px solid #30394d;background:#070c14;border-radius:8px;margin-top:8px;font-family:monospace}
+.truth-table td,.truth-table th{padding:4px;border-bottom:1px solid #202b3c;text-align:center}
+.truth-table tr.active{background:#694cff33}
+.mobile-panel{display:none}
+label{display:block;color:#8997ad;font-size:10px;margin-top:7px}
+input,select{width:100%;padding:6px 7px;border-radius:7px;border:1px solid #30394d;background:#080d15;color:#fff}
+input[type="color"]{padding:2px;width:34px;height:32px;cursor:pointer}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:30}
+.modal.show{display:flex}
+.modalbox{width:min(860px,94vw);max-height:86vh;overflow:auto;background:#111824;border:1px solid #3a465e;border-radius:15px;padding:18px}
+.close{float:right}
+.wire{stroke:#526077;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:stroke;cursor:pointer;transition:stroke .15s}
+.wire.hot{stroke:#ffb84d;filter:drop-shadow(0 0 6px #ff8c00)}
+.wire.logic-high{stroke:#4ade80;filter:drop-shadow(0 0 5px #22c55e)}
+.wire.logic-low{stroke:#38bdf8}
+.wire.short-surge{stroke:#ef4444!important;stroke-width:6!important;filter:drop-shadow(0 0 10px #ef4444)}
+.wire.flow-anim{stroke-dasharray:10 6;animation:dashflow 0.55s linear infinite}
+@keyframes dashflow{to{stroke-dashoffset:-16}}
+.wire.selected{stroke:#b18cff;stroke-width:6.5}
+.rubber{stroke:#8b78ff;stroke-width:3.5;stroke-dasharray:6 5;fill:none;pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+.pen-stroke{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.terminal{fill:#eef3ff;stroke:#475569;stroke-width:2;cursor:crosshair;transition:r .1s}
+.terminal:hover,.terminal.hot{fill:#ffcb66;stroke:#fff;r:9}
+.selected{filter:drop-shadow(0 0 8px #8b78ff)}
+.burned-part{filter:drop-shadow(0 0 12px #ef4444)}
+.part-label{font:700 10.5px Inter,Arial;fill:#edf2ff}
+.part-value{font:10px monospace;fill:#93c5fd}
+.part-expr{font:700 9.5px monospace;fill:#fde047}
+.part-status{font:800 9.5px Inter,Arial;fill:#fb7185}
+.body{stroke:#0b1018;stroke-width:2}
+.real{stroke:#cbd5e1;stroke-width:1.6;stroke-linecap:round}
+.pintext{font:700 8.5px monospace;fill:#f8fafc;pointer-events:none}
+.pin-toggle{cursor:pointer}
+.pin-toggle rect{stroke:#fff;stroke-width:1}
+.pin-toggle text{font:700 8.5px monospace;fill:#fff;pointer-events:none}
+.badge{display:inline-block;padding:2px 6px;border-radius:999px;background:#202b3c;color:#aab7cb;font-size:9px}
+@keyframes flamePulse{0%{transform:scale(0.92);opacity:0.85}100%{transform:scale(1.12);opacity:1}}
+.blast-fx{animation:flamePulse 0.28s infinite alternate;transform-box:fill-box;transform-origin:center}
+@media(max-width:950px){
+  .main{grid-template-columns:190px 1fr;position:relative}
+  .right{position:absolute;z-index:10;right:0;top:0;bottom:0;width:min(340px,90vw);transform:translateX(100%);transition:transform .15s;background:#0e151f}
+  .right.mobile-open{transform:translateX(0)}
+  .mobile-panel{display:inline-block!important}
+  .hint{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo">OPTENX <i>CIRCUIT LAB</i></div>
+  <button class="primary" id="run">▶ Run</button>
+  <button id="pause">Ⅱ Pause</button>
+  <button id="reset">↻ Reset</button>
+  <button class="warn-btn" id="repairBtn" title="Repair all burned/blasted components">🔧 Repair All</button>
+  <select id="presetSelect" style="width:auto;max-width:185px;background:#151d2b;border-color:#303b51" title="Load Demo or Blast Test">
+    <option value="">⚡ Presets & Blast Tests...</option>
+    <optgroup label="Working Circuits">
+      <option value="demo_led">✅ Safe 9V + 220Ω + Green LED</option>
+      <option value="demo_logic">✅ AND/XOR Gate + LED Driver</option>
+      <option value="demo_npn">✅ NPN BJT Amplifier Switch</option>
+      <option value="demo_zener">✅ 5.1V Zener Voltage Regulator</option>
+    </optgroup>
+    <optgroup label="💥 Top 5 Blast Scenarios">
+      <option value="blast_led">💥 1. Raw LED Blast (No 220Ω)</option>
+      <option value="blast_ammeter">💥 2. Parallel Ammeter Short Blast</option>
+      <option value="blast_pot">💥 3. Potentiometer 1% Edge Blast</option>
+      <option value="blast_npn">💥 4. Base-Less NPN BJT Blast</option>
+      <option value="blast_zener">💥 5. Unprotected Zener Blast</option>
+    </optgroup>
+  </select>
+  <button id="clear">Clear</button>
+  <button id="undo">↶</button>
+  <button id="redo">↷</button>
+  <button id="save">Save</button>
+  <button id="load">Load</button>
+  <button id="panelToggle" class="mobile-panel">Inspector</button>
+  <button id="library">📚 Rules</button>
+  <input id="loadFile" type="file" accept="application/json,.json" hidden>
+  <div class="grow"></div>
+  <div class="status" id="status">Ready</div>
+</header>
+
+<div class="main">
+<aside class="left">
+  <div class="title">1. Sources & Ground (5)</div>
+  <div class="grid">
+    <button class="comp" data-t="battery"><b>🔋 Battery</b><small>12V DC (Rint=0.01Ω)</small></button>
+    <button class="comp" data-t="supply"><b>⚡ DC Supply</b><small>0–5V Adjustable DC</small></button>
+    <button class="comp" data-t="ac"><b>〰 AC Source</b><small>12V Sine Wave</small></button>
+    <button class="comp" data-t="solar"><b>☀ Solar Panel</b><small>PV Array (0–100%)</small></button>
+    <button class="comp" data-t="ground"><b>⏚ Ground</b><small>0V Reference GND</small></button>
+  </div>
+
+  <div class="title">2. Passive Components (4)</div>
+  <div class="grid">
+    <button class="comp" data-t="resistor"><b>▱ Resistor</b><small>220Ω (Max 2.5W)</small></button>
+    <button class="comp" data-t="pot"><b>◌ Potentiometer</b><small>1kΩ 3-Pin Divider</small></button>
+    <button class="comp" data-t="capacitor"><b>|| Capacitor</b><small>100µF (DC Block)</small></button>
+    <button class="comp" data-t="inductor"><b>⌁ Inductor</b><small>10mH (Flyback)</small></button>
+  </div>
+
+  <div class="title">3. LEDs & Loads (6)</div>
+  <div class="grid">
+    <button class="comp" data-t="led" data-color="red"><b>🔴 Red LED</b><small>Vf=1.8V, Max 50mA</small></button>
+    <button class="comp" data-t="led" data-color="green"><b>🟢 Green LED</b><small>Vf=2.2V, Max 50mA</small></button>
+    <button class="comp" data-t="led" data-color="blue"><b>🔵 Blue LED</b><small>Vf=3.0V, Max 50mA</small></button>
+    <button class="comp" data-t="bulb"><b>💡 Lamp Bulb</b><small>60Ω (Max 18V)</small></button>
+    <button class="comp" data-t="motor"><b>⚙ DC Motor</b><small>20Ω Rotary Load</small></button>
+    <button class="comp" data-t="switch"><b>⏻ Switch</b><small>SPST Open/Close</small></button>
+  </div>
+
+  <div class="title">4. Semiconductors (7)</div>
+  <div class="grid">
+    <button class="comp" data-t="diode"><b>▷| Diode</b><small>Vf=0.65V Rectifier</small></button>
+    <button class="comp" data-t="zener"><b>↯ Zener Diode</b><small>Vz=5.1V Clamp</small></button>
+    <button class="comp" data-t="npn"><b>◉ NPN BJT</b><small>β=100 (B, C, E)</small></button>
+    <button class="comp" data-t="pnp"><b>◎ PNP BJT</b><small>β=100 (B, E, C)</small></button>
+    <button class="comp" data-t="mosfet_n"><b>▱ N-MOSFET</b><small>Vth=2V (G, D, S)</small></button>
+    <button class="comp" data-t="mosfet_p"><b>▱ P-MOSFET</b><small>Vth=-2V (G, S, D)</small></button>
+    <button class="comp" data-t="opamp"><b>△ Op-Amp</b><small>Gain=1000 (+,-,Out)</small></button>
+  </div>
+
+  <div class="title">5. Digital Logic Gates (6)</div>
+  <div class="grid">
+    <button class="comp" data-t="and"><b>AND Gate</b><small>Y = A · B</small></button>
+    <button class="comp" data-t="or"><b>OR Gate</b><small>Y = A + B</small></button>
+    <button class="comp" data-t="not"><b>NOT Gate</b><small>Y = A̅</small></button>
+    <button class="comp" data-t="nand"><b>NAND Gate</b><small>Y = (A·B)̅</small></button>
+    <button class="comp" data-t="nor"><b>NOR Gate</b><small>Y = (A+B)̅</small></button>
+    <button class="comp" data-t="xor"><b>XOR Gate</b><small>Y = A ⊕ B</small></button>
+    <button class="comp" data-t="xnor"><b>XNOR Gate</b><small>Y = !(A ⊕ B)</small></button>
+  </div>
+
+  <div class="title">6. Flip-Flops & Latches (4)</div>
+  <div class="grid">
+    <button class="comp" data-t="sr_ff"><b>SR Latch</b><small>S, R → Q (S=R=1 Bad)</small></button>
+    <button class="comp" data-t="jk_ff"><b>JK Flip-Flop</b><small>J, K → Q (CLK↑)</small></button>
+    <button class="comp" data-t="d_ff"><b>D Flip-Flop</b><small>D, CLK↑ → Q</small></button>
+    <button class="comp" data-t="t_ff"><b>T Flip-Flop</b><small>T, CLK↑ → Q⊕T</small></button>
+  </div>
+
+  <div class="title">7. Wave Instruments (4)</div>
+  <div class="grid">
+    <button class="comp" data-t="voltmeter"><b>V Voltmeter</b><small>10MΩ (Parallel)</small></button>
+    <button class="comp" data-t="ammeter"><b>A Ammeter</b><small>0.005Ω (Series)</small></button>
+    <button class="comp" data-t="scope"><b>▥ Oscilloscope</b><small>10MΩ Live Wave</small></button>
+    <button class="comp" data-t="logic"><b>▦ Logic Probe</b><small>Digital ≥2.5V=1</small></button>
+  </div>
+</aside>
+
+<section class="workspace">
+  <div class="toolbar">
+    <button id="penBtn" title="Draw freehand notes on board">✏ Pen</button>
+    <input type="color" id="penColor" value="#38bdf8" title="Pen Color">
+    <button id="clearInk" title="Clear pen drawings">🧹 Clear Ink</button>
+    <button id="delete">🗑 Delete</button>
+    <button id="rotate">↻ Rotate</button>
+    <button id="validate">✓ Validate</button>
+    <button id="info">ⓘ Blast Guide</button>
+  </div>
+  <div class="blast-banner" id="blastBanner">
+    <span id="blastBannerText">💥 COMPONENT BLASTED!</span>
+    <button class="warn-btn" id="bannerRepairBtn" style="padding:4px 8px;font-size:11px">🔧 Repair & Reset</button>
+  </div>
+  <svg id="board" viewBox="0 0 1000 700" aria-label="Circuit board"></svg>
+  <div class="hint">Orange Dash = Analog Current • Green Glow = Digital HIGH (5V) • 💥 Red Smoke = Over-Current/Short Blast</div>
+</section>
+
+<aside class="right">
+  <div class="card">
+    <h3>Inspector</h3>
+    <div id="inspector">Select a component or wire.</div>
+  </div>
+
+  <div class="card" id="digitalPlaygroundCard" style="display:none;border-color:#694cff">
+    <h3><span>Digital Logic & Flip-Flop Lab</span><span class="badge" style="background:#694cff;color:#fff">5V CMOS</span></h3>
+    <div class="logic-controls">
+      <label>Device
+        <select id="logicGate">
+          <option value="and">AND (Y = A·B)</option>
+          <option value="or">OR (Y = A+B)</option>
+          <option value="not">NOT (Y = A̅)</option>
+          <option value="nand">NAND (Y = (A·B)̅)</option>
+          <option value="nor">NOR (Y = (A+B)̅)</option>
+          <option value="xor">XOR (Y = A⊕B)</option>
+          <option value="xnor">XNOR (Y = !(A⊕B))</option>
+          <option value="sr_ff">SR Latch (Q+ = S + R̅·Q)</option>
+          <option value="jk_ff">JK Flip-Flop (Q+ = J·Q̅ + K̅·Q)</option>
+          <option value="d_ff">D Flip-Flop (Q+ = D on CLK↑)</option>
+          <option value="t_ff">T Flip-Flop (Q+ = T⊕Q on CLK↑)</option>
+        </select>
+      </label>
+      <label>Current Q (Memory)
+        <select id="inputQ">
+          <option value="0">Q = 0 (0V)</option>
+          <option value="1">Q = 1 (5V)</option>
+        </select>
+      </label>
+      <label>Input 1 (A/S/J/D/T)
+        <select id="inputA">
+          <option value="0">0 (LOW 0V)</option>
+          <option value="1">1 (HIGH 5V)</option>
+        </select>
+      </label>
+      <label>Input 2 (B/R/K/CLK)
+        <select id="inputB">
+          <option value="0">0 (LOW 0V)</option>
+          <option value="1">1 (HIGH 5V)</option>
+        </select>
+      </label>
+    </div>
+    <div class="logic-output" id="logicSolvedExpr">Y = A · B = 0 · 0 = 0</div>
+    <div style="margin-top:8px">
+      <div style="font-size:10px;color:#9aa8bd;margin-bottom:4px">Digital Signal Timing Diagram (IN1, IN2, OUT)</div>
+      <svg id="digitalWaveSvg" viewBox="0 0 260 78" style="width:100%;height:78px;background:#060a10;border:1px solid #263248;border-radius:6px"></svg>
+    </div>
+    <div id="truthTable" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h3><span>Instrument Wave Monitor</span><span class="badge">LIVE WAVE</span></h3>
+    <svg id="scopeMonitor" viewBox="0 0 260 82" style="width:100%;height:82px;background:#050a12;border:1px solid #263248;border-radius:6px"></svg>
+    <div id="scopeCaption" style="font-size:10px;color:#8290a6;margin-top:4px">Run simulation to see real-time current & voltage waveforms.</div>
+  </div>
+
+  <div class="card">
+    <h3>Circuit Analysis & Blast Diagnostics</h3>
+    <div id="analysis">Press Run or select a preset.</div>
+  </div>
+
+  <div class="card">
+    <h3>Live Branch Measurements</h3>
+    <div id="measure">Press Run.</div>
+  </div>
+
+  <div class="card">
+    <h3>Learning & Failure Guide</h3>
+    <select id="level">
+      <option value="2">Dead Circuit Rules (Why I = 0A)</option>
+      <option value="8">💥 Blast & Over-Current Rules</option>
+      <option value="12" selected>Semiconductors, Gates & Flip-Flops</option>
+      <option value="16">Instruments (Voltmeter vs Ammeter)</option>
+    </select>
+    <div id="learning" style="margin-top:8px;color:#aab6c9"></div>
+  </div>
+</aside>
+</div>
+
+<footer>
+  <span>OptenX Circuit Lab Pro</span>
+  <span id="engine">Full MNA Solver + Pin-Accurate Wire Flow + Thermal/Over-Current Blast Engine</span>
+  <span>Click 0/1 on Gates • Presets in Top Bar</span>
+</footer>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modalbox">
+    <button class="close" id="close">✕</button>
+    <h2>OptenX Circuit Lab — Master Physics & Blast Rules</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+      <div class="card"><h3>🚫 When Circuit Does NOT Work</h3>1. <b>Missing Return/Ground Path:</b> Open loop means I = 0A.<br>2. <b>Reverse Bias:</b> LED/Diode connected backwards blocks current.<br>3. <b>Under-Voltage:</b> Source &lt; LED Vf (e.g. two 3V Blue LEDs in series on 5V) stays dark.<br>4. <b>Series Voltmeter:</b> 10MΩ blocks circuit current (~1.2µA).</div>
+      <div class="card"><h3>💥 Top 5 Blast Scenarios</h3>1. <b>Raw LED on Battery:</b> No 220Ω resistor → I &gt; 50mA → LED explodes.<br>2. <b>Parallel Ammeter:</b> 0.005Ω across 12V → 2400A dead short!<br>3. <b>Potentiometer at 1%:</b> 10Ω wiper-to-end across 12V → 14.4W burn.<br>4. <b>Base-Less BJT:</b> 5V/12V straight into Base without resistor.<br>5. <b>Unprotected Zener:</b> Reverse across 12V battery with no series resistor.</div>
+      <div class="card"><h3>🔬 Semiconductors & Passives</h3>• <b>Capacitor:</b> Blocks steady DC once charged (I → 0); passes AC.<br>• <b>Inductor:</b> DC short if no resistor; generates huge flyback voltage spike when switch opens!<br>• <b>MOSFET Gate:</b> Insulated capacitor—holds trapped charge if wire is removed without a pull-down resistor!</div>
+      <div class="card"><h3>🧠 Digital Gates & Flip-Flops</h3>• Outputs drive <b>5V (Logic 1)</b> or <b>0V (Logic 0)</b>.<br>• Connecting LED directly to Gate Output without 220Ω blasts the LED.<br>• Shorting two Gate outputs together or feeding 12V into a Gate blasts the IC.<br>• <b>SR Latch:</b> S=1, R=1 triggers an <b>INVALID RACE STATE</b>!</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{"use strict";
+const NS="http://www.w3.org/2000/svg", board=document.getElementById("board");
+
+const LED_SPECS={
+  red:{name:"Red LED",vf:1.8,hex:"#ef4444",glow:"#f87171",imax:0.05},
+  green:{name:"Green LED",vf:2.2,hex:"#22c55e",glow:"#4ade80",imax:0.05},
+  blue:{name:"Blue LED",vf:3.0,hex:"#3b82f6",glow:"#60a5fa",imax:0.05}
+};
+
+const BOOL_EXPR={
+  and:"Y = A·B",
+  or:"Y = A+B",
+  not:"Y = A̅",
+  nand:"Y = (A·B)̅",
+  nor:"Y = (A+B)̅",
+  xor:"Y = A⊕B",
+  xnor:"Y = !(A⊕B)",
+  sr_ff:"Q+ = S + R̅·Q",
+  jk_ff:"Q+ = J·Q̅ + K̅·Q",
+  d_ff:"Q+ = D (on CLK↑)",
+  t_ff:"Q+ = T⊕Q (on CLK↑)"
+};
+
+const D={
+  battery:["Battery","V",12,2,"12V DC source (Rint=0.01Ω). Blasts if shorted (>50A)."],
+  supply:["DC Supply","V",5,2,"Adjustable 0–5V DC supply. Blasts if shorted or back-fed by 12V."],
+  ac:["AC Source","V",12,2,"Time-varying sine wave V(t)=V·sin(2πft)."],
+  solar:["Solar Panel","V",12,2,"PV Panel array. Scales with sunlight %. Blasts on reverse current."],
+  ground:["Ground","V",0,1,"0V Reference Ground node (Vnode = 0V)."],
+  resistor:["Resistor","Ω",220,2,"Linear resistor (I = V/R). Burns open if Power P > 2.5W."],
+  pot:["Potentiometer","Ω",1000,3,"3-Pin Divider (0:End1, 1:Wiper, 2:End2). Burns if wiper Track P > 1.5W."],
+  capacitor:["Capacitor","µF",100,2,"Stores charge Q=C·V. Blocks steady DC; blasts if V > 25V or reverse/AC."],
+  inductor:["Inductor","mH",10,2,"V = L·dI/dt. Acts as DC short (0.08Ω); kicks back >100V when switch opens!"],
+  led:["LED","Vf",1.8,2,"Unidirectional diode (10–30mA). Blasts if I > 50mA (no resistor) or V < -5V!"],
+  bulb:["Lamp Bulb","Ω",60,2,"60Ω Filament lamp (2.4W at 12V). Burns out if V > 18V (P > 5.4W)."],
+  motor:["DC Motor","Ω",20,2,"20Ω Rotary load. Needs ≥1.5V to overcome friction; burns if V > 20V."],
+  switch:["Switch","state",1,2,"SPST Switch. Blasts if closed directly across a voltage source!"],
+  diode:["Diode","Vf",0.65,2,"Silicon rectifier (Vf=0.65V). Blasts if forward I > 1A or reverse V < -50V."],
+  zener:["Zener Diode","Vz",5.1,2,"Clamps reverse voltage at 5.1V. Blasts if connected across 12V without a resistor!"],
+  npn:["NPN Transistor","β",100,3,"NPN BJT (0:Base, 1:Collector, 2:Emitter). Turns ON when Vbe ≥ 0.65V. Needs Base resistor!"],
+  pnp:["PNP Transistor","β",100,3,"PNP BJT (0:Base, 1:Emitter, 2:Collector). Turns ON when Veb ≥ 0.65V. Needs Base resistor!"],
+  mosfet_n:["N-MOSFET","Kp",10,3,"N-MOSFET (0:Gate, 1:Drain, 2:Source). Turns ON when Vgs > 2V. Blasts if |Vgs| > 20V."],
+  mosfet_p:["P-MOSFET","Kp",10,3,"P-MOSFET (0:Gate, 1:Source, 2:Drain). Turns ON when Vsg > 2V. Blasts if |Vgs| > 20V."],
+  opamp:["Op-Amp","gain",1000,3,"Differential Amp (0:+In, 1:-In, 2:Out). Vout = clamp(Gain*(V+ - V-), ±12V)."],
+  and:["AND Gate","logic",0,3,"Digital AND Gate: Y = A · B (5V HIGH when A=1 and B=1)."],
+  or:["OR Gate","logic",0,3,"Digital OR Gate: Y = A + B (5V HIGH when A=1 or B=1)."],
+  not:["NOT Gate","logic",0,2,"Digital Inverter: Y = A̅."],
+  nand:["NAND Gate","logic",0,3,"Digital NAND Gate: Y = (A · B)̅."],
+  nor:["NOR Gate","logic",0,3,"Digital NOR Gate: Y = (A + B)̅."],
+  xor:["XOR Gate","logic",0,3,"Digital XOR Gate: Y = A ⊕ B."],
+  xnor:["XNOR Gate","logic",0,3,"Digital XNOR Gate: Y = !(A ⊕ B)."],
+  sr_ff:["SR Latch","logic",0,3,"Level-sensitive SR Latch (0:S, 1:R, 2:Q). S=1, R=1 is FORBIDDEN!"],
+  jk_ff:["JK Flip-Flop","logic",0,3,"Rising-edge JK Flip-Flop (0:J, 1:K, 2:Q). J=1, K=1 toggles Q on CLK↑."],
+  d_ff:["D Flip-Flop","logic",0,3,"Rising-edge D Flip-Flop (0:D, 1:CLK, 2:Q). Locks D into Q on CLK↑."],
+  t_ff:["T Flip-Flop","logic",0,3,"Rising-edge T Flip-Flop (0:T, 1:CLK, 2:Q). Toggles Q when T=1 on CLK↑."],
+  voltmeter:["Voltmeter","V",0,2,"10MΩ Parallel Voltage Meter. Blocks current if put in series!"],
+  ammeter:["Ammeter","A",0,2,"0.005Ω Series Current Shunt. EXPLODES if connected in parallel across a source!"],
+  scope:["Oscilloscope","V",0,2,"10MΩ Parallel Waveform Monitor."],
+  logic:["Logic Probe","logic",0,2,"10MΩ Digital Threshold Probe (HIGH=1 if V ≥ 2.5V, LOW=0 if V < 2.5V)."]
+};
+
+const DIGITAL_TYPES=["and","or","not","nand","nor","xor","xnor","sr_ff","jk_ff","d_ff","t_ff"];
+const GATE_TYPES=["and","or","not","nand","nor","xor","xnor"];
+const FF_TYPES=["sr_ff","jk_ff","d_ff","t_ff"];
+
+let parts=[],wires=[],annotations=[],selected=null,selectedWire=null;
+let running=false,paused=false,drag=null,wireStart=null,wirePoints=[],id=1,lastTime=performance.now(),simTime=0;
+let penMode=false,currentStroke=null,isPointerDown=false;
+let diagnostics=[];
+
+function isDigital(p){return p && DIGITAL_TYPES.includes(p.type);}
+
+function add(type,x=500,y=330,extra={}){
+  if(type==="mosfet") type="mosfet_n";
+  let d=D[type];
+  let ledColor=extra.ledColor||"red";
+  let val=type==="led"?LED_SPECS[ledColor].vf:d[2];
+  let p={
+    id:"P"+id++,type,x,y,value:val,
+    on:type==="switch"?1:0,
+    ledColor,
+    sun:extra.sun??100,
+    ratio:extra.ratio??0.5,
+    freq:extra.freq??2,
+    inA:extra.inA??0,inB:extra.inB??0,q:extra.q??0,prevClk:0,
+    invalidState:false,
+    gateCapV:0, // Floating gate memory for MOSFETs
+    v:0,i:0,p:0,angle:extra.angle||0,state:0,charge:0,flux:0,rotor:0,
+    prevV:0,prevI:0,
+    pinV:[0,0,0],pinI:[0,0,0],
+    burned:false,burnReason:"",statusHint:"",
+    trace:[],iTrace:[]
+  };
+  parts.push(p);
+  if(typeof propagateDigitalSignals==="function") propagateDigitalSignals();
+  selected=p;
+  selectedWire=null;
+  syncDigitalPlaygroundVisibility();
+  draw();
+  inspect();
+  return p;
+}
+
+function rotateXY(dx,dy,a){
+  let r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
+  return{x:dx*c-dy*s,y:dx*s+dy*c};
+}
+
+function localTerm(p,n){
+  let w=84,h=52;
+  if(p.type==="ground") return {x:0,y:-22};
+  if(["npn","pnp","mosfet_n","mosfet_p"].includes(p.type)){
+    return n===0?{x:-w/2,y:0}:n===1?{x:w/2,y:-18}:{x:w/2,y:18};
+  }
+  if(p.type==="pot"){
+    return n===0?{x:-w/2,y:0}:n===1?{x:0,y:-h/2}:{x:w/2,y:0};
+  }
+  if(p.type==="opamp" || DIGITAL_TYPES.includes(p.type)){
+    if(p.type==="not") return n===0?{x:-w/2,y:0}:{x:w/2,y:0};
+    return n===0?{x:-w/2,y:-13}:n===1?{x:-w/2,y:13}:{x:w/2,y:0};
+  }
+  return n===0?{x:-w/2,y:0}:{x:w/2,y:0};
+}
+
+function term(p,n){
+  let loc=localTerm(p,n);
+  let q=rotateXY(loc.x,loc.y,p.angle);
+  return{x:p.x+q.x,y:p.y+q.y};
+}
+
+function valueText(p){
+  if(p.burned) return "💥 BURNED (OPEN)";
+  if(p.type==="ground") return "0V GND";
+  if(p.type==="switch") return p.on?"CLOSED (0.001Ω)":"OPEN (∞Ω)";
+  if(p.type==="led"){
+    const spec=LED_SPECS[p.ledColor||"red"];
+    return `${spec.name.split(" ")[0]} (Vf=${spec.vf}V)`;
+  }
+  if(p.type==="pot") return `${p.value}Ω (α=${Math.round((p.ratio??0.5)*100)}%)`;
+  if(p.type==="solar") return `${p.value}V (${p.sun??100}% ☀)`;
+  if(p.type==="ac") return `${p.value}V ~ ${p.freq??2}Hz`;
+  if(p.type==="capacitor") return `${p.value}µF (${(p.v||0).toFixed(1)}V)`;
+  if(p.type==="inductor") return `${p.value}mH (${(p.i||0).toFixed(2)}A)`;
+  if(DIGITAL_TYPES.includes(p.type)){
+    return solveDigitalExpressionText(p);
+  }
+  return p.value+" "+D[p.type][1];
+}
+
+function solveDigitalExpressionText(p){
+  let A=p.inA?1:0, B=p.inB?1:0, Y=p.q?1:0;
+  if(p.type==="sr_ff" && p.invalidState) return "⚠ S=1 R=1 INVALID!";
+  if(p.type==="not") return `Y = ${A}̅ = ${Y} (${Y*5}V)`;
+  if(p.type==="and") return `Y = ${A}·${B} = ${Y} (${Y*5}V)`;
+  if(p.type==="or") return `Y = ${A}+${B} = ${Y} (${Y*5}V)`;
+  if(p.type==="nand") return `Y = (${A}·${B})̅ = ${Y} (${Y*5}V)`;
+  if(p.type==="nor") return `Y = (${A}+${B})̅ = ${Y} (${Y*5}V)`;
+  if(p.type==="xor") return `Y = ${A}⊕${B} = ${Y} (${Y*5}V)`;
+  if(p.type==="xnor") return `Y = !(${A}⊕${B}) = ${Y} (${Y*5}V)`;
+  if(p.type==="sr_ff") return `S=${A} R=${B} → Q=${Y}`;
+  if(p.type==="jk_ff") return `J=${A} K=${B} → Q=${Y}`;
+  if(p.type==="d_ff") return `D=${A} CLK=${B} → Q=${Y}`;
+  if(p.type==="t_ff") return `T=${A} CLK=${B} → Q=${Y}`;
+  return `Out = ${Y}`;
+}
+
+function pinLabelsFor(p){
+  if(p.type==="not") return ["A","Y"];
+  if(GATE_TYPES.includes(p.type)) return ["A","B","Y"];
+  if(p.type==="sr_ff") return ["S","R","Q"];
+  if(p.type==="jk_ff") return ["J","K","Q"];
+  if(p.type==="d_ff") return ["D","C","Q"];
+  if(p.type==="t_ff") return ["T","C","Q"];
+  return [];
+}
+
+function drawMiniWave(E,x,y,w,h,trace,color="#38bdf8",isDigitalWave=false){
+  E("rect",{x,y,width:w,height:h,rx:3,fill:"#050b14",stroke:"#334155","stroke-width":1});
+  E("line",{x1:x,y1:y+h/2,x2:x+w,y2:y+h/2,stroke:"#1e293b","stroke-width":0.8});
+  if(!trace||trace.length<2) return;
+  let pts=[];
+  if(isDigitalWave){
+    for(let i=0;i<trace.length;i++){
+      let px=x+2+(i/(trace.length-1))*(w-4);
+      let py=trace[i]>0.5?(y+5):(y+h-5);
+      if(i>0){
+        let prevY=trace[i-1]>0.5?(y+5):(y+h-5);
+        pts.push(`${px.toFixed(1)},${prevY.toFixed(1)}`);
+      }
+      pts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    }
+  }else{
+    let maxAbs=Math.max(0.5,...trace.map(v=>Math.abs(v)));
+    for(let i=0;i<trace.length;i++){
+      let px=x+2+(i/(trace.length-1))*(w-4);
+      let norm=trace[i]/maxAbs;
+      let py=(y+h/2)-norm*(h*0.38);
+      pts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    }
+  }
+  E("polyline",{points:pts.join(" "),fill:"none",stroke:color,"stroke-width":1.6});
+}
+
+function drawBlastOverlay(E,x,y){
+  let bg=E("g",{class:"blast-fx"});
+  const addChild=(tag,attrs)=>{
+    let el=document.createElementNS(NS,tag);
+    for(const[k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+    bg.appendChild(el);
+    return el;
+  };
+  // Smoke clouds
+  addChild("circle",{cx:x-14,cy:y-18,r:13,fill:"#1f2937",opacity:0.88});
+  addChild("circle",{cx:x+14,cy:y-16,r:15,fill:"#374151",opacity:0.85});
+  addChild("circle",{cx:x,cy:y-24,r:14,fill:"#4b5563",opacity:0.8});
+  // Starburst explosion
+  addChild("polygon",{
+    points:`${x},${y-26} ${x+7},${y-10} ${x+24},${y-14} ${x+12},${y} ${x+25},${y+14} ${x+7},${y+10} ${x},${y+25} ${x-7},${y+10} ${x-24},${y+14} ${x-12},${y} ${x-24},${y-14} ${x-7},${y-10}`,
+    fill:"#ef4444",stroke:"#fde047","stroke-width":1.8,opacity:0.94
+  });
+  addChild("circle",{cx:x,cy:y,r:9,fill:"#fef08a"});
+  let txt=addChild("text",{x,y:y+3,"text-anchor":"middle","font-size":8.5,"font-weight":900,fill:"#7f1d1d"});
+  txt.textContent="BOOM";
+}
+
+function bodyVisual(p,g){
+  let x=p.x,y=p.y,w=84,h=52;
+  const E=(tag,a={})=>{let e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);g.appendChild(e);return e};
+  const line=(x1,y1,x2,y2,cls="real")=>E("line",{x1,y1,x2,y2,class:cls});
+  const text=(t,tx,ty,a={})=>{let e=E("text",{x:tx,y:ty,...a});e.textContent=t;return e};
+  const body=(fill)=>E("rect",{x:x-w/2,y:y-h/2,width:w,height:h,rx:9,fill:fill||"#1e293b",class:"body"});
+  const wire=(a,b)=>line(a,y,b,y);
+
+  if(p.type==="ground"){
+    line(x,y-22,x,y-4);
+    line(x-16,y-4,x+16,y-4);
+    line(x-10,y+3,x+10,y+3);
+    line(x-5,y+10,x+5,y+10);
+  } else if(p.type==="resistor"||p.type==="pot"){
+    wire(x-42,x-22);wire(x+22,x+42);
+    E("rect",{x:x-22,y:y-11,width:44,height:22,rx:7,fill:p.burned?"#1f2937":"#e5e7eb",stroke:p.burned?"#ef4444":"#374151","stroke-width":1.5});
+    ["#7c2d12","#111827","#d97706","#f59e0b"].forEach((c,i)=>E("rect",{x:x-13+i*9,y:y-11,width:3,height:22,fill:p.burned?"#374151":c}));
+    if(p.type==="pot"){
+      let wx=x-14+(p.ratio??0.5)*28;
+      line(x,y-26,wx,y-11);
+      E("polygon",{points:`${wx-4},${y-15} ${wx+4},${y-15} ${wx},${y-9}`,fill:"#facc15"});
+      text("W",x+8,y-17,{fontSize:8,fill:"#f8fafc",fontWeight:800});
+    }
+  } else if(p.type==="capacitor"){
+    wire(x-42,x-8);wire(x+8,x+42);
+    E("rect",{x:x-7,y:y-18,width:5,height:36,rx:2,fill:"#dbeafe",stroke:"#334155"});
+    E("rect",{x:x+2,y:y-18,width:5,height:36,rx:2,fill:"#94a3b8",stroke:"#334155"});
+    text("+",x-16,y-10,{fill:"#ef4444",fontSize:11,fontWeight:800});
+  } else if(p.type==="inductor"){
+    wire(x-42,x-28);wire(x+28,x+42);
+    E("path",{d:`M${x-28},${y}q7,-22 14,0q7,-22 14,0q7,-22 14,0q7,-22 14,0`,fill:"none",stroke:"#d97706","stroke-width":4});
+  } else if(p.type==="battery"){
+    wire(x-42,x-10);wire(x+10,x+42);
+    E("rect",{x:x-10,y:y-17,width:6,height:34,rx:2,fill:"#f8fafc",stroke:"#111827"});
+    E("rect",{x:x+4,y:y-10,width:6,height:20,rx:2,fill:"#94a3b8",stroke:"#111827"});
+    text("+",x-18,y-8,{fill:"#ef4444",fontSize:11,fontWeight:700});
+    text("−",x+14,y-8,{fill:"#93c5fd",fontSize:11,fontWeight:700});
+  } else if(p.type==="supply"){
+    wire(x-42,x-18);wire(x+18,x+42);
+    body("#1e3a5f");
+    E("circle",{cx:x,cy:y,r:16,fill:"#0b1220",stroke:"#60a5fa","stroke-width":2});
+    text("DC",x,y+4,{textAnchor:"middle",fontSize:10,fill:"#93c5fd",fontWeight:800});
+    text("+",x-30,y-6,{fill:"#ef4444",fontSize:10,fontWeight:700});
+    text("−",x+26,y-6,{fill:"#93c5fd",fontSize:10,fontWeight:700});
+  } else if(p.type==="ac"){
+    wire(x-42,x-18);wire(x+18,x+42);
+    body("#3b2f5c");
+    E("circle",{cx:x,cy:y,r:16,fill:"#111827",stroke:"#c4b5fd","stroke-width":2});
+    E("path",{d:`M${x-10},${y}q5,-10 10,0q5,10 10,0`,fill:"none",stroke:"#ddd6fe","stroke-width":2});
+  } else if(p.type==="solar"){
+    wire(x-42,x-30);wire(x+30,x+42);
+    E("rect",{x:x-30,y:y-20,width:60,height:40,rx:4,fill:"#0f294a",stroke:"#60a5fa","stroke-width":2});
+    for(let i=-2;i<=2;i++) line(x+i*10,y-19,x+i*10,y+19);
+    for(let i=-1;i<=1;i++) line(x-29,y+i*10,x+29,y+i*10);
+    E("circle",{cx:x-22,cy:y-13,r:4,fill:(p.sun??100)>=15?"#facc15":"#475569"});
+    text("PANEL",x,y+16,{textAnchor:"middle",fontSize:7.5,fill:"#fde68a",fontWeight:800});
+  } else if(p.type==="led"){
+    const spec=LED_SPECS[p.ledColor||"red"];
+    const lit=running && !p.burned && p.i>=0.001;
+    wire(x-42,x-12);wire(x+12,x+42);
+    if(lit){
+      let glowRadius=Math.min(28,16+p.i*400);
+      E("circle",{cx:x,cy:y,r:glowRadius,fill:spec.glow,opacity:Math.min(0.8,0.25+p.i*18)});
+    }
+    E("polygon",{points:`${x-12},${y-14} ${x+12},${y} ${x-12},${y+14}`,fill:p.burned?"#374151":(lit?spec.glow:spec.hex),stroke:"#fff","stroke-width":1.5});
+    line(x+12,y-15,x+12,y+15);
+    line(x-2,y-16,x+5,y-24);
+    line(x+6,y-14,x+13,y-22);
+    text("A",x-24,y-6,{class:"pintext"});
+    text("K",x+20,y-6,{class:"pintext"});
+  } else if(p.type==="diode"||p.type==="zener"){
+    wire(x-42,x-12);wire(x+12,x+42);
+    E("polygon",{points:`${x-12},${y-14} ${x+12},${y} ${x-12},${y+14}`,fill:p.burned?"#374151":"#f8fafc",stroke:"#334155","stroke-width":2});
+    line(x+12,y-15,x+12,y+15);
+    if(p.type==="zener"){line(x+7,y-15,x+12,y-15);line(x+12,y+15,x+17,y+15);}
+    text("A",x-24,y-6,{class:"pintext"});
+    text("K",x+20,y-6,{class:"pintext"});
+  } else if(p.type==="switch"){
+    wire(x-42,x-12);wire(x+12,x+42);
+    line(x-12,y,x+12,y+(p.on && !p.burned?0:-16));
+    E("circle",{cx:x-12,cy:y,r:4,fill:"#f8fafc"});
+    E("circle",{cx:x+12,cy:y,r:4,fill:"#f8fafc"});
+  } else if(p.type==="bulb"){
+    const lit=running && !p.burned && Math.abs(p.i)>0.01;
+    wire(x-42,x-15);wire(x+15,x+42);
+    if(lit) E("circle",{cx:x,cy:y,r:Math.min(30,18+p.p*4),fill:"#fde047",opacity:Math.min(0.85,0.2+p.p*0.25)});
+    E("circle",{cx:x,cy:y,r:15,fill:p.burned?"#1f2937":(lit?"#fef08a":"#475569"),stroke:"#fde68a","stroke-width":2});
+    E("path",{d:`M${x-7},${y+4}q7,-14 14,0`,fill:"none",stroke:lit?"#ca8a04":"#cbd5e1","stroke-width":2});
+  } else if(p.type==="motor"){
+    wire(x-42,x-18);wire(x+18,x+42);
+    E("circle",{cx:x,cy:y,r:18,fill:"#1f2937",stroke:Math.abs(p.v)>=1.5&&running?"#4ade80":"#94a3b8","stroke-width":2});
+    let a=(p.rotor||0)*Math.PI/180, c=Math.cos(a)*12, s=Math.sin(a)*12;
+    line(x-c,y-s,x+c,y+s);
+    line(x+s,y-c,x-s,y+c);
+    E("circle",{cx:x,cy:y,r:5,fill:"#38bdf8"});
+  } else if(p.type==="npn"||p.type==="pnp"){
+    E("circle",{cx:x,cy:y,r:22,fill:"#0f172a",stroke:"#475569","stroke-width":1.5});
+    line(x-42,y,x-10,y);
+    line(x-10,y-14,x-10,y+14);
+    line(x-10,y-8,x+14,y-18);
+    line(x-10,y+8,x+14,y+18);
+    line(x+14,y-18,x+42,y-18);
+    line(x+14,y+18,x+42,y+18);
+    if(p.type==="npn"){
+      E("polygon",{points:`${x+6},${y+11} ${x+14},${y+18} ${x+4},${y+18}`,fill:"#38bdf8"});
+      text("B",x-32,y-5,{class:"pintext"});text("C",x+26,y-21,{class:"pintext"});text("E",x+26,y+28,{class:"pintext"});
+    }else{
+      E("polygon",{points:`${x-8},${y+7} ${x},${y+14} ${x-2},${y+5}`,fill:"#f472b6"});
+      text("B",x-32,y-5,{class:"pintext"});text("E",x+26,y-21,{class:"pintext"});text("C",x+26,y+28,{class:"pintext"});
+    }
+  } else if(p.type==="mosfet_n"||p.type==="mosfet_p"){
+    E("circle",{cx:x,cy:y,r:22,fill:"#0f172a",stroke:"#475569","stroke-width":1.5});
+    line(x-42,y,x-12,y);
+    line(x-12,y-14,x-12,y+14);
+    line(x-5,y-15,x-5,y+15);
+    line(x-5,y-12,x+16,y-18);line(x+16,y-18,x+42,y-18);
+    line(x-5,y+12,x+16,y+18);line(x+16,y+18,x+42,y+18);
+    text("G",x-32,y-5,{class:"pintext"});
+    text(p.type==="mosfet_n"?"D":"S",x+26,y-21,{class:"pintext"});
+    text(p.type==="mosfet_n"?"S":"D",x+26,y+28,{class:"pintext"});
+    text(p.type==="mosfet_n"?"N-CH":"P-CH",x+3,y+3,{fontSize:7,fill:"#38bdf8",fontWeight:700});
+  } else if(p.type==="opamp"){
+    E("polygon",{points:`${x-26},${y-23} ${x+26},${y} ${x-26},${y+23}`,fill:"#1e293b",stroke:"#94a3b8","stroke-width":2});
+    text("+",x-18,y-8,{fontSize:12,fill:"#4ade80",fontWeight:800});
+    text("−",x-18,y+15,{fontSize:12,fill:"#f87171",fontWeight:800});
+    line(x-42,y-13,x-26,y-13);line(x-42,y+13,x-26,y+13);line(x+26,y,x+42,y);
+  } else if(DIGITAL_TYPES.includes(p.type)){
+    if(GATE_TYPES.includes(p.type)){
+      if(p.type==="not"){
+        line(x-42,y,x-20,y);line(x+22,y,x+42,y);
+        E("polygon",{points:`${x-20},${y-18} ${x+14},${y} ${x-20},${y+18}`,fill:"#1e293b",stroke:p.q?"#4ade80":"#a78bfa","stroke-width":2});
+        E("circle",{cx:x+18,cy:y,r:4,fill:"#0f172a",stroke:p.q?"#4ade80":"#a78bfa","stroke-width":2});
+      }else{
+        line(x-42,y-13,x-24,y-13);line(x-42,y+13,x-24,y+13);line(x+26,y,x+42,y);
+        const shape=["or","xor","nor","xnor"].includes(p.type)
+          ?`M${x-24},${y-20}Q${x-4},${y-22} ${x+22},${y}Q${x-4},${y+22} ${x-24},${y+20}Q${x-10},${y} ${x-24},${y-20}`
+          :`M${x-24},${y-20}L${x+2},${y-20}Q${x+26},${y} ${x+2},${y+20}L${x-24},${y+20}Z`;
+        E("path",{d:shape,fill:"#1e293b",stroke:p.q?"#4ade80":"#a78bfa","stroke-width":2});
+        if(p.type==="xor"||p.type==="xnor") E("path",{d:`M${x-29},${y-20}Q${x-15},${y} ${x-29},${y+20}`,fill:"none",stroke:"#a78bfa","stroke-width":2});
+        if(["nand","nor","xnor"].includes(p.type)) E("circle",{cx:x+26,cy:y,r:4,fill:"#0f172a",stroke:p.q?"#4ade80":"#a78bfa","stroke-width":2});
+      }
+      text(p.type.toUpperCase(),x-4,y+3,{textAnchor:"middle",fontSize:8.5,fill:"#e2e8f0",fontWeight:800});
+    } else {
+      line(x-42,y-13,x-26,y-13);line(x-42,y+13,x-26,y+13);line(x+26,y,x+42,y);
+      E("rect",{x:x-26,y:y-22,width:52,height:44,rx:6,fill:p.invalidState?"#7f1d1d":"#172554",stroke:p.invalidState?"#ef4444":"#60a5fa","stroke-width":2});
+      text(p.type.replace("_ff","").toUpperCase()+" FF",x,y-7,{textAnchor:"middle",fontSize:8.5,fill:"#93c5fd",fontWeight:800});
+      text(p.invalidState?"ERR!":"Q="+(p.q?1:0),x,y+6,{textAnchor:"middle",fontSize:9.5,fill:p.invalidState?"#fca5a5":(p.q?"#4ade80":"#f87171"),fontWeight:800});
+      let clkBtn=E("g",{class:"pin-toggle","data-toggle-p":p.id,"data-toggle-pin":"clk"});
+      let r=document.createElementNS(NS,"rect");
+      r.setAttribute("x",x-18);r.setAttribute("y",y+10);r.setAttribute("width",36);r.setAttribute("height",11);r.setAttribute("rx",3);
+      r.setAttribute("fill","#4f46e5");clkBtn.appendChild(r);
+      let t=document.createElementNS(NS,"text");
+      t.setAttribute("x",x);t.setAttribute("y",y+18);t.setAttribute("text-anchor","middle");t.textContent="CLK ↑";
+      clkBtn.appendChild(t);
+    }
+
+    const labels=pinLabelsFor(p);
+    const makePinToggle=(pinIdx,lx,ly,labelChar,val)=>{
+      let tg=E("g",{class:"pin-toggle","data-toggle-p":p.id,"data-toggle-pin":pinIdx===0?"A":"B"});
+      let rect=document.createElementNS(NS,"rect");
+      rect.setAttribute("x",lx-12);rect.setAttribute("y",ly-7);rect.setAttribute("width",24);rect.setAttribute("height",13);rect.setAttribute("rx",3);
+      rect.setAttribute("fill",val?"#16a34a":"#334155");
+      tg.appendChild(rect);
+      let txt=document.createElementNS(NS,"text");
+      txt.setAttribute("x",lx);txt.setAttribute("y",ly+2.5);txt.setAttribute("text-anchor","middle");
+      txt.textContent=`${labelChar}:${val?1:0}`;
+      tg.appendChild(txt);
+    };
+
+    if(p.type==="not"){
+      makePinToggle(0,x-28,y-14,"A",p.inA);
+      text(`Y:${p.q?1:0}`,x+28,y-10,{textAnchor:"middle",fontSize:8.5,fill:p.q?"#4ade80":"#94a3b8",fontWeight:800});
+    }else{
+      makePinToggle(0,x-26,y-25,labels[0],p.inA);
+      makePinToggle(1,x-26,y+28,labels[1],p.inB);
+      text(`${labels[2]}:${p.q?1:0}`,x+30,y-10,{textAnchor:"middle",fontSize:8.5,fill:p.q?"#4ade80":"#94a3b8",fontWeight:800});
+    }
+  } else if(["voltmeter","ammeter","scope","logic"].includes(p.type)){
+    wire(x-42,x-32);wire(x+32,x+42);
+    E("rect",{x:x-32,y:y-24,width:64,height:48,rx:7,fill:"#0f172a",stroke:p.burned?"#ef4444":"#38bdf8","stroke-width":2});
+    let waveData=p.type==="ammeter"?(p.iTrace||[]):(p.trace||[]);
+    let waveColor=p.type==="ammeter"?"#fbbf24":p.type==="logic"?"#4ade80":"#38bdf8";
+    drawMiniWave(E,x-27,y-19,54,25,waveData,waveColor,p.type==="logic");
+    let reading=p.type==="ammeter"
+      ?(Math.abs(p.i)>=1?`${p.i.toFixed(2)}A`:`${(p.i*1000).toFixed(1)}mA`)
+      :p.type==="logic"?`L:${p.v>=2.5?1:0} (${p.v.toFixed(1)}V)`:`${p.v.toFixed(2)}V`;
+    text(reading,x,y+18,{textAnchor:"middle",fontSize:8,fill:"#e2e8f0",fontFamily:"monospace",fontWeight:700});
+  } else {
+    body("#64748b");
+  }
+
+  // Draw explosion & smoke overlay if burned!
+  if(p.burned){
+    drawBlastOverlay(E,x,y);
+  }
+}
+
+function wirePathD(w,aPart,bPart,k=0){
+  let A=term(aPart,w.a.n), B=term(bPart,w.b.n);
+  if(Array.isArray(w.pts) && w.pts.length>=2){
+    let pts=w.pts.map((pt,idx)=>{
+      if(idx===0) return A;
+      if(idx===w.pts.length-1) return B;
+      return pt;
+    });
+    return "M"+pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" L");
+  }
+  let off=((k%3)-1)*6;
+  let mx=(A.x+B.x)/2+off;
+  return `M${A.x},${A.y} L${mx},${A.y} L${mx},${B.y} L${B.x},${B.y}`;
+}
+
+function draw(){
+  board.innerHTML="";
+  // 1. Draw wires with full multi-hop & digital logic state highlighting
+  wires.forEach((w,k)=>{
+    let a=parts.find(p=>p.id===w.a.p),b=parts.find(p=>p.id===w.b.p);
+    if(!a||!b)return;
+    let iVal=Math.abs(w.i||0);
+    let isHot=running && iVal>1e-5;
+    let isDigitalHigh=running && !isHot && (w.digitalState===1);
+    let isDigitalLow=running && !isHot && (w.digitalState===0) && (isDigital(a)||isDigital(b));
+    let cls="wire";
+    if(isHot) cls+=" hot flow-anim";
+    else if(isDigitalHigh) cls+=" logic-high flow-anim";
+    else if(isDigitalLow) cls+=" logic-low";
+    if(w.surge) cls+=" short-surge";
+    if(selectedWire===w) cls+=" selected";
+
+    let path=document.createElementNS(NS,"path");
+    path.setAttribute("d",wirePathD(w,a,b,k));
+    path.setAttribute("class",cls);
+    path.dataset.wire=k;
+    board.appendChild(path);
+  });
+
+  // 2. Active rubberband freehand wire preview
+  if(wireStart && wirePoints.length){
+    let rb=document.createElementNS(NS,"path");
+    rb.setAttribute("d","M"+wirePoints.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" L"));
+    rb.setAttribute("class","rubber");
+    board.appendChild(rb);
+  }
+
+  // 3. Components
+  parts.forEach(p=>{
+    let g=document.createElementNS(NS,"g");
+    g.dataset.id=p.id;
+    if(selected===p) g.classList.add("selected");
+    if(p.burned) g.classList.add("burned-part");
+    g.setAttribute("transform",`rotate(${p.angle} ${p.x} ${p.y})`);
+    bodyVisual(p,g);
+
+    if(p.burned || p.statusHint){
+      let st=document.createElementNS(NS,"text");
+      st.setAttribute("x",p.x);
+      st.setAttribute("y",p.y-33);
+      st.setAttribute("text-anchor","middle");
+      st.setAttribute("class","part-status");
+      st.textContent=p.burned?`💥 ${p.burnReason.slice(0,28)}`:p.statusHint;
+      g.appendChild(st);
+    } else if(BOOL_EXPR[p.type]){
+      let expr=document.createElementNS(NS,"text");
+      expr.setAttribute("x",p.x);
+      expr.setAttribute("y",p.y-33);
+      expr.setAttribute("text-anchor","middle");
+      expr.setAttribute("class","part-expr");
+      expr.textContent=BOOL_EXPR[p.type];
+      g.appendChild(expr);
+    }
+
+    let l=document.createElementNS(NS,"text");
+    l.setAttribute("x",p.x);
+    l.setAttribute("y",p.y+40);
+    l.setAttribute("text-anchor","middle");
+    l.setAttribute("class","part-label");
+    l.textContent=p.id+" • "+D[p.type][0];
+    g.appendChild(l);
+
+    let v=document.createElementNS(NS,"text");
+    v.setAttribute("x",p.x);
+    v.setAttribute("y",p.y+52);
+    v.setAttribute("text-anchor","middle");
+    v.setAttribute("class","part-value");
+    if(p.burned) v.setAttribute("fill","#f87171");
+    v.textContent=valueText(p);
+    g.appendChild(v);
+
+    for(let n=0;n<D[p.type][3];n++){
+      let loc=localTerm(p,n);
+      let c=document.createElementNS(NS,"circle");
+      c.setAttribute("cx",p.x+loc.x);
+      c.setAttribute("cy",p.y+loc.y);
+      c.setAttribute("r",7);
+      c.setAttribute("class","terminal");
+      c.dataset.p=p.id;
+      c.dataset.n=n;
+      g.appendChild(c);
+    }
+    board.appendChild(g);
+  });
+
+  // 4. Freehand Pen Annotations
+  annotations.forEach(st=>{
+    if(!st.pts||st.pts.length<2)return;
+    let path=document.createElementNS(NS,"path");
+    path.setAttribute("d","M"+st.pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" L"));
+    path.setAttribute("class","pen-stroke");
+    path.setAttribute("stroke",st.color||"#38bdf8");
+    path.setAttribute("stroke-width",st.width||3);
+    board.appendChild(path);
+  });
+}
+
+function pt(e){
+  const p=board.createSVGPoint();
+  p.x=e.clientX;p.y=e.clientY;
+  const m=board.getScreenCTM();
+  if(!m)return{x:500,y:350};
+  const q=p.matrixTransform(m.inverse());
+  return{x:Math.max(0,Math.min(1000,q.x)),y:Math.max(0,Math.min(700,q.y))};
+}
+
+function simplifyPoints(pts,minDist=8){
+  if(pts.length<=2) return pts;
+  let out=[pts[0]];
+  for(let i=1;i<pts.length-1;i++){
+    let prev=out[out.length-1];
+    if(Math.hypot(pts[i].x-prev.x,pts[i].y-prev.y)>=minDist) out.push(pts[i]);
+  }
+  out.push(pts[pts.length-1]);
+  return out;
+}
+
+function terminalAt(e){
+  let el=document.elementFromPoint(e.clientX,e.clientY);
+  return el&&el.classList&&el.classList.contains("terminal")?el:null;
+}
+
+function triggerFlipFlopClock(p){
+  let A=p.inA?1:0, B=p.inB?1:0;
+  p.invalidState=false;
+  if(p.type==="sr_ff"){
+    if(A===1 && B===0) p.q=1;
+    else if(A===0 && B===1) p.q=0;
+    else if(A===1 && B===1){p.q=1; p.invalidState=true;}
+  } else if(p.type==="jk_ff"){
+    if(A===1 && B===0) p.q=1;
+    else if(A===0 && B===1) p.q=0;
+    else if(A===1 && B===1) p.q=p.q?0:1;
+  } else if(p.type==="d_ff"){
+    p.q=A;
+  } else if(p.type==="t_ff"){
+    if(A===1) p.q=p.q?0:1;
+  }
+}
+
+board.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="touch"&&e.isPrimary===false)return;
+  isPointerDown=true;
+
+  if(penMode){
+    let q=pt(e);
+    currentStroke={color:document.getElementById("penColor").value,width:3,pts:[q]};
+    annotations.push(currentStroke);
+    try{board.setPointerCapture(e.pointerId)}catch{}
+    draw();
+    return;
+  }
+
+  let toggleEl=e.target.closest(".pin-toggle");
+  if(toggleEl){
+    let p=parts.find(x=>x.id===toggleEl.dataset.toggleP);
+    if(p){
+      let pin=toggleEl.dataset.togglePin;
+      if(pin==="A") p.inA=p.inA?0:1;
+      else if(pin==="B"){
+        p.inB=p.inB?0:1;
+        if(["d_ff","t_ff","jk_ff"].includes(p.type) && p.inB===1) triggerFlipFlopClock(p);
+      } else if(pin==="clk"){
+        triggerFlipFlopClock(p);
+      }
+      evaluateSingleDigitalPart(p);
+      propagateDigitalSignals();
+      selected=p;
+      syncPartToPlayground(p);
+      if(running) step(0.02); else draw();
+      inspect();
+      persistProject();
+    }
+    isPointerDown=false;
+    return;
+  }
+
+  let t=terminalAt(e);
+  if(t){
+    let startPart=parts.find(p=>p.id===t.dataset.p);
+    let A=term(startPart,+t.dataset.n);
+    wireStart={p:t.dataset.p,n:+t.dataset.n};
+    wirePoints=[A,pt(e)];
+    board.style.cursor="crosshair";
+    try{board.setPointerCapture(e.pointerId)}catch{}
+    draw();
+    return;
+  }
+
+  let path=e.target.closest(".wire");
+  if(path){
+    selectedWire=wires[+path.dataset.wire];
+    selected=null;
+    syncDigitalPlaygroundVisibility();
+    inspect();
+    draw();
+    return;
+  }
+
+  let g=e.target.closest("g[data-id]");
+  if(g){
+    selected=parts.find(p=>p.id===g.dataset.id);
+    selectedWire=null;
+    syncDigitalPlaygroundVisibility();
+    if(isDigital(selected)) syncPartToPlayground(selected);
+    inspect();
+    let q=pt(e);
+    drag={p:selected,x:q.x,y:q.y,ox:selected.x,oy:selected.y,pointer:e.pointerId};
+    try{board.setPointerCapture(e.pointerId)}catch{}
+    draw();
+  } else {
+    selected=null;
+    selectedWire=null;
+    syncDigitalPlaygroundVisibility();
+    inspect();
+    draw();
+  }
+});
+
+board.addEventListener("pointermove",e=>{
+  if(penMode && currentStroke){
+    currentStroke.pts.push(pt(e));
+    draw();
+    return;
+  }
+  if(wireStart){
+    wirePoints.push(pt(e));
+    let t=terminalAt(e);
+    document.querySelectorAll(".terminal").forEach(x=>x.classList.remove("hot"));
+    if(t) t.classList.add("hot");
+    draw();
+    return;
+  }
+  if(!drag)return;
+  let q=pt(e);
+  let dx=q.x-drag.x, dy=q.y-drag.y;
+  drag.p.x=Math.max(46,Math.min(954,drag.ox+dx));
+  drag.p.y=Math.max(55,Math.min(645,drag.oy+dy));
+  draw();
+});
+
+board.addEventListener("pointerup",e=>{
+  isPointerDown=false;
+  if(penMode && currentStroke){
+    currentStroke.pts=simplifyPoints(currentStroke.pts,3);
+    currentStroke=null;
+    persistProject();
+    draw();
+    return;
+  }
+  if(wireStart){
+    let t=terminalAt(e)||document.elementFromPoint(e.clientX,e.clientY);
+    if(t&&t.classList&&t.classList.contains("terminal")){
+      let end={p:t.dataset.p,n:+t.dataset.n};
+      if(end.p!==wireStart.p||end.n!==wireStart.n){
+        const sourcePart=parts.find(p=>p.id===wireStart.p), destPart=parts.find(p=>p.id===end.p);
+        const isGatePin=(p,n)=>p&&GATE_TYPES.includes(p.type)&&n<(p.type==="not"?2:3);
+        const outPin=p=>p.type==="not"?1:2;
+        const inputPin=(p,n)=>GATE_TYPES.includes(p.type)&&n!==outPin(p);
+        if(isGatePin(sourcePart,wireStart.n)&&isGatePin(destPart,end.n)&&inputPin(sourcePart,wireStart.n)===inputPin(destPart,end.n)){
+          document.getElementById("status").textContent="Invalid digital connection: connect an output pin to an input pin";
+          wireStart=null;wirePoints=[];board.style.cursor="default";draw();return;
+        }
+        const duplicate=wires.some(w=>(w.a.p===wireStart.p&&w.a.n===wireStart.n&&w.b.p===end.p&&w.b.n===end.n)||(w.b.p===wireStart.p&&w.b.n===wireStart.n&&w.a.p===end.p&&w.a.n===end.n));
+        if(!duplicate){
+          let endPart=parts.find(p=>p.id===end.p);
+          wirePoints.push(term(endPart,end.n));
+          wires.push({
+            id:"W"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
+            a:{...wireStart,pinId:`${wireStart.p}:${wireStart.n}`},
+            b:{...end,pinId:`${end.p}:${end.n}`},
+            pts:simplifyPoints(wirePoints,10),
+            i:0,
+            v:0
+          });
+          markHistory();
+          propagateDigitalSignals();
+          persistProject();
+          if(running) step(0.02); else {draw();inspect();}
+        } else {
+          document.getElementById("status").textContent="Terminals already connected";
+        }
+      }
+    }
+    wireStart=null;wirePoints=[];board.style.cursor="default";
+    document.querySelectorAll(".terminal").forEach(x=>x.classList.remove("hot"));
+    draw();
+    return;
+  }
+  if(drag){
+    drag=null;
+    markHistory();
+    draw();
+    inspect();
+    persistProject();
+  }
+});
+
+board.addEventListener("dblclick",e=>{
+  let g=e.target.closest("g[data-id]");
+  if(!g)return;
+  let p=parts.find(x=>x.id===g.dataset.id);
+  if(p.burned){
+    p.burned=false;p.burnReason="";p.statusHint="";
+    updateBlastBanner();
+    draw();inspect();if(running)step(0.02);
+    return;
+  }
+  if(p.type==="switch"){
+    let wasClosed=p.on===1;
+    p.on^=1;
+    if(wasClosed && !p.on && running) checkInductiveKickbackOnSwitchOpen(p);
+    draw();inspect();if(running)step(0.02);
+  } else if(p.type==="led"){
+    const order=["red","green","blue"];
+    p.ledColor=order[(order.indexOf(p.ledColor||"red")+1)%3];
+    p.value=LED_SPECS[p.ledColor].vf;
+    draw();inspect();if(running)step(0.02);
+  }
+});
+
+document.querySelectorAll(".comp").forEach(b=>{
+  b.onclick=()=>{
+    markHistory();
+    add(b.dataset.t,420+Math.random()*200,220+Math.random()*220,{ledColor:b.dataset.color});
+    markHistory();
+    persistProject();
+  };
+});
+
+document.getElementById("penBtn").onclick=function(){
+  penMode=!penMode;
+  this.classList.toggle("active-tool",penMode);
+  board.style.cursor=penMode?"crosshair":"default";
+  document.getElementById("status").textContent=penMode?"Pen Mode Active: Draw anywhere on board":"Ready";
+};
+document.getElementById("clearInk").onclick=()=>{
+  annotations=[];
+  draw();
+  persistProject();
+};
+
+function syncDigitalPlaygroundVisibility(){
+  const hasDigital=parts.some(p=>isDigital(p)) || isDigital(selected);
+  const card=document.getElementById("digitalPlaygroundCard");
+  if(card) card.style.display=hasDigital?"block":"none";
+}
+
+function syncPartToPlayground(p){
+  if(!isDigital(p)) return;
+  const gateSel=document.getElementById("logicGate");
+  const aSel=document.getElementById("inputA");
+  const bSel=document.getElementById("inputB");
+  const qSel=document.getElementById("inputQ");
+  if(gateSel) gateSel.value=p.type;
+  if(aSel) aSel.value=String(p.inA?1:0);
+  if(bSel) bSel.value=String(p.inB?1:0);
+  if(qSel) qSel.value=String(p.q?1:0);
+  updateLogicPlayground(false);
+}
+
+function inspect(){
+  let el=document.getElementById("inspector");
+  if(selectedWire){
+    let i=wires.indexOf(selectedWire);
+    el.innerHTML=`<div class="kv"><span>Selected</span><b>Wire ${i+1}</b></div>
+    <div class="kv"><span>Node Voltage</span><b>${(selectedWire.v||0).toFixed(3)} V</b></div>
+    <div class="kv"><span>Current Flow</span><b>${(selectedWire.i||0).toFixed(5)} A</b></div>
+    <button id="resetWireShape" style="width:100%;margin-top:6px">Straighten Wire Path</button>
+    <button id="wireDel" style="width:100%;margin-top:6px">Delete Wire</button>`;
+    document.getElementById("resetWireShape").onclick=()=>{delete selectedWire.pts;draw();};
+    document.getElementById("wireDel").onclick=()=>{wires.splice(i,1);selectedWire=null;draw();inspect();if(running)step(0.02);};
+    return;
+  }
+  if(!selected){el.textContent="Select a component or wire.";return;}
+  let d=D[selected.type];
+  let extraControls="";
+
+  if(selected.burned){
+    extraControls+=`<div style="background:#7f1d1d;border:1px solid #ef4444;padding:8px;border-radius:8px;margin-top:8px;color:#fecaca">
+      <b>💥 BLASTED / BURNED OUT!</b><br>
+      <span>Reason: ${selected.burnReason}</span>
+      <button id="repairSingleBtn" class="warn-btn" style="width:100%;margin-top:6px">🔧 Replace / Repair Component</button>
+    </div>`;
+  } else if(selected.statusHint){
+    extraControls+=`<div style="background:#422006;border:1px solid #f59e0b;padding:7px;border-radius:7px;margin-top:7px;color:#fde68a">
+      <b>⚠ Diagnostic:</b> ${selected.statusHint}
+    </div>`;
+  }
+
+  if(selected.type==="led"){
+    extraControls+=`<label>LED Color (Sets Forward Voltage Vf)</label>
+    <select id="ledColorSelect">
+      <option value="red" ${selected.ledColor==="red"?"selected":""}>🔴 Red (Vf = 1.8V, Max 50mA)</option>
+      <option value="green" ${selected.ledColor==="green"?"selected":""}>🟢 Green (Vf = 2.2V, Max 50mA)</option>
+      <option value="blue" ${selected.ledColor==="blue"?"selected":""}>🔵 Blue (Vf = 3.0V, Max 50mA)</option>
+    </select>`;
+  }
+  if(selected.type==="solar"){
+    extraControls+=`<label>Sunlight Irradiance G (%)</label>
+    <input id="sunSlider" type="range" min="0" max="100" value="${selected.sun??100}">
+    <div class="kv"><span>Irradiance</span><b id="sunText">${selected.sun??100}%</b></div>`;
+  }
+  if(selected.type==="pot"){
+    let r1=Math.max(1,selected.value*(selected.ratio??0.5)).toFixed(0);
+    let r2=Math.max(1,selected.value*(1-(selected.ratio??0.5))).toFixed(0);
+    extraControls+=`<label>Wiper Position α (%)</label>
+    <input id="potRatio" type="range" min="1" max="99" value="${Math.round((selected.ratio??0.5)*100)}">
+    <div class="kv"><span>Wiper α</span><b id="potRatioText">${Math.round((selected.ratio??0.5)*100)}% (${r1}Ω / ${r2}Ω)</b></div>`;
+  }
+  if(selected.type==="ac"){
+    extraControls+=`<label>Frequency f (Hz)</label>
+    <input id="frequency" type="number" min="0" step="0.5" value="${selected.freq??2}">`;
+  }
+  if(selected.type==="switch"){
+    extraControls+=`<button id="toggle" style="margin-top:6px;width:100%">Toggle Switch (${selected.on?"CLOSED":"OPEN"})</button>`;
+  }
+  if(["mosfet_n","mosfet_p"].includes(selected.type)){
+    extraControls+=`<div class="kv"><span>Trapped Gate Vgs</span><b>${(selected.gateCapV||0).toFixed(2)} V</b></div>
+    <button id="dischargeGate" style="width:100%;margin-top:4px">Discharge Gate Capacitor (0V)</button>`;
+  }
+  if(isDigital(selected)){
+    const pins=pinLabelsFor(selected);
+    extraControls+=`<div style="margin-top:8px;padding:7px;background:#070c14;border:1px solid #2e3b52;border-radius:7px">
+      <div class="kv"><span>Formula</span><b style="color:#fde047">${BOOL_EXPR[selected.type]}</b></div>
+      <div class="kv"><span>Solved</span><b style="color:#4ade80">${solveDigitalExpressionText(selected)}</b></div>
+      <div style="display:flex;gap:5px;margin-top:6px">
+        <button id="togPinA" style="flex:1">${pins[0]} = ${selected.inA?1:0}</button>
+        ${selected.type!=="not"?`<button id="togPinB" style="flex:1">${pins[1]} = ${selected.inB?1:0}</button>`:""}
+        ${FF_TYPES.includes(selected.type)?`<button id="trigClk" class="primary" style="flex:1">CLK ↑</button>`:""}
+      </div>
+    </div>`;
+  }
+
+  const disableVal=["switch","ground",...DIGITAL_TYPES].includes(selected.type);
+  el.innerHTML=`<div class="kv"><span>Component</span><b>${d[0]}</b></div>
+  <div class="kv"><span>ID</span><b>${selected.id}</b></div>
+  <div class="kv"><span>Rotation</span><b>${selected.angle}°</b></div>
+  <label>Value (${d[1]})</label>
+  <input id="val" type="number" step="any" value="${selected.value}" ${disableVal?"disabled":""}>
+  <button id="apply" style="margin-top:7px;width:100%" ${disableVal?"disabled":""}>Apply Value</button>
+  ${extraControls}
+  <hr style="border-color:#293247;border-width:1px 0 0;margin:10px 0">
+  <div class="kv"><span>Voltage Drop</span><b data-selected-voltage>${Number(selected.v||0).toFixed(4)} V</b></div>
+  <div class="kv"><span>Current</span><b data-selected-current>${Number(selected.i||0).toFixed(6)} A</b></div>
+  <div class="kv"><span>Power Dissipated</span><b data-selected-power>${Number(selected.p||0).toFixed(4)} W</b></div>
+  <p style="color:#9eabc0;margin:6px 0 0">${d[4]}</p>`;
+
+  const repBtn=document.getElementById("repairSingleBtn");
+  if(repBtn){
+    repBtn.onclick=()=>{
+      selected.burned=false;selected.burnReason="";selected.statusHint="";
+      updateBlastBanner();draw();inspect();if(running)step(0.02);
+    };
+  }
+  const applyBtn=document.getElementById("apply");
+  if(applyBtn && !disableVal){
+    applyBtn.onclick=()=>{
+      const input=document.getElementById("val"),next=Number(input.value);
+      if(!Number.isFinite(next)||next<0)return;
+      markHistory();selected.value=next;draw();inspect();persistProject();if(running)step(0.02);
+    };
+  }
+  const ledSel=document.getElementById("ledColorSelect");
+  if(ledSel){
+    ledSel.onchange=()=>{
+      selected.ledColor=ledSel.value;
+      selected.value=LED_SPECS[selected.ledColor].vf;
+      draw();inspect();persistProject();if(running)step(0.02);
+    };
+  }
+  const sun=document.getElementById("sunSlider");
+  if(sun){
+    sun.oninput=()=>{
+      selected.sun=Number(sun.value);
+      document.getElementById("sunText").textContent=sun.value+"%";
+      draw();if(running)step(0.02);
+    };
+  }
+  const ratio=document.getElementById("potRatio");
+  if(ratio){
+    ratio.oninput=()=>{
+      selected.ratio=Number(ratio.value)/100;
+      let r1=Math.max(1,selected.value*selected.ratio).toFixed(0);
+      let r2=Math.max(1,selected.value*(1-selected.ratio)).toFixed(0);
+      document.getElementById("potRatioText").textContent=`${ratio.value}% (${r1}Ω / ${r2}Ω)`;
+      draw();if(running)step(0.02);
+    };
+  }
+  const freq=document.getElementById("frequency");
+  if(freq) freq.onchange=()=>{selected.freq=Math.max(0,Number(freq.value));draw();if(running)step(0.02);};
+  const t=document.getElementById("toggle");
+  if(t) t.onclick=()=>{
+    let wasClosed=selected.on===1;
+    selected.on^=1;
+    if(wasClosed && !selected.on && running) checkInductiveKickbackOnSwitchOpen(selected);
+    propagateDigitalSignals();draw();inspect();if(running)step(0.02);
+  };
+  const disG=document.getElementById("dischargeGate");
+  if(disG) disG.onclick=()=>{selected.gateCapV=0;draw();inspect();if(running)step(0.02);};
+
+  const bA=document.getElementById("togPinA");
+  if(bA) bA.onclick=()=>{selected.inA^=1;evaluateSingleDigitalPart(selected);propagateDigitalSignals();syncPartToPlayground(selected);draw();inspect();if(running)step(0.02);};
+  const bB=document.getElementById("togPinB");
+  if(bB) bB.onclick=()=>{selected.inB^=1;if(["d_ff","t_ff","jk_ff"].includes(selected.type)&&selected.inB===1)triggerFlipFlopClock(selected);evaluateSingleDigitalPart(selected);propagateDigitalSignals();syncPartToPlayground(selected);draw();inspect();if(running)step(0.02);};
+  const bClk=document.getElementById("trigClk");
+  if(bClk) bClk.onclick=()=>{triggerFlipFlopClock(selected);evaluateSingleDigitalPart(selected);propagateDigitalSignals();syncPartToPlayground(selected);draw();inspect();if(running)step(0.02);};
+}
+
+function rotateSelected(){
+  if(!selected)return;
+  markHistory();
+  selected.angle=(selected.angle+90)%360;
+  draw();inspect();persistProject();
+}
+
+function deleteSelected(){
+  if(selectedWire){
+    markHistory();
+    wires=wires.filter(w=>w!==selectedWire);
+    selectedWire=null;
+    draw();inspect();persistProject();
+    if(running) step(0.02);
+    return;
+  }
+  if(!selected)return;
+  markHistory();
+  wires=wires.filter(w=>w.a.p!==selected.id&&w.b.p!==selected.id);
+  parts=parts.filter(p=>p!==selected);
+  selected=null;
+  syncDigitalPlaygroundVisibility();
+  updateBlastBanner();
+  draw();inspect();persistProject();
+  if(running) step(0.02);
+}
+
+document.getElementById("delete").onclick=deleteSelected;
+document.getElementById("rotate").onclick=rotateSelected;
+document.addEventListener("keydown",e=>{
+  const target=e.target;
+  const editing=target instanceof HTMLElement && (target.isContentEditable || ["INPUT","TEXTAREA","SELECT"].includes(target.tagName));
+  if(editing)return;
+  if(e.key==="Delete"||e.key==="Backspace") deleteSelected();
+  if(e.key.toLowerCase()==="r") rotateSelected();
+});
+
+// History & Persistence
+let history=[],historyIndex=-1,historyLock=false;
+function projectState(){return JSON.stringify({version:3,parts,wires,annotations,nextId:id,simTime});}
+function markHistory(){
+  if(historyLock)return;
+  const snap=projectState();
+  if(history[historyIndex]===snap)return;
+  history=history.slice(0,historyIndex+1);
+  history.push(snap);
+  if(history.length>50)history.shift();
+  historyIndex=history.length-1;
+}
+function restoreProject(raw){
+  try{
+    const d=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!d||!Array.isArray(d.parts)||!Array.isArray(d.wires))throw Error("Invalid file");
+    parts=d.parts.map(p=>{
+      if(p.type==="mosfet") p.type="mosfet_n";
+      return {
+        ...p,
+        ledColor:p.ledColor||"red",
+        inA:p.inA||0,inB:p.inB||0,q:p.q||0,
+        burned:Boolean(p.burned),burnReason:p.burnReason||"",statusHint:"",
+        pinV:[0,0,0],pinI:[0,0,0],
+        trace:[],iTrace:[]
+      };
+    }).filter(p=>D[p.type]);
+    const ids=new Set(parts.map(p=>p.id));
+    wires=d.wires.filter(w=>w&&w.a&&w.b&&ids.has(w.a.p)&&ids.has(w.b.p)).map(w=>({...w,a:{...w.a,pinId:w.a.pinId||`${w.a.p}:${w.a.n}`},b:{...w.b,pinId:w.b.pinId||`${w.b.p}:${w.b.n}`} }));
+    annotations=Array.isArray(d.annotations)?d.annotations:[];
+    id=Math.max(Number(d.nextId)||1,...parts.map(p=>Number(String(p.id).replace(/\D/g,""))+1||1));
+    selected=null;selectedWire=null;
+    syncDigitalPlaygroundVisibility();
+    updateBlastBanner();
+    draw();inspect();updateLivePanels();
+    return true;
+  }catch(e){return false;}
+}
+function persistProject(){try{localStorage.setItem("openxCircuitProjectPro",projectState())}catch(e){}}
+function undo(){if(historyIndex<=0)return;historyIndex--;historyLock=true;restoreProject(history[historyIndex]);historyLock=false;persistProject();}
+function redo(){if(historyIndex>=history.length-1)return;historyIndex++;historyLock=true;restoreProject(history[historyIndex]);historyLock=false;persistProject();}
+
+function repairAllBurned(){
+  parts.forEach(p=>{
+    p.burned=false;p.burnReason="";p.statusHint="";
+    p.v=0;p.i=0;p.p=0;p.prevI=0;
+  });
+  wires.forEach(w=>{w.surge=false;});
+  updateBlastBanner();
+  draw();inspect();
+  if(running) step(0.02);
+}
+document.getElementById("repairBtn").onclick=repairAllBurned;
+document.getElementById("bannerRepairBtn").onclick=repairAllBurned;
+
+function triggerBlast(p,reason){
+  if(!p || p.burned || p.type==="ground") return;
+  p.burned=true;
+  p.burnReason=reason;
+  updateBlastBanner();
+}
+
+function updateBlastBanner(){
+  const burnedList=parts.filter(p=>p.burned);
+  const banner=document.getElementById("blastBanner");
+  const bannerTxt=document.getElementById("blastBannerText");
+  const statusEl=document.getElementById("status");
+  if(burnedList.length){
+    banner.classList.add("show");
+    bannerTxt.textContent=`💥 BLAST ALERT: ${burnedList.map(p=>`${p.id} (${D[p.type][0]}: ${p.burnReason})`).join(" | ")}`;
+    statusEl.textContent=`💥 ${burnedList.length} Component(s) Blasted!`;
+    statusEl.classList.add("blast-alert");
+  } else {
+    banner.classList.remove("show");
+    statusEl.classList.remove("blast-alert");
+  }
+}
+
+// Inductive Kickback Detector when opening a switch
+function checkInductiveKickbackOnSwitchOpen(swPart){
+  parts.filter(p=>p.type==="inductor" && !p.burned && Math.abs(p.i)>0.05).forEach(ind=>{
+    let vSpike=Math.abs((ind.value*1e-3)*ind.i/0.0001); // L * dI / dt
+    if(vSpike>100){
+      triggerBlast(swPart,`Inductive Flyback Spike (${vSpike.toFixed(0)}V arc from ${ind.id}!)`);
+    }
+  });
+}
+
+// Presets & Top 5 Blast Scenarios
+function loadPreset(name){
+  markHistory();
+  parts=[];wires=[];annotations=[];id=1;running=false;paused=false;
+  const conn=(p1,n1,p2,n2)=>wires.push({id:"W"+(wires.length+1),a:{p:p1.id,n:n1,pinId:`${p1.id}:${n1}`},b:{p:p2.id,n:n2,pinId:`${p2.id}:${n2}`},i:0,v:0});
+
+  if(name==="demo_led" || !name){
+    let b=add("battery",150,280);b.value=9;
+    let r=add("resistor",340,180);r.value=220;
+    let led=add("led",540,180,{ledColor:"green"});
+    let sw=add("switch",720,280);sw.on=1;
+    let scope=add("scope",440,390);
+    let gnd=add("ground",150,450);
+    conn(b,0,r,0); conn(r,1,led,0); conn(led,1,sw,0); conn(sw,1,b,1);
+    conn(r,1,scope,0); conn(b,1,scope,1); conn(b,1,gnd,0);
+    document.getElementById("status").textContent="Loaded: Safe 9V + 220Ω + Green LED Circuit";
+  } else if(name==="demo_logic"){
+    let g1=add("and",250,240,{inA:1,inB:1});
+    let r=add("resistor",450,240);r.value=220;
+    let led=add("led",640,240,{ledColor:"red"});
+    let gnd=add("ground",800,320);
+    let probe=add("logic",450,380);
+    conn(g1,2,r,0); conn(r,1,led,0); conn(led,1,gnd,0);
+    conn(g1,2,probe,0); conn(gnd,0,probe,1);
+    document.getElementById("status").textContent="Loaded: Digital AND Gate Driving LED via 220Ω + Logic Probe";
+  } else if(name==="demo_npn"){
+    let sup=add("supply",140,280);sup.value=5;
+    let rb=add("resistor",300,280);rb.value=1000;
+    let q1=add("npn",480,280);
+    let bat=add("battery",480,120);bat.value=12;
+    let rc=add("resistor",640,160);rc.value=220;
+    let led=add("led",780,220,{ledColor:"blue"});
+    let gnd=add("ground",480,450);
+    conn(sup,0,rb,0); conn(rb,1,q1,0);
+    conn(bat,0,rc,0); conn(rc,1,led,0); conn(led,1,q1,1);
+    conn(q1,2,gnd,0); conn(sup,1,gnd,0); conn(bat,1,gnd,0);
+    document.getElementById("status").textContent="Loaded: NPN BJT Switch with 1kΩ Base Resistor";
+  } else if(name==="demo_zener"){
+    let bat=add("battery",180,280);bat.value=12;
+    let rs=add("resistor",380,200);rs.value=220;
+    let zen=add("zener",560,280,{angle:90});zen.value=5.1;
+    let vm=add("voltmeter",740,280);
+    let gnd=add("ground",380,440);
+    // Zener in reverse bias: Cathode (1) to High side, Anode (0) to Ground
+    conn(bat,0,rs,0); conn(rs,1,zen,1); conn(zen,0,bat,1);
+    conn(rs,1,vm,0); conn(bat,1,vm,1); conn(bat,1,gnd,0);
+    document.getElementById("status").textContent="Loaded: 5.1V Zener Regulator (Clamps 12V to 5.1V)";
+  } else if(name==="blast_led"){
+    let bat=add("battery",220,260);bat.value=12;
+    let led=add("led",500,260,{ledColor:"red"});
+    let gnd=add("ground",220,420);
+    conn(bat,0,led,0); conn(led,1,bat,1); conn(bat,1,gnd,0);
+    document.getElementById("status").textContent="💥 Scenario 1: Raw LED across 12V Battery (Press Run to see Blast!)";
+  } else if(name==="blast_ammeter"){
+    let bat=add("battery",240,260);bat.value=12;
+    let amm=add("ammeter",520,260);
+    let gnd=add("ground",240,420);
+    conn(bat,0,amm,0); conn(amm,1,bat,1); conn(bat,1,gnd,0);
+    document.getElementById("status").textContent="💥 Scenario 2: Parallel Ammeter across 12V (2400A Dead Short!)";
+  } else if(name==="blast_pot"){
+    let bat=add("battery",220,280);bat.value=12;
+    let pot=add("pot",500,280,{ratio:0.01});
+    let gnd=add("ground",220,430);
+    conn(bat,0,pot,1); conn(pot,0,bat,1); conn(bat,1,gnd,0);
+    document.getElementById("status").textContent="💥 Scenario 3: Potentiometer Wiper at 1% (10Ω across 12V = 14.4W Burn!)";
+  } else if(name==="blast_npn"){
+    let sup=add("supply",220,280);sup.value=5;
+    let q1=add("npn",500,280);
+    let gnd=add("ground",500,430);
+    conn(sup,0,q1,0); conn(q1,2,gnd,0); conn(sup,1,gnd,0);
+    document.getElementById("status").textContent="💥 Scenario 4: 5V Directly into NPN Base without Base Resistor!";
+  } else if(name==="blast_zener"){
+    let bat=add("battery",220,280);bat.value=12;
+    let zen=add("zener",500,280);zen.value=5.1;
+    let gnd=add("ground",220,430);
+    // Reverse bias directly across 12V battery without resistor
+    conn(bat,0,zen,1); conn(zen,0,bat,1); conn(bat,1,gnd,0);
+    document.getElementById("status").textContent="💥 Scenario 5: Unprotected Zener in Reverse across 12V Battery!";
+  }
+
+  selected=null;selectedWire=null;
+  syncDigitalPlaygroundVisibility();
+  updateBlastBanner();
+  propagateDigitalSignals();
+  markHistory();draw();inspect();persistProject();
+  // Auto-run preset so user immediately sees result
+  running=true;paused=false;lastTime=performance.now();
+  step(0.02);
+  requestAnimationFrame(loop);
+}
+
+document.getElementById("presetSelect").onchange=function(){
+  if(!this.value) return;
+  loadPreset(this.value);
+  this.value="";
+};
+
+function validate(){
+  let errors=[],warn=[];
+  if(!parts.length) errors.push("Add at least one component to the board.");
+  let sources=parts.filter(p=>["battery","supply","ac","solar",...DIGITAL_TYPES].includes(p.type));
+  if(!sources.length) warn.push("No voltage source or digital driver in circuit.");
+  let gnds=parts.filter(p=>p.type==="ground");
+  if(!gnds.length) warn.push("No ⏚ Ground symbol placed (using negative source pin as 0V reference).");
+  parts.forEach(p=>{
+    let c=wires.filter(w=>w.a.p===p.id||w.b.p===p.id).length;
+    if(!c && !isDigital(p)) warn.push(`${p.id} (${D[p.type][0]}) has no wires connected.`);
+  });
+  return !errors.length;
+}
+
+// Digital Evaluation & Playground
+function evaluateGateLogic(type,a,b,q=0){
+  a=a?1:0; b=b?1:0; q=q?1:0;
+  if(type==="not") return a?0:1;
+  if(type==="and") return (a&&b)?1:0;
+  if(type==="or") return (a||b)?1:0;
+  if(type==="nand") return (a&&b)?0:1;
+  if(type==="nor") return (a||b)?0:1;
+  if(type==="xor") return (a!==b)?1:0;
+  if(type==="xnor") return (a===b)?1:0;
+  if(type==="sr_ff") return (a===1&&b===0)?1:(a===0&&b===1)?0:(a===0&&b===0)?q:1;
+  if(type==="jk_ff") return (a===1&&b===0)?1:(a===0&&b===1)?0:(a===1&&b===1)?(1-q):q;
+  if(type==="d_ff") return b?a:q;
+  if(type==="t_ff") return b?(a?(1-q):q):q;
+  return 0;
+}
+
+function evaluateSingleDigitalPart(p){
+  if(p.burned){p.q=0;p.state=0;return;}
+  p.invalidState=false;
+  if(GATE_TYPES.includes(p.type)){
+    p.q=evaluateGateLogic(p.type,p.inA,p.inB,p.q);
+    p.state=p.q*5;
+  } else if(FF_TYPES.includes(p.type)){
+    if(p.type==="sr_ff"){
+      if(p.inA && p.inB){
+        p.invalidState=true;
+        p.statusHint="⚠ S=1, R=1 FORBIDDEN RACE!";
+      }
+      p.q=evaluateGateLogic(p.type,p.inA,p.inB,p.q);
+    }
+    p.state=p.q*5;
+  }
+}
+
+function renderDigitalTimingSvg(type,a,b,qOut){
+  const svg=document.getElementById("digitalWaveSvg");
+  if(!svg)return;
+  const patternsA=[0,1,0,1,1,0,1,0];
+  const patternsB=[0,0,1,1,0,1,1,0];
+  let qState=0;
+  const patternsY=patternsA.map((pa,idx)=>{
+    let pb=patternsB[idx];
+    qState=evaluateGateLogic(type,pa,pb,qState);
+    return qState;
+  });
+  patternsA[7]=a; patternsB[7]=b; patternsY[7]=qOut;
+
+  const drawRow=(vals,yTop,label,color)=>{
+    let h=14, wStep=28, x0=30;
+    let pts=[];
+    for(let i=0;i<vals.length;i++){
+      let x1=x0+i*wStep, x2=x0+(i+1)*wStep;
+      let y=vals[i]?yTop:(yTop+h);
+      if(i>0){
+        let py=vals[i-1]?yTop:(yTop+h);
+        pts.push(`${x1},${py}`);
+      }
+      pts.push(`${x1},${y}`,`${x2},${y}`);
+    }
+    return `<text x="6" y="${yTop+11}" fill="${color}" font-size="9" font-family="monospace" font-weight="700">${label}</text>
+            <polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.8"/>`;
+  };
+  svg.innerHTML=
+    drawRow(patternsA,6,"IN1","#38bdf8")+
+    drawRow(patternsB,31,"IN2","#fbbf24")+
+    drawRow(patternsY,56,"OUT","#4ade80");
+}
+
+function updateLogicPlayground(pushToSelected=true){
+  const gate=document.getElementById("logicGate");
+  const aSelect=document.getElementById("inputA");
+  const bSelect=document.getElementById("inputB");
+  const qSelect=document.getElementById("inputQ");
+  const solvedEl=document.getElementById("logicSolvedExpr");
+  const table=document.getElementById("truthTable");
+  if(!gate||!aSelect||!bSelect||!solvedEl||!table)return;
+
+  const type=gate.value;
+  const a=Number(aSelect.value);
+  bSelect.disabled=(type==="not");
+  const b=type==="not"?0:Number(bSelect.value);
+  const qCurr=Number(qSelect.value);
+  const y=evaluateGateLogic(type,a,b,qCurr);
+
+  if(pushToSelected && selected && selected.type===type){
+    selected.inA=a; selected.inB=b; selected.q=y;
+    selected.invalidState=(type==="sr_ff" && a===1 && b===1);
+    draw();
+  }
+
+  let solvedStr="";
+  if(type==="not") solvedStr=`Y = A̅ = ${a}̅ = ${y} (${y*5}V)`;
+  else if(type==="and") solvedStr=`Y = A · B = ${a} · ${b} = ${y} (${y*5}V)`;
+  else if(type==="or") solvedStr=`Y = A + B = ${a} + ${b} = ${y} (${y*5}V)`;
+  else if(type==="nand") solvedStr=`Y = (A · B)̅ = (${a} · ${b})̅ = ${y} (${y*5}V)`;
+  else if(type==="nor") solvedStr=`Y = (A + B)̅ = (${a} + ${b})̅ = ${y} (${y*5}V)`;
+  else if(type==="xor") solvedStr=`Y = A ⊕ B = ${a} ⊕ ${b} = ${y} (${y*5}V)`;
+  else if(type==="sr_ff") solvedStr=(a===1&&b===1)?`⚠ S=1, R=1 FORBIDDEN STATE!`:`Q+ = S + R̅·Q = ${a} + ${1-b}·${qCurr} = ${y}`;
+  else if(type==="jk_ff") solvedStr=`Q+ = J·Q̅ + K̅·Q = ${a}·${1-qCurr} + ${1-b}·${qCurr} = ${y}`;
+  else if(type==="d_ff") solvedStr=`Q+ = D (CLK=${b}) → Q+ = ${y}`;
+  else if(type==="t_ff") solvedStr=`Q+ = T ⊕ Q = ${a} ⊕ ${qCurr} = ${y}`;
+  solvedEl.textContent=solvedStr;
+
+  renderDigitalTimingSvg(type,a,b,y);
+
+  const rows=type==="not"?[[0,0],[1,0]]:[[0,0],[0,1],[1,0],[1,1]];
+  const h1=FF_TYPES.includes(type)?pinLabelsFor({type})[0]:"A";
+  const h2=type==="not"?"—":(FF_TYPES.includes(type)?pinLabelsFor({type})[1]:"B");
+  const h3=FF_TYPES.includes(type)?"Q+":"Y";
+  table.innerHTML=`<table class="truth-table" style="width:100%;border-collapse:collapse;font-size:10.5px">
+    <thead><tr><th>${h1}</th><th>${h2}</th><th>${h3}</th></tr></thead>
+    <tbody>`+
+    rows.map(([ra,rb])=>{
+      const isForbidden=(type==="sr_ff" && ra===1 && rb===1);
+      const ry=evaluateGateLogic(type,ra,rb,qCurr);
+      const act=(ra===a && (type==="not"||rb===b));
+      return `<tr class="${act?'active':''}"><td>${ra}</td><td>${type==="not"?"—":rb}</td><td style="font-weight:700;color:${isForbidden?'#fb7185':'#4ade80'}">${isForbidden?'INVALID':ry}</td></tr>`;
+    }).join("")+`</tbody></table>`;
+}
+["logicGate","inputA","inputB","inputQ"].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.addEventListener("change",()=>updateLogicPlayground(true));
+});
+
+// Linear system solver
+function solve(A,b){
+  const n=b.length, eps=1e-14;
+  if(n===0) return [];
+  for(let i=0;i<n;i++){
+    let pivot=i;
+    for(let k=i+1;k<n;k++) if(Math.abs(A[k][i])>Math.abs(A[pivot][i])) pivot=k;
+    if(Math.abs(A[pivot][i])<eps){A[i][i]+=1e-12;pivot=i;}
+    if(pivot!==i){[A[i],A[pivot]]=[A[pivot],A[i]];[b[i],b[pivot]]=[b[pivot],b[i]];}
+    const d=A[i][i];
+    if(Math.abs(d)<eps) continue;
+    for(let k=i+1;k<n;k++){
+      const f=A[k][i]/d;
+      if(Math.abs(f)<1e-18) continue;
+      A[k][i]=0;
+      for(let j=i+1;j<n;j++) A[k][j]-=f*A[i][j];
+      b[k]-=f*b[i];
+    }
+  }
+  const x=Array(n).fill(0);
+  for(let i=n-1;i>=0;i--){
+    let z=b[i];
+    for(let j=i+1;j<n;j++) z-=A[i][j]*x[j];
+    x[i]=Math.abs(A[i][i])>eps?Math.max(-1e6,Math.min(1e6,z/A[i][i])):0;
+  }
+  return x;
+}
+
+function nodeSystem(){
+  const nodes={},key=(p,n)=>p+":"+n;
+  let count=0;
+  parts.forEach(p=>{for(let n=0;n<D[p.type][3];n++) nodes[key(p.id,n)]=count++;});
+  let parent=Array.from({length:count},(_,i)=>i);
+  const find=x=>parent[x]===x?x:(parent[x]=find(parent[x]));
+  const uni=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a;};
+  wires.forEach(w=>uni(nodes[key(w.a.p,w.a.n)],nodes[key(w.b.p,w.b.n)]));
+  let roots=[...new Set(Array.from({length:count},(_,i)=>find(i)))];
+  let map=new Map(roots.map((r,i)=>[r,i]));
+  return {nodes,key,find,map,N:roots.length};
+}
+
+function sourceValue(p,t){
+  if(p.type==="ac"){
+    let f=p.freq??2;
+    if(f<=0) return 0; // f=0Hz dead condition
+    return p.value*Math.sin(2*Math.PI*f*t);
+  }
+  if(p.type==="solar"){
+    let g=p.sun??100;
+    if(g<15) return (p.value*(g/100))*0.2; // Below 15% sunlight collapses voltage
+    return p.value*(g/100);
+  }
+  return p.value;
+}
+
+function branchResistance(p){
+  if(p.burned) return 1e15;
+  if(p.type==="switch") return p.on?0.001:1e15;
+  if(["voltmeter","scope","logic"].includes(p.type)) return 1e7;
+  if(p.type==="ammeter") return 0.005;
+  if(["bulb","motor","resistor"].includes(p.type)) return Math.max(0.01,p.value);
+  return 1000;
+}
+
+function hasClosedLoopBetween(nodeA,nodeB,partId,edges){
+  if(nodeA===nodeB) return false;
+  let visited=new Set([nodeA]), queue=[nodeA];
+  while(queue.length){
+    let u=queue.shift();
+    if(u===nodeB) return true;
+    for(let e of (edges.get(u)||[])){
+      if(e.partId===partId) continue;
+      if(!visited.has(e.to)){
+        visited.add(e.to);
+        queue.push(e.to);
+      }
+    }
+  }
+  return false;
+}
+
+// Digital netlist: wires and component pins share the same graph used by the canvas.
+// Inputs are read from connected driver pins; unconnected inputs are explicitly floating (0 for deterministic display).
+function propagateDigitalSignals(){
+  const pinKey=(pid,n)=>`${pid}:${n}`;
+  const parent=new Map();
+  const ensure=k=>{if(!parent.has(k))parent.set(k,k);};
+  const find=k=>{ensure(k);let r=k;while(parent.get(r)!==r)r=parent.get(r);while(parent.get(k)!==k){let n=parent.get(k);parent.set(k,r);k=n;}return r;};
+  const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent.set(b,a);};
+  parts.forEach(p=>{for(let n=0;n<D[p.type][3];n++)ensure(pinKey(p.id,n));});
+  wires.forEach(w=>{if(parts.some(p=>p.id===w.a.p)&&parts.some(p=>p.id===w.b.p))union(pinKey(w.a.p,w.a.n),pinKey(w.b.p,w.b.n));});
+  const inputPins=p=>p.type==="not"?[0]:GATE_TYPES.includes(p.type)?[0,1]:FF_TYPES.includes(p.type)?[0,1]:[];
+  const outputPin=p=>p.type==="not"?1:(DIGITAL_TYPES.includes(p.type)?2:-1);
+  const driverValues=()=>{
+    const drivers=new Map();
+    const put=(key,val,source)=>{const r=find(key);if(!drivers.has(r))drivers.set(r,[]);drivers.get(r).push({value:val?1:0,source});};
+    parts.forEach(p=>{
+      if(p.burned)return;
+      const out=outputPin(p);
+      if(out>=0)put(pinKey(p.id,out),p.q,`${p.id}:${out}`);
+      // SPST switch can serve as a logic source when either terminal is wired to a gate input.
+      if(p.type==="switch"){
+        for(let n=0;n<2;n++)put(pinKey(p.id,n),p.on,`${p.id}:${n}(switch)`);
+      }
+    });
+    return drivers;
+  };
+  const maxPasses=Math.max(4,parts.length*2+2);let stable=false;
+  for(let pass=0;pass<maxPasses;pass++){
+    const drivers=driverValues();let changed=false;
+    parts.forEach(p=>{
+      if(!GATE_TYPES.includes(p.type)||p.burned)return;
+      const pins=inputPins(p), vals=[];
+      pins.forEach((n,i)=>{
+        const list=drivers.get(find(pinKey(p.id,n)))||[];
+        const distinct=[...new Set(list.map(d=>d.value))];
+        const v=distinct.length===1?distinct[0]:0;
+        vals[i]=v;
+        if(i===0)p.inA=v;else p.inB=v;
+        if(!list.length)p.statusHint=`Floating input ${i===0?'A':'B'} (treated as LOW)`;
+        else if(distinct.length>1)p.statusHint=`Conflicting drivers on input ${i===0?'A':'B'}`;
+        else if(p.statusHint.startsWith('Floating input')||p.statusHint.startsWith('Conflicting drivers'))p.statusHint='';
+      });
+      const next=evaluateGateLogic(p.type,vals[0]||0,vals[1]||0,p.q);
+      if(next!==p.q){console.debug('[OpenX logic]',{gate:p.id,type:p.type,inputs:vals,output:next,pass});p.q=next;changed=true;}
+      p.state=p.q*5;
+    });
+    if(!changed){stable=true;break;}
+  }
+  if(!stable){parts.filter(p=>GATE_TYPES.includes(p.type)).forEach(p=>p.statusHint='Feedback loop detected; evaluation bounded');console.warn('[OpenX logic] Feedback loop detected; evaluation stopped at iteration limit');}
+  // Record the resolved state on every wire, including multi-hop branches.
+  const drivers=driverValues();
+  wires.forEach(w=>{
+    const r=find(pinKey(w.a.p,w.a.n)), list=drivers.get(r)||[];
+    const vals=[...new Set(list.map(d=>d.value))];
+    w.digitalState=vals.length===1?vals[0]:null;
+    if(DIGITAL_TYPES.some(t=>parts.some(p=>p.id===w.a.p&&p.type===t)||parts.some(p=>p.id===w.b.p&&p.type===t))){
+      console.debug('[OpenX wire]',{sourcePin:pinKey(w.a.p,w.a.n),destinationPin:pinKey(w.b.p,w.b.n),signal:w.digitalState});
+    }
+  });
+  parts.forEach(p=>{
+    const out=outputPin(p);if(out>=0){p.pinV[out]=p.q*5;}
+    if(GATE_TYPES.includes(p.type)){p.pinV[0]=p.inA*5;if(p.type!=='not')p.pinV[1]=p.inB*5;}
+  });
+}
+
+function step(dt=0.02){
+  if(!parts.length)return;
+  diagnostics=[];
+  propagateDigitalSignals();
+  const sys=nodeSystem();
+  let {nodes,key,find,map,N}=sys;
+  const rNode=(pid,n)=>map.get(find(nodes[key(pid,n)]));
+  const isPinWired=(pid,n)=>wires.some(w=>(w.a.p===pid&&w.a.n===n)||(w.b.p===pid&&w.b.n===n));
+
+  // Build active branch graph (includes virtual ground return for grounds & digital gates)
+  let adj=new Map();
+  const VIRT_GND=N;
+  for(let i=0;i<=N;i++) adj.set(i,[]);
+  const addEdge=(u,v,pid)=>{
+    if(u==null||v==null||u===v)return;
+    adj.get(u).push({to:v,partId:pid});
+    adj.get(v).push({to:u,partId:pid});
+  };
+
+  let gndParts=parts.filter(p=>p.type==="ground");
+  let srcParts=parts.filter(p=>["battery","supply","ac","solar"].includes(p.type) && !p.burned);
+  let groundRoot=gndParts.length?rNode(gndParts[0].id,0):(srcParts.length?rNode(srcParts[0].id,1):0);
+  if(groundRoot==null) groundRoot=0;
+
+  let isGroundNode=new Set([groundRoot]);
+  gndParts.forEach(gp=>{
+    let gn=rNode(gp.id,0);
+    isGroundNode.add(gn);
+    addEdge(gn,VIRT_GND,gp.id);
+  });
+  if(!gndParts.length && srcParts.length){
+    addEdge(groundRoot,VIRT_GND,"REF_GND");
+  }
+
+  parts.forEach(p=>{
+    if(p.burned || p.type==="ground") return;
+    if(p.type==="switch" && !p.on) return;
+    if(DIGITAL_TYPES.includes(p.type)){
+      let outPin=p.type==="not"?1:2;
+      addEdge(rNode(p.id,outPin),VIRT_GND,p.id);
+      return;
+    }
+    let tCount=D[p.type][3];
+    for(let i=0;i<tCount;i++){
+      for(let j=i+1;j<tCount;j++){
+        if(isPinWired(p.id,i) && isPinWired(p.id,j)){
+          addEdge(rNode(p.id,i),rNode(p.id,j),p.id);
+        }
+      }
+    }
+  });
+
+  let idx=Array(N).fill(-1),vcount=0;
+  for(let i=0;i<N;i++) if(!isGroundNode.has(i)) idx[i]=vcount++;
+
+  // Iterative non-linear MNA pass (3 iterations per frame so diodes/LEDs/Zeners/BJTs converge accurately)
+  let x=Array(vcount).fill(0);
+  const nv=r=>isGroundNode.has(r)?0:(x[idx[r]]||0);
+
+  for(let iter=0;iter<4;iter++){
+    let A=Array.from({length:vcount},()=>Array(vcount).fill(0)), B=Array(vcount).fill(0);
+    const G=(a,b,g)=>{
+      if(!Number.isFinite(g)||g<=0)return;
+      let ia=idx[a], ib=idx[b];
+      if(ia>=0) A[ia][ia]+=g;
+      if(ib>=0) A[ib][ib]+=g;
+      if(ia>=0&&ib>=0){A[ia][ib]-=g;A[ib][ia]-=g;}
+    };
+    const I=(a,b,cur)=>{
+      if(!Number.isFinite(cur))return;
+      let ia=idx[a], ib=idx[b];
+      if(ia>=0) B[ia]-=cur;
+      if(ib>=0) B[ib]+=cur;
+    };
+
+    for(let i=0;i<vcount;i++) A[i][i]+=1e-12;
+
+    parts.forEach(p=>{
+      if(p.type==="ground" || p.burned) return;
+      let a=rNode(p.id,0), b=D[p.type][3]>1?rNode(p.id,1):a;
+
+      if(["battery","supply","ac","solar"].includes(p.type)){
+        let vv=sourceValue(p,simTime);
+        let rint=p.type==="battery"?0.01:p.type==="solar"?0.5:0.02;
+        let g=1/rint;
+        G(a,b,g);
+        I(a,b,-vv*g);
+      } else if(DIGITAL_TYPES.includes(p.type)){
+        let wA=isPinWired(p.id,0);
+        let wB=p.type!=="not" && isPinWired(p.id,1);
+        if(wA) p.inA=nv(a)>=2.5?1:0;
+        if(wB){
+          let newB=nv(b)>=2.5?1:0;
+          if(iter===0 && ["d_ff","t_ff","jk_ff"].includes(p.type) && newB===1 && p.prevClk===0){
+            triggerFlipFlopClock(p);
+          }
+          if(iter===0) p.prevClk=newB;
+          p.inB=newB;
+        }
+        evaluateSingleDigitalPart(p);
+        let outPin=p.type==="not"?1:2;
+        let outNode=rNode(p.id,outPin);
+        const rout=2.0, drive=(p.q?5:0); // Low 2Ω output impedance so direct LED drive without resistor blasts!
+        G(outNode,groundRoot,1/rout);
+        I(outNode,groundRoot,-drive/rout);
+      } else if(p.type==="pot"){
+        let w=rNode(p.id,1), c=rNode(p.id,2);
+        let ratio=Math.max(0.01,Math.min(0.99,p.ratio??0.5)), r=Math.max(1,p.value);
+        G(a,w,1/(r*ratio));
+        G(w,c,1/(r*(1-ratio)));
+      } else if(["diode","led","zener"].includes(p.type)){
+        let vf=p.type==="led"?LED_SPECS[p.ledColor||"red"].vf:0.65;
+        let vd=iter===0?(p.v||0):(nv(a)-nv(b));
+        if(vd>=vf){
+          let rSlope=p.type==="led"?1.5:0.5; // Low dynamic resistance once conducting
+          let gd=1/rSlope;
+          G(a,b,gd);
+          I(a,b,-vf*gd);
+        } else if(p.type==="zener" && vd<=-p.value){
+          let gd=1/0.5;
+          G(a,b,gd);
+          I(a,b,p.value*gd);
+        } else {
+          G(a,b,1e-12);
+        }
+      } else if(p.type==="capacitor"){
+        let C=Math.max(1e-12,p.value*1e-6), g=C/Math.max(1e-3,dt);
+        G(a,b,g);
+        I(a,b,g*(p.prevV||0));
+      } else if(p.type==="inductor"){
+        let L=Math.max(1e-9,p.value*1e-3), g=Math.max(1e-3,dt)/L;
+        let rdc=0.08; // Pure wire in steady DC (~0.08Ω)
+        G(a,b,1/(rdc + 1/g));
+        I(a,b,-(p.prevI||0));
+      } else if(p.type==="npn"){
+        let base=rNode(p.id,0), col=rNode(p.id,1), emit=rNode(p.id,2);
+        let vbe=nv(base)-nv(emit);
+        if(vbe>=0.65 && isPinWired(p.id,0)){
+          let rbe=2.0; // Base-emitter is a forward diode!
+          let gbe=1/rbe;
+          G(base,emit,gbe);
+          I(base,emit,-0.65*gbe);
+          let ib=Math.max(0,(vbe-0.65)/rbe);
+          let beta=p.value||100;
+          let gce=Math.min(50, beta*ib*5);
+          G(col,emit,Math.max(0.05,gce));
+        } else {
+          G(base,emit,1e-12);
+          G(col,emit,1e-12);
+        }
+      } else if(p.type==="pnp"){
+        let base=rNode(p.id,0), emit=rNode(p.id,1), col=rNode(p.id,2);
+        let veb=nv(emit)-nv(base);
+        if(veb>=0.65 && isPinWired(p.id,0)){
+          let reb=2.0;
+          let geb=1/reb;
+          G(emit,base,geb);
+          I(emit,base,-0.65*geb);
+          let ib=Math.max(0,(veb-0.65)/reb);
+          let beta=p.value||100;
+          let gec=Math.min(50, beta*ib*5);
+          G(emit,col,Math.max(0.05,gec));
+        } else {
+          G(emit,base,1e-12);
+          G(emit,col,1e-12);
+        }
+      } else if(p.type==="mosfet_n"){
+        let gate=rNode(p.id,0), dr=rNode(p.id,1), so=rNode(p.id,2);
+        if(isPinWired(p.id,0)) p.gateCapV=nv(gate)-nv(so);
+        let vgs=p.gateCapV||0;
+        let on=vgs>2.0;
+        G(dr,so,on?Math.max(0.5,p.value*0.2):1e-12);
+      } else if(p.type==="mosfet_p"){
+        let gate=rNode(p.id,0), so=rNode(p.id,1), dr=rNode(p.id,2);
+        if(isPinWired(p.id,0)) p.gateCapV=nv(so)-nv(gate);
+        let vsg=p.gateCapV||0;
+        let on=vsg>2.0;
+        G(so,dr,on?Math.max(0.5,p.value*0.2):1e-12);
+      } else if(p.type==="opamp"){
+        let plus=rNode(p.id,0), minus=rNode(p.id,1), out=rNode(p.id,2);
+        G(plus,minus,1e-7);
+        let vout=Math.max(-12,Math.min(12,(p.value||1000)*(nv(plus)-nv(minus))));
+        G(out,groundRoot,1/1.5);
+        I(out,groundRoot,-vout/1.5);
+      } else {
+        G(a,b,1/branchResistance(p));
+      }
+    });
+
+    x=solve(A,B);
+  }
+
+  // Extract pin-accurate voltages, currents, dead-circuit hints, and BLAST checks
+  parts.forEach(p=>{
+    if(!(GATE_TYPES.includes(p.type) && p.statusHint && (p.statusHint.startsWith("Floating input")||p.statusHint.startsWith("Conflicting drivers")||p.statusHint.startsWith("Feedback loop")))) p.statusHint="";
+    if(p.burned){
+      p.v=0;p.i=0;p.p=0;p.pinI=[0,0,0];
+      return;
+    }
+    if(p.type==="ground"){
+      p.v=0;p.i=0;p.p=0;p.pinV=[0];p.pinI=[0];
+      return;
+    }
+
+    let tCount=D[p.type][3];
+    for(let n=0;n<tCount;n++) p.pinV[n]=nv(rNode(p.id,n));
+
+    let a=rNode(p.id,0), b=tCount>1?rNode(p.id,1):a;
+    let va=p.pinV[0], vb=p.pinV[1]||0;
+
+    // 1. DIGITAL GATES & FLIP-FLOPS
+    if(DIGITAL_TYPES.includes(p.type)){
+      let outPin=p.type==="not"?1:2;
+      let vo=p.pinV[outPin];
+      p.v=vo;
+      let hasOutWire=isPinWired(p.id,outPin);
+      let iOut=hasOutWire?((p.q*5-vo)/2.0):0;
+      p.i=Math.abs(iOut);
+      p.pinI=[0,0,0];
+      p.pinI[outPin]=iOut;
+      p.p=Math.abs(p.v*p.i);
+
+      // Blast checks for Gates
+      if(isPinWired(p.id,0) && (va>7.0 || va<-2.0)){
+        triggerBlast(p,`Input Over-Voltage (${va.toFixed(1)}V blown input diode)`);
+      }
+      if(p.type!=="not" && isPinWired(p.id,1) && (vb>7.0 || vb<-2.0)){
+        triggerBlast(p,`Input Over-Voltage (${vb.toFixed(1)}V blown input diode)`);
+      }
+      if(Math.abs(iOut)>0.8){
+        triggerBlast(p,`Output Short / Bus Contention (${iOut.toFixed(2)}A)`);
+      }
+      if(p.type==="sr_ff" && p.invalidState){
+        p.statusHint="⚠ S=1, R=1 FORBIDDEN RACE!";
+        diagnostics.push(`⚠ ${p.id} (SR Latch): S=1 and R=1 is an INVALID forbidden state!`);
+      }
+      p.trace=(p.trace||[]).concat(p.q?1:0).slice(-80);
+      return;
+    }
+
+    // 2. POTENTIOMETER (3-Terminal)
+    if(p.type==="pot"){
+      let vc=p.pinV[2];
+      let ratio=Math.max(0.01,Math.min(0.99,p.ratio??0.5)), r=Math.max(1,p.value);
+      let r1=r*ratio, r2=r*(1-ratio);
+      let loop1=hasClosedLoopBetween(a,b,p.id,adj);
+      let loop2=hasClosedLoopBetween(b,rNode(p.id,2),p.id,adj);
+      let loopAC=hasClosedLoopBetween(a,rNode(p.id,2),p.id,adj);
+      let i1=(loop1||loopAC)?(va-vb)/r1:0;
+      let i2=(loop2||loopAC)?(vb-vc)/r2:0;
+      p.pinI=[i1, i2-i1, -i2];
+      p.v=va-vc;
+      p.i=Math.max(Math.abs(i1),Math.abs(i2));
+      let p1=i1*i1*r1, p2=i2*i2*r2;
+      p.p=p1+p2;
+      if(!isPinWired(p.id,1) && loopAC){
+        p.statusHint="Wiper unconnected (Fixed 1kΩ)";
+      }
+      if(p1>1.5 || p2>1.5 || Math.abs(i1)>0.5 || Math.abs(i2)>0.5){
+        triggerBlast(p,`Wiper Track Overloaded (${p.p.toFixed(1)}W at α=${Math.round(ratio*100)}%)`);
+      }
+      return;
+    }
+
+    // 3. TRANSISTORS, MOSFETS, OP-AMP (3-Terminal)
+    if(["npn","pnp","mosfet_n","mosfet_p","opamp"].includes(p.type)){
+      let vc=p.pinV[1], ve=p.pinV[2];
+      if(p.type==="npn"){
+        let vbe=va-ve;
+        let loopBE=hasClosedLoopBetween(a,rNode(p.id,2),p.id,adj);
+        let loopCE=hasClosedLoopBetween(b,rNode(p.id,2),p.id,adj);
+        let ib=(loopBE && vbe>=0.65)?(vbe-0.65)/2.0:0;
+        let ic=(loopCE && ib>0)?Math.min((vc-ve)/0.05, (p.value||100)*ib):0;
+        p.pinI=[ib, ic, -(ib+ic)];
+        p.v=vc-ve; p.i=ic+ib; p.p=Math.abs(vc-ve)*ic + Math.abs(vbe*ib);
+        if(!isPinWired(p.id,0)) p.statusHint="Cut-off (Base Floating)";
+        if(ib>0.05) triggerBlast(p,`No Base Resistor! Base current ${ib.toFixed(2)}A destroyed B-E junction`);
+        else if(ic>2.5 || p.p>5.0) triggerBlast(p,`Collector-Emitter Short (${ic.toFixed(2)}A)`);
+      } else if(p.type==="pnp"){
+        let veb=vc-va; // pin1=Emitter, pin2=Collector
+        let loopEB=hasClosedLoopBetween(b,a,p.id,adj);
+        let loopEC=hasClosedLoopBetween(b,rNode(p.id,2),p.id,adj);
+        let ib=(loopEB && veb>=0.65)?(veb-0.65)/2.0:0;
+        let ic=(loopEC && ib>0)?Math.min((vc-ve)/0.05, (p.value||100)*ib):0;
+        p.pinI=[-ib, ib+ic, -ic];
+        p.v=vc-ve; p.i=ic+ib; p.p=Math.abs(vc-ve)*ic + Math.abs(veb*ib);
+        if(!isPinWired(p.id,0)) p.statusHint="Cut-off (Base Floating)";
+        if(ib>0.05) triggerBlast(p,`No Base Resistor! Base current ${ib.toFixed(2)}A destroyed E-B junction`);
+        else if(ic>2.5 || p.p>5.0) triggerBlast(p,`Emitter-Collector Short (${ic.toFixed(2)}A)`);
+      } else if(p.type==="mosfet_n"||p.type==="mosfet_p"){
+        let vgs=p.gateCapV||0;
+        let loopDS=hasClosedLoopBetween(b,rNode(p.id,2),p.id,adj);
+        let on=vgs>2.0;
+        let gds=on?Math.max(0.5,p.value*0.2):0;
+        let ids=loopDS?(vc-ve)*gds:0;
+        p.pinI=[0, ids, -ids];
+        p.v=vc-ve; p.i=Math.abs(ids); p.p=Math.abs(p.v*ids);
+        if(!isPinWired(p.id,0) && on) p.statusHint=`Floating Gate Charge (${vgs.toFixed(1)}V Lock!)`;
+        if(Math.abs(va-ve)>20) triggerBlast(p,`Gate Oxide Punctured (|Vgs|=${Math.abs(va-ve).toFixed(1)}V > 20V)`);
+        else if(Math.abs(ids)>5.0) triggerBlast(p,`Drain-Source Short (${Math.abs(ids).toFixed(1)}A)`);
+      } else if(p.type==="opamp"){
+        let vout=Math.max(-12,Math.min(12,(p.value||1000)*(va-vc)));
+        let iout=isPinWired(p.id,2)?((vout-ve)/1.5):0;
+        p.pinI=[0,0,iout];
+        p.v=ve; p.i=Math.abs(iout); p.p=Math.abs(ve*iout);
+        if(Math.abs(va-vc)<1e-4) p.statusHint="V+ = V- (0V Out)";
+        if(Math.abs(iout)>1.5) triggerBlast(p,`Op-Amp Output Shorted (${Math.abs(iout).toFixed(2)}A)`);
+      }
+      return;
+    }
+
+    // 4. TWO-TERMINAL COMPONENTS
+    let closed=hasClosedLoopBetween(a,b,p.id,adj);
+    p.v=va-vb;
+
+    if(!closed || (p.type==="switch" && !p.on)){
+      if(["battery","supply","ac","solar"].includes(p.type)){
+        p.v=sourceValue(p,simTime);
+        if(p.type==="solar" && (p.sun??100)===0) p.statusHint="Night Mode (0% Sun)";
+        else if(p.type==="ac" && (p.freq??2)===0) p.statusHint="f=0Hz (0V DC)";
+      }
+      p.i=0; p.p=0; p.pinI=[0,0];
+    } else if(["battery","supply","ac","solar"].includes(p.type)){
+      let vs=sourceValue(p,simTime);
+      let rint=p.type==="battery"?0.01:p.type==="solar"?0.5:0.02;
+      let cur=(vs-(va-vb))/rint;
+      if(Math.abs(cur)<1e-6) cur=0;
+      p.i=cur;
+      p.pinI=[cur,-cur];
+      p.p=Math.abs(p.v*p.i);
+
+      // Source Blast & Dead checks
+      if(p.type==="battery" && Math.abs(cur)>50){
+        triggerBlast(p,`Direct Short Circuit (${Math.abs(cur).toFixed(0)}A > 50A limit!)`);
+      } else if(p.type==="supply"){
+        if(p.value===0) p.statusHint="Set to 0V";
+        if(cur<-0.5) triggerBlast(p,`Back-fed by higher voltage (${Math.abs(cur).toFixed(1)}A reverse)!`);
+        else if(Math.abs(cur)>30) triggerBlast(p,`Short Circuit Overload (${Math.abs(cur).toFixed(0)}A)!`);
+      } else if(p.type==="ac" && Math.abs(cur)>40){
+        triggerBlast(p,`AC Short Circuit (${Math.abs(cur).toFixed(0)}A)!`);
+      } else if(p.type==="solar"){
+        if((p.sun??100)<15) p.statusHint="Low Sun (<15% weak V)";
+        if(cur<-0.2) triggerBlast(p,`Reverse Current into PV Cells (${Math.abs(cur).toFixed(2)}A without blocking diode)!`);
+      }
+    } else if(["diode","led","zener"].includes(p.type)){
+      let vf=p.type==="led"?LED_SPECS[p.ledColor||"red"].vf:0.65;
+      let rSlope=p.type==="led"?1.5:0.5;
+      let cur=0;
+      if(p.v>=vf){
+        cur=(p.v-vf)/rSlope;
+        if(p.type==="zener" && cur>0.01) p.statusHint="Forward Biased (0.65V clamp)";
+      } else if(p.type==="zener" && p.v<=-p.value){
+        cur=(p.v+p.value)/0.5;
+        p.statusHint=`Zener Clamping at ${p.value}V`;
+      } else {
+        cur=0;
+        if(p.v<-0.2 && p.type!=="zener") p.statusHint="Reverse Biased (Blocked)";
+        else if(p.v>0.1 && p.v<vf) p.statusHint=`Under-Voltage (<${vf}V)`;
+      }
+      p.i=cur;
+      p.pinI=[cur,-cur];
+      p.p=Math.abs(p.v*p.i);
+
+      if(p.type==="led"){
+        if(cur>0.05) triggerBlast(p,`Over-Current ${(cur*1000).toFixed(0)}mA > 50mA (Missing 220Ω Resistor!)`);
+        else if(p.v<-5.0) triggerBlast(p,`Reverse Breakdown (${p.v.toFixed(1)}V < -5V)!`);
+      } else if(p.type==="diode"){
+        if(cur>1.5) triggerBlast(p,`Forward Short Surge (${cur.toFixed(1)}A > 1.5A)!`);
+        else if(p.v<-50) triggerBlast(p,`Reverse Breakdown!`);
+      } else if(p.type==="zener"){
+        if(Math.abs(cur)>0.5 || p.p>2.0) triggerBlast(p,`Unprotected Zener Overload (${Math.abs(cur).toFixed(2)}A / ${p.p.toFixed(1)}W without series resistor)!`);
+      }
+    } else if(p.type==="capacitor"){
+      let C=Math.max(1e-12,p.value*1e-6);
+      let cur=C*((p.v-(p.prevV||0))/Math.max(1e-3,dt));
+      if(Math.abs(cur)<1e-4) cur=0;
+      p.prevV=p.v;
+      p.i=cur;
+      p.pinI=[cur,-cur];
+      p.p=Math.abs(p.v*p.i);
+      if(Math.abs(p.v)>0.5 && cur===0) p.statusHint="Charged (Blocking DC)";
+      if(Math.abs(p.v)>25) triggerBlast(p,`Dielectric Over-Voltage (${Math.abs(p.v).toFixed(1)}V > 25V)!`);
+      else if(p.v<-2.0) triggerBlast(p,`Reverse Polarity / AC on Electrolytic Cap (${p.v.toFixed(1)}V)!`);
+    } else if(p.type==="inductor"){
+      let L=Math.max(1e-9,p.value*1e-3);
+      let cur=(p.prevI||0)+(p.v/L)*dt;
+      // Clamp by steady-state DC wire resistance
+      let iMaxSteady=p.v/0.08;
+      if(Math.abs(cur)>Math.abs(iMaxSteady)) cur=iMaxSteady;
+      p.prevI=cur;
+      p.i=cur;
+      p.pinI=[cur,-cur];
+      p.p=Math.abs(p.v*p.i);
+      if(Math.abs(cur)>5.0) triggerBlast(p,`DC Short Current Surge (${Math.abs(cur).toFixed(1)}A without resistor)!`);
+    } else {
+      let R=branchResistance(p);
+      let cur=R>1e12?0:(p.v/R);
+      p.i=cur;
+      p.pinI=[cur,-cur];
+      p.p=Math.abs(p.v*p.i);
+
+      if(p.type==="resistor" && p.p>2.5){
+        triggerBlast(p,`Thermal Overload (${p.p.toFixed(1)}W > 2.5W max rating)!`);
+      } else if(p.type==="bulb" && (Math.abs(p.v)>18 || p.p>5.5)){
+        triggerBlast(p,`Filament Burned Out (${Math.abs(p.v).toFixed(1)}V / ${p.p.toFixed(1)}W)!`);
+      } else if(p.type==="motor"){
+        if(Math.abs(p.v)>0.05 && Math.abs(p.v)<1.5){
+          p.statusHint=`Stalled (${Math.abs(p.v).toFixed(2)}V too weak)`;
+          diagnostics.push(`⚠ ${p.id} (DC Motor): Voltage across motor is only ${Math.abs(p.v).toFixed(2)}V due to high series resistance—too weak to spin rotor.`);
+        } else if(Math.abs(p.v)>=1.5){
+          p.rotor=((p.rotor||0)+p.v*95*dt)%360;
+        }
+        if(Math.abs(p.v)>20 || p.p>20) triggerBlast(p,`Motor Windings Burned (${Math.abs(p.v).toFixed(1)}V)!`);
+      } else if(p.type==="switch" && Math.abs(cur)>30){
+        triggerBlast(p,`Contacts Welded/Exploded by Short (${Math.abs(cur).toFixed(0)}A)!`);
+      } else if(p.type==="ammeter" && Math.abs(cur)>10){
+        triggerBlast(p,`PARALLEL AMMETER BLAST! (${Math.abs(cur).toFixed(0)}A dead short across source!)`);
+      } else if(p.type==="voltmeter" && Math.abs(p.v)>1.0){
+        // Check if voltmeter was accidentally put in series with a load
+        let degA=wires.filter(w=>rNode(w.a.p,w.a.n)===a || rNode(w.b.p,w.b.n)===a).length;
+        let degB=wires.filter(w=>rNode(w.a.p,w.a.n)===b || rNode(w.b.p,w.b.n)===b).length;
+        if(degA===1 && degB===1){
+          p.statusHint="In Series! Blocking I (10MΩ)";
+          diagnostics.push(`⚠ ${p.id} (Voltmeter): Connected in SERIES! Its 10MΩ resistance blocks circuit current (~${(cur*1e6).toFixed(1)}µA). Connect Voltmeters in PARALLEL.`);
+        }
+      } else if(p.type==="logic"){
+        if(Math.abs(p.v)>0.1 && p.v<2.5) p.statusHint=`LOW 0 (${p.v.toFixed(1)}V < 2.5V)`;
+      }
+    }
+
+    if(["voltmeter","ammeter","scope","logic"].includes(p.type)){
+      p.trace=(p.trace||[]).concat(p.type==="logic"?(p.v>=2.5?1:0):p.v).slice(-70);
+      p.iTrace=(p.iTrace||[]).concat(p.i).slice(-70);
+    }
+  });
+
+  // Compute accurate wire currents across ALL hops in a node (fixes wires after resistor/LED/gate)
+  let nodeMaxCurrent=new Array(N).fill(0);
+  let nodeDigitalState=new Array(N).fill(null);
+
+  parts.forEach(p=>{
+    if(p.burned) return;
+    let tCount=D[p.type][3];
+    for(let n=0;n<tCount;n++){
+      let rn=rNode(p.id,n);
+      let pinCur=Math.abs(p.pinI?.[n]??p.i??0);
+      if(pinCur>nodeMaxCurrent[rn]) nodeMaxCurrent[rn]=pinCur;
+    }
+    if(DIGITAL_TYPES.includes(p.type)){
+      let outPin=p.type==="not"?1:2;
+      nodeDigitalState[rNode(p.id,outPin)]=p.q?1:0;
+      if(isPinWired(p.id,0)) nodeDigitalState[rNode(p.id,0)]=p.inA?1:0;
+      if(p.type!=="not" && isPinWired(p.id,1)) nodeDigitalState[rNode(p.id,1)]=p.inB?1:0;
+    }
+  });
+
+  wires.forEach(w=>{
+    let rn=rNode(w.a.p,w.a.n);
+    w.v=nv(rn);
+    // A wire carries current if its electrical node has active current flowing through connected components
+    let pa=parts.find(p=>p.id===w.a.p), pb=parts.find(p=>p.id===w.b.p);
+    let pinIa=Math.abs(pa?.pinI?.[w.a.n]??0), pinIb=Math.abs(pb?.pinI?.[w.b.n]??0);
+    w.i=Math.max(pinIa,pinIb,nodeMaxCurrent[rn]);
+    w.digitalState=nodeDigitalState[rn];
+    w.surge=(w.i>25);
+  });
+
+  updateScopeMonitor();
+  updateLivePanels();
+  if(selected) updateSelectedReadings();
+  if(!isPointerDown) draw();
+}
+
+function updateScopeMonitor(){
+  const svg=document.getElementById("scopeMonitor");
+  const cap=document.getElementById("scopeCaption");
+  if(!svg)return;
+  let target=selected && ["scope","voltmeter","ammeter","logic"].includes(selected.type)
+    ? selected
+    : parts.find(p=>["scope","voltmeter","ammeter","logic"].includes(p.type)) || selected || parts.find(p=>Math.abs(p.i)>1e-5);
+
+  if(!target){
+    svg.innerHTML=`<line x1="0" y1="41" x2="260" y2="41" stroke="#1e293b" stroke-width="1"/>`;
+    return;
+  }
+  if(!target.trace || target.trace.length<2){
+    target.trace=(target.trace||[]).concat(target.v||0).slice(-70);
+    target.iTrace=(target.iTrace||[]).concat(target.i||0).slice(-70);
+  }
+  const vTrace=target.trace||[];
+  const iTrace=target.iTrace||[];
+  let maxV=Math.max(1,...vTrace.map(x=>Math.abs(x)));
+  let maxI=Math.max(0.001,...iTrace.map(x=>Math.abs(x)));
+  let vPts=vTrace.map((v,idx)=>`${(idx/(Math.max(1,vTrace.length-1))*252+4).toFixed(1)},${(41-(v/maxV)*32).toFixed(1)}`).join(" ");
+  let iPts=iTrace.map((c,idx)=>`${(idx/(Math.max(1,iTrace.length-1))*252+4).toFixed(1)},${(41-(c/maxI)*30).toFixed(1)}`).join(" ");
+
+  svg.innerHTML=`
+    <line x1="0" y1="41" x2="260" y2="41" stroke="#1e293b" stroke-width="1"/>
+    <polyline points="${vPts}" fill="none" stroke="#38bdf8" stroke-width="2"/>
+    <polyline points="${iPts}" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3 2"/>
+    <text x="6" y="12" fill="#38bdf8" font-size="9" font-family="monospace">V: ${(target.v||0).toFixed(2)}V</text>
+    <text x="140" y="12" fill="#fbbf24" font-size="9" font-family="monospace">I: ${((target.i||0)*1000).toFixed(2)}mA</text>
+  `;
+  if(cap) cap.textContent=`Monitoring ${target.id} (${D[target.type][0]}) — Blue: Voltage, Gold: Current`;
+}
+
+function updateLivePanels(){
+  const measure=document.getElementById("measure");
+  measure.innerHTML=parts.slice(0,18).map(p=>{
+    if(p.burned) return `<div class="kv"><span>${p.id} ${D[p.type][0]}</span><b class="bad">💥 BURNED (0A)</b></div>`;
+    let iStr=Math.abs(p.i)>=1?`${p.i.toFixed(2)}A`:`${(p.i*1000).toFixed(1)}mA`;
+    return `<div class="kv"><span>${p.id} ${D[p.type][0]}</span><b class="live-reading">${Number(p.v||0).toFixed(2)}V · ${iStr}</b></div>`;
+  }).join("")||'<span style="color:#7d8ba2">No components on board.</span>';
+
+  const totalP=parts.reduce((a,p)=>a+(p.p||0),0);
+  const activeBranches=parts.filter(p=>!p.burned && (Math.abs(p.i||0)>1e-5 || (isDigital(p)&&p.q))).length;
+  const burnedParts=parts.filter(p=>p.burned);
+  const statusHints=parts.filter(p=>!p.burned && p.statusHint).map(p=>`• <b>${p.id}:</b> ${p.statusHint}`);
+
+  let html=`<div>`;
+  if(burnedParts.length){
+    html+=`<div class="bad" style="font-weight:700;margin-bottom:6px">💥 CIRCUIT FAILURE (${burnedParts.length} Blasted):<br>`+
+      burnedParts.map(p=>`• <b>${p.id} (${D[p.type][0]}):</b> ${p.burnReason}`).join("<br>")+`</div>`;
+  } else if(activeBranches){
+    html+=`<span class="good">✓ Closed-Loop Active & Within Safe Limits</span>`;
+  } else {
+    html+=`<span class="warn">⚠ Dead / Open Circuit (I = 0 A)</span>`;
+  }
+  if(statusHints.length){
+    html+=`<div class="warn" style="margin-top:5px;font-size:10.5px">${statusHints.slice(0,5).join("<br>")}</div>`;
+  }
+  if(diagnostics.length){
+    html+=`<div class="warn" style="margin-top:5px;font-size:10px">${diagnostics.slice(0,3).join("<br>")}</div>`;
+  }
+  html+=`<div class="kv"><span>Active Branches</span><b>${activeBranches} / ${parts.length}</b></div>
+    <div class="kv"><span>Total Power</span><b>${totalP.toFixed(3)} W</b></div>
+  </div>`;
+  document.getElementById("analysis").innerHTML=html;
+}
+
+function updateSelectedReadings(){
+  if(!selected)return;
+  const inspector=document.getElementById("inspector");
+  const v=inspector.querySelector("[data-selected-voltage]");
+  const i=inspector.querySelector("[data-selected-current]");
+  const p=inspector.querySelector("[data-selected-power]");
+  if(v) v.textContent=Number(selected.v||0).toFixed(4)+" V";
+  if(i) i.textContent=Number(selected.i||0).toFixed(6)+" A";
+  if(p) p.textContent=Number(selected.p||0).toFixed(4)+" W";
+}
+
+function loop(now){
+  if(!running||paused)return;
+  let dt=Math.min(0.05,Math.max(0.005,(now-lastTime)/1000));
+  lastTime=now;
+  simTime+=dt;
+  step(dt);
+  requestAnimationFrame(loop);
+}
+
+document.getElementById("run").onclick=()=>{
+  if(validate()){
+    running=true;paused=false;lastTime=performance.now();
+    document.getElementById("status").textContent="Simulation Running (MNA + Blast Guard Active)";
+    requestAnimationFrame(loop);
+  }
+};
+document.getElementById("pause").onclick=()=>{
+  paused=!paused;
+  document.getElementById("pause").textContent=paused?"▶ Resume":"Ⅱ Pause";
+  if(!paused){lastTime=performance.now();requestAnimationFrame(loop);}
+};
+document.getElementById("reset").onclick=()=>{
+  running=false;paused=false;simTime=0;
+  parts.forEach(p=>{
+    p.v=0;p.i=0;p.p=0;p.charge=0;p.flux=0;p.prevV=0;p.prevI=0;
+    p.burned=false;p.burnReason="";p.statusHint="";
+    p.trace=[];p.iTrace=[];
+  });
+  wires.forEach(w=>{w.i=0;w.v=0;w.surge=false;w.digitalState=null;});
+  updateBlastBanner();
+  draw();inspect();updateLivePanels();
+  document.getElementById("status").textContent="Simulation Reset & Repaired";
+};
+document.getElementById("clear").onclick=()=>{
+  markHistory();parts=[];wires=[];annotations=[];selected=null;selectedWire=null;running=false;
+  syncDigitalPlaygroundVisibility();updateBlastBanner();updateLivePanels();draw();inspect();
+  document.getElementById("status").textContent="Workspace Cleared";
+  persistProject();
+};
+document.getElementById("undo").onclick=undo;
+document.getElementById("redo").onclick=redo;
+document.getElementById("save").onclick=()=>{
+  const blob=new Blob([projectState()],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="openx-circuit-pro.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+document.getElementById("load").onclick=()=>document.getElementById("loadFile").click();
+document.getElementById("loadFile").onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{if(restoreProject(String(r.result))){markHistory();persistProject();}};
+  r.readAsText(f);e.target.value="";
+};
+document.getElementById("panelToggle").onclick=()=>document.querySelector(".right").classList.toggle("mobile-open");
+document.getElementById("validate").onclick=validate;
+document.getElementById("info").onclick=()=>document.getElementById("modal").classList.add("show");
+document.getElementById("library").onclick=()=>document.getElementById("modal").classList.add("show");
+document.getElementById("close").onclick=()=>document.getElementById("modal").classList.remove("show");
+
+document.getElementById("level").onchange=function(){
+  let n=+this.value;
+  let t=n<=5
+    ?"Dead Circuit Rules: 1) Open loop / missing return path (I=0A). 2) Reverse-biased Diode/LED. 3) Source voltage lower than LED Vf threshold. 4) Capacitor blocking steady DC."
+    :n<=8
+    ?"Blast Rules: 1) LED without resistor (>50mA). 2) Parallel Ammeter across battery (0.005Ω short). 3) Potentiometer wiper at 1% across 12V. 4) BJT Base without resistor. 5) Reverse Zener across 12V without resistor."
+    :n<=12
+    ?"NPN/PNP BJTs amplify Base current (Ic = β·Ib). N/P-MOSFETs are voltage-controlled (Vth=2V) with capacitive Gate memory. SR Latch S=1, R=1 is a forbidden race state!"
+    :"Voltmeters & Scopes have 10MΩ resistance (must connect in PARALLEL; series blocks current!). Ammeters have 0.005Ω resistance (must connect in SERIES; parallel explodes!).";
+  document.getElementById("learning").textContent=t;
+};
+document.getElementById("level").onchange();
+updateLogicPlayground(false);
+
+try{
+  const saved=localStorage.getItem("openxCircuitProjectPro");
+  if(saved && JSON.parse(saved).parts?.length) restoreProject(saved);
+  else loadPreset("demo_led");
+}catch{loadPreset("demo_led");}
+markHistory();
+window.addEventListener("beforeunload",persistProject);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learn Arduino - Embedded</title>
+    <!-- Tailwind CSS for styling the container -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Ensure the body takes up the full viewport height to prevent double scrollbars */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex flex-col h-screen font-sans">
+
+    <!-- Main Content Area containing the iframe -->
+    <main class="flex-grow w-full relative bg-gray-200">
+        <!-- 
+          The iframe takes up the full absolute inset of the main container.
+          Added standard permissions in case the embedded app uses media or clipboard.
+        -->
+        <iframe 
+            src="https://learn-arduino-red.vercel.app/" 
+            class="absolute top-0 left-0 w-full h-full border-none bg-white"
+            title="Learn Arduino Website"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+            allowfullscreen>
+        </iframe>
+    </main>
+
+</body>
+</html>

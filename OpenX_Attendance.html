@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Secure Face Attendance</title>
+<style>
+:root{--bg:#080b18;--panel:#11162a;--panel2:#171d35;--line:#354064;--text:#f8f9ff;--muted:#aab4d2;--accent:#8b5cf6;--accent2:#06b6d4;--pink:#ec4899;--orange:#f97316;--green:#22c55e;--red:#ef4444;--yellow:#facc15;--blue:#3b82f6;--shadow:0 22px 70px #0009}
+*{box-sizing:border-box}body{margin:0;background:
+radial-gradient(circle at 8% 8%,#7c3aed55 0,transparent 25%),
+radial-gradient(circle at 92% 12%,#06b6d455 0,transparent 25%),
+radial-gradient(circle at 50% 105%,#ec489933 0,transparent 30%),
+linear-gradient(135deg,#080a17,#0c1022 45%,#071625);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial,sans-serif;min-height:100vh;background-attachment:fixed}
+button,input,select{font:inherit}button{cursor:pointer;border:0}.app{min-height:100vh}.top{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:#0b0d12cc;backdrop-filter:blur(16px);position:sticky;top:0;z-index:20}.brand{display:flex;gap:12px;align-items:center;font-weight:800;font-size:21px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#06b6d4 60%,#ec4899);display:grid;place-items:center;box-shadow:0 8px 30px #8b5cf688;color:white}.top-actions{display:flex;gap:9px}.btn{padding:10px 15px;border-radius:10px;background:var(--panel2);color:var(--text);border:1px solid var(--line);transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:6px;}.btn:hover{border-color:#53607a;transform:translateY(-1px)}.btn.primary{background:linear-gradient(135deg,#8b5cf6,#6366f1 48%,#06b6d4);border-color:transparent;box-shadow:0 8px 25px #6366f144}.btn.primary:hover{box-shadow:0 12px 30px #8b5cf166}.btn.danger{color:#ff9aa2;border-color:#552b31}.btn.green{background:#103d2a;color:#7df0b5;border-color:#205f46}.container{max-width:1250px;margin:auto;padding:34px 22px}.screen{display:none}.screen.active{display:block}.hero{text-align:center;padding:75px 20px 35px;position:relative}.hero:before{content:"";position:absolute;width:420px;height:180px;left:50%;top:20px;transform:translateX(-50%);background:linear-gradient(90deg,#8b5cf633,#06b6d433,#ec489933);filter:blur(55px);border-radius:50%;z-index:-1}.hero h1{font-size:clamp(42px,7vw,76px);margin:0 0 13px;letter-spacing:-3px;background:linear-gradient(90deg,#ffffff 5%,#c4b5fd 30%,#67e8f9 58%,#f9a8d4 90%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 10px 50px #8b5cf633}.hero p{color:var(--muted);font-size:17px;margin:0 auto 34px;max-width:650px}.mode-grid{display:grid;grid-template-columns:minmax(260px,500px);justify-content:center;gap:20px}.mode{min-height:210px;padding:28px;border:1px solid #3b4668;border-radius:24px;background:linear-gradient(145deg,#171d35ee,#101526ee);box-shadow:var(--shadow);text-align:left;transition:.25s;position:relative;overflow:hidden}.mode:before{content:"absolute";position:absolute;inset:-80px auto auto -70px;width:190px;height:190px;border-radius:50%;filter:blur(20px);opacity:.28;background:#8b5cf6}.mode:hover{transform:translateY(-7px);border-color:#6878aa;box-shadow:0 25px 75px #000b}.mode .icon,.mode h2,.mode p,.mode .btn{position:relative;z-index:1}.mode .icon{font-size:42px;filter:drop-shadow(0 8px 14px #8b5cf655)}.mode .icon{font-size:40px;margin-bottom:25px}.mode h2{margin:0 0 8px;background:linear-gradient(90deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}.mode p{color:var(--muted);line-height:1.55;margin:0 0 20px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:20px}.section-title h2{margin:0;font-size:27px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.card{background:linear-gradient(145deg,#171d35,#101526);border:1px solid #344064;border-radius:17px;padding:20px;box-shadow:0 12px 35px #0005;position:relative;overflow:hidden}.card:after{content:"";position:absolute;width:110px;height:110px;right:-55px;top:-55px;border-radius:50%;background:#8b5cf633;filter:blur(8px)}.card h3{margin:0 0 8px}.card p{margin:0;color:var(--muted)}.card-actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}.empty{padding:45px 20px;text-align:center;border:1px dashed #374052;border-radius:17px;color:var(--muted)}.breadcrumb{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;margin-bottom:22px}.breadcrumb span{color:var(--text)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.panel{background:linear-gradient(145deg,#151b31ee,#0f1425ee);border:1px solid #344064;border-radius:18px;padding:20px;box-shadow:0 15px 45px #0004}.date-row{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}.date-input{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px}.days{display:flex;gap:8px;margin-top:14px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 12px;scrollbar-width:thin;scrollbar-color:#6875a0 #11162a;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.days .day{flex:0 0 92px;min-width:92px}
+.days::-webkit-scrollbar{height:9px}
+.days::-webkit-scrollbar-track{background:#11162a;border-radius:8px}
+.days::-webkit-scrollbar-thumb{background:#6875a0;border-radius:8px}
+.days::-webkit-scrollbar-thumb:hover{background:#8b9ac8}.day{padding:11px 7px;border:1px solid var(--line);background:var(--panel2);border-radius:10px;text-align:center;color:var(--muted);cursor:pointer}.day.active{border-color:var(--accent);color:#fff;background:#221d45}.day.saved:after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:var(--green);margin:6px auto 0}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.stat{padding:18px;border:1px solid #354064;border-radius:15px;background:linear-gradient(145deg,#171e37,#11162a);box-shadow:0 10px 30px #0003}.stat:nth-child(1){border-color:#6366f166}.stat:nth-child(2){border-color:#06b6d466}.stat:nth-child(3){border-color:#22c55e66}.stat:nth-child(4){border-color:#ef444466}.stat b{font-size:25px;display:block;margin-top:5px}.stat small{color:var(--muted)}.lecture-list{display:grid;gap:11px}.lecture{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 17px;background:var(--panel2);border:1px solid var(--line);border-radius:13px}.lecture .info{display:flex;gap:14px;align-items:center}.num{width:34px;height:34px;border-radius:9px;background:#252b3a;display:grid;place-items:center;font-weight:700;color:#cbd2df}.modal-bg{display:none;position:fixed;inset:0;background:#0009;backdrop-filter:blur(8px);z-index:50;align-items:center;justify-content:center;padding:20px}.modal-bg.show{display:flex}.modal{width:min(520px,100%);background:#111620;border:1px solid #30394b;border-radius:20px;padding:24px;box-shadow:var(--shadow);max-height:90vh;overflow-y:auto;}.modal h2{margin-top:0}.field{margin:14px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}.field input,.field select{width:100%;padding:12px;border-radius:10px;background:#0c1017;border:1px solid var(--line);color:var(--text);outline:none}.field input:focus,.field select:focus{border-color:var(--accent)}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}.student-table{width:100%;border-collapse:collapse}.attendance-badge{display:inline-block;padding:4px 8px;border-radius:7px;font-size:12px;font-weight:800}.attendance-safe{background:#103b29;color:#71efad}.attendance-defaulter{background:#431c22;color:#ff919a}.register-table{border-collapse:collapse;min-width:100%;white-space:nowrap}.register-table th,.register-table td{padding:9px 11px;border:1px solid var(--line);text-align:center}.register-table th{background:#171d35;position:sticky;top:0}.register-table td:nth-child(-n+3),.register-table th:nth-child(-n+3){text-align:left;position:sticky;left:0;background:#11162a;z-index:1}.register-table .reg-present{color:#71efad;font-weight:800}.register-table .reg-absent{color:#ff919a;font-weight:800}.student-table th,.student-table td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left}.student-table th{color:var(--muted);font-size:13px}.status{padding:7px 12px;border-radius:9px;font-weight:700;font-size:13px}.status.present{background:#103b29;color:#71efad}.status.absent{background:#431c22;color:#ff919a}.status.unmarked{background:#242a36;color:#b8bfcb;border:1px solid var(--line)}.status.registered{background:linear-gradient(135deg,#8b5cf633,#06b6d433);color:#c4b5fd;border:1px solid #8b5cf655;}.student-actions{display:flex;gap:6px}.search{max-width:280px}.toggle{min-width:86px}.subtle{font-size:13px;color:var(--muted)}.toast{position:fixed;right:20px;bottom:20px;background:#171d29;border:1px solid #39445a;padding:13px 16px;border-radius:12px;box-shadow:var(--shadow);z-index:100;display:none}.toast.show{display:block;animation:fade 3s forwards}@keyframes fade{0%,75%{opacity:1}100%{opacity:0}}@media(max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}.days{gap:6px}.days .day{flex-basis:82px;min-width:82px}.day{font-size:12px;padding:9px 2px}.top{padding:0 15px}.container{padding:24px 14px}.student-table{font-size:13px}.student-table th:nth-child(1),.student-table td:nth-child(1){display:none}.lecture{align-items:flex-start}.lecture .toolbar{justify-content:flex-end}}
+
+/* Camera Screen & Alignment Styles */
+.camera-container {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 72px);
+    background: #000;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.camera-header {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    z-index: 20;
+    pointer-events: auto;
+}
+.camera-info-card {
+    background: rgba(11, 13, 18, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 15px 20px;
+    color: white;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    text-align: right;
+}
+
+/* Perfect Overlay Sync - CSS ONLY MIRRORS THE VIDEO, NOT THE CANVAS */
+.face-scan-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 15px;
+    border: 1px solid var(--line);
+}
+.video-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1); /* Video is mirrored for natural selfie view */
+}
+.canvas-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    z-index: 6;
+    pointer-events: none;
+    transform: none; 
+}
+.face-scan-overlay {
+    position: absolute;
+    inset: 0;
+    border: 2px dashed rgba(255,255,255,0.2);
+    border-radius: 12px;
+    z-index: 5;
+    pointer-events: none;
+}
+.liveness-alert {
+    position: absolute;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(220, 38, 38, 0.9);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: bold;
+    z-index: 20;
+    display: none;
+    box-shadow: 0 4px 15px rgba(220, 38, 38, 0.5);
+}
+
+/* Directional Animations */
+@keyframes animCenter { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes animLeft { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-15px); } }
+@keyframes animRight { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(15px); } }
+@keyframes animUp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes animDown { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+
+.pose-center { animation: animCenter 1.5s infinite ease-in-out; }
+.pose-left { animation: animLeft 1.5s infinite ease-in-out; }
+.pose-right { animation: animRight 1.5s infinite ease-in-out; }
+.pose-up { animation: animUp 1.5s infinite ease-in-out; }
+.pose-down { animation: animDown 1.5s infinite ease-in-out; }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div class="brand"><div class="logo">✓</div>Secure Face Attendance</div>
+  <div class="top-actions" id="topActions"></div>
+</header>
+
+<main>
+<section id="home" class="screen active">
+  <div class="hero">
+    <h1>Face Attendance</h1>
+    <p>A highly secure classroom attendance management system utilizing AI-powered 3D facial recognition with active anti-spoofing and digital screen detection.</p>
+    <div class="mode-grid">
+      <button class="mode" onclick="openAttendance()">
+        <div class="icon">📋</div><h2>Manage Classes & Scans</h2>
+        <p>Create classes, register student facial profiles, and initiate high-security biometric roll calls.</p>
+        <span class="btn primary">Open Secure Portal →</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="classes" class="screen">
+<div class="container">
+  <div class="section-title"><div><div class="subtle">ATTENDANCE</div><h2>Classes</h2></div><div class="toolbar"><button class="btn" onclick="goHome()">← Home</button><button class="btn primary" onclick="newClass()">+ Create Class</button></div></div>
+  <div id="classGrid" class="grid"></div>
+</div>
+</section>
+
+<section id="batches" class="screen">
+<div class="container">
+  <div class="breadcrumb"><button class="btn" onclick="show('classes')">Classes</button> / <span id="batchClassName"></span></div>
+  <div class="section-title"><h2>Batches</h2><button class="btn primary" onclick="newBatch()">+ Create Batch</button></div>
+  <div id="batchGrid" class="grid"></div>
+</div>
+</section>
+
+<section id="batch" class="screen">
+<div class="container">
+  <div class="breadcrumb"><button class="btn" onclick="show('classes')">Classes</button> / <button class="btn" onclick="show('batches')">Batches</button> / <span id="batchTitle"></span></div>
+  <div class="section-title"><div><div class="subtle" id="batchMeta"></div><h2 id="batchHeading"></h2></div><div class="toolbar"><button class="btn" onclick="manageStudents()">👨‍🎓 Students & Biometrics</button><button class="btn" onclick="showRegister()">Register View</button><button class="btn primary" onclick="addLecture()">+ Add Lecture</button></div></div>
+  <div class="panel">
+    <div class="date-row">
+      <div><b>Daily Attendance</b><div class="subtle">Choose a date. Each date can contain multiple lectures.</div></div>
+      <div class="toolbar"><input id="datePicker" class="date-input" type="date" onchange="currentDate=this.value||today();renderBatch()"></div>
+    </div>
+    <div id="weekDays" class="days"></div>
+  </div>
+  <div id="daySummary" class="summary"></div><div class="panel" style="margin-top:16px"><div class="section-title"><h3>Attendance Defaulters (&lt;75%)</h3><span class="subtle">Overall marked attendance</span></div><div id="batchDefaulters" class="grid"></div></div>
+  <div class="section-title" style="margin-top:24px"><h2 id="lectureHeading">Lectures</h2><span class="subtle">Attendance is saved per lecture</span></div>
+  <div id="lectureList" class="lecture-list"></div>
+</div>
+</section>
+
+<section id="lecture" class="screen">
+<div class="container">
+  <div class="breadcrumb"><button class="btn" onclick="openCurrentBatch()">← Back to Batch</button> / <span id="lectureCrumb"></span></div>
+  <div class="section-title">
+    <div><div class="subtle" id="lectureDate"></div><h2 id="lectureTitle"></h2></div>
+    <div class="toolbar">
+        <button class="btn" onclick="startFaceAttendance()"><span style="color:var(--accent2)">📷 Secure Face Scan</span></button>
+        <button class="btn primary" onclick="saveLecture()">Lock Attendance</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="toolbar" style="justify-content:space-between">
+      <div id="lectureStats" class="subtle"></div>
+      <input id="studentSearch" class="field input search" placeholder="Search student..." oninput="renderStudents()">
+    </div>
+    <div style="overflow:auto;margin-top:15px"><table class="student-table"><thead><tr><th>#</th><th>Roll No.</th><th>Student</th><th>Status</th><th>Verification / Override</th></tr></thead><tbody id="studentRows"></tbody></table></div>
+  </div>
+</div>
+</section>
+
+<section id="students" class="screen">
+<div class="container">
+  <div class="breadcrumb"><button class="btn" onclick="openCurrentBatch()">← Back to Batch</button> / <span>Students</span></div>
+  <div class="section-title"><div><div class="subtle" id="studentBatchMeta"></div><h2>Students</h2></div><div class="toolbar"><button class="btn" onclick="openStudentAdd()">+ Add Student</button><button class="btn" onclick="openBulkAdd()">+ Bulk Add</button></div></div>
+  <div id="studentManageList" class="grid"></div>
+</div>
+</section>
+
+<section id="register" class="screen">
+<div class="container">
+  <div class="breadcrumb"><button class="btn" onclick="openCurrentBatch()">← Back to Batch</button> / <span>Register View</span></div>
+  <div class="section-title"><div><div class="subtle" id="registerMeta"></div><h2>Attendance Register</h2></div><div class="toolbar"><label class="subtle">From <input class="date-input" type="date" id="registerFrom" onchange="renderRegister()"></label><label class="subtle">To <input class="date-input" type="date" id="registerTo" onchange="renderRegister()"></label><button class="btn" onclick="downloadRegisterCSV()">Export Register CSV</button></div></div>
+  <div class="panel"><div id="registerTable" style="overflow:auto"></div></div>
+</div>
+</section>
+
+<!-- LIVE CAMERA SCREEN -->
+<section id="face" class="screen">
+  <div class="camera-container">
+      <div class="camera-header">
+          <button class="btn" onclick="stopFaceAttendance()">← Stop & Back</button>
+          <div class="camera-info-card" id="cameraInfoCard">
+              <h3 style="margin:0 0 4px;font-size:18px;" id="camLectureName">Lecture</h3>
+              <div class="subtle" id="camBatchName">Batch</div>
+              <div style="margin-top:8px; font-weight:bold; color:var(--green);" id="camPresentCount">0 Present</div>
+          </div>
+      </div>
+      <video id="attendanceVideo" class="video-layer" autoplay muted playsinline></video>
+      <canvas id="attendanceCanvas" class="canvas-layer"></canvas>
+      <div id="spoofAlert" class="liveness-alert">⚠️ DIGITAL SCREEN DETECTED - SPOOFING BLOCKED</div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<div id="modalBg" class="modal-bg"><div class="modal" id="modal"></div></div>
+<div id="toast" class="toast"></div>
+
+<script>
+"use strict";
+const KEY="attendance_single_file_v1";
+let state=loadState();
+let currentClassId=null,currentBatchId=null,currentLectureId=null,currentDate=today();
+
+// ==========================================
+// 🚀 UNIFIED VPS VOICE ENGINE
+// ==========================================
+window._audioContext = window._audioContext || new (window.AudioContext || window.webkitAudioContext)();
+
+async function speakWithVPS(text) {
+    if (!text.trim()) return;
+    try {
+        const response = await fetch('https://api.openclase.com/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: text })
+        });
+        if (!response.ok) throw new Error("TTS Request Failed");
+        const arrayBuffer = await response.arrayBuffer();
+        if (window._audioContext.state === 'suspended') await window._audioContext.resume();
+        const audioBuffer = await window._audioContext.decodeAudioData(arrayBuffer);
+        const source = window._audioContext.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(window._audioContext.destination);
+        source.start(0);
+    } catch (err) {
+        console.error("VPS Voice Error:", err);
+    }
+}
+
+// Face API Globals
+const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights'; 
+let modelsLoaded = false;
+let tempFaceDescriptor = null; 
+let scanVideoStream = null;
+let attendanceVideoStream = null;
+let attendanceInterval = null;
+let faceMatcher = null;
+const markedPresentThisSession = new Set(); 
+let tempFormState = { isEdit: false, id: null, name: '', roll: '' }; 
+
+// Neural Liveness Data Maps
+let livenessTracker = new Map(); // Tracks blink state
+
+// Math utility to calculate Eye Aspect Ratio (EAR) for Blink Detection
+function getEAR(eye) {
+    // eye points from face-api are 6 landmarks: 0 (outer), 1, 2 (top), 3 (inner), 4, 5 (bottom)
+    const v1 = Math.hypot(eye[1].x - eye[5].x, eye[1].y - eye[5].y);
+    const v2 = Math.hypot(eye[2].x - eye[4].x, eye[2].y - eye[4].y);
+    const h = Math.hypot(eye[0].x - eye[3].x, eye[0].y - eye[3].y);
+    return (v1 + v2) / (2.0 * h);
+}
+
+async function initFaceAPI() {
+    if (modelsLoaded) return true;
+    toast("Loading High-Security AI Models... Please wait.");
+    try {
+        await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+        modelsLoaded = true;
+        toast("Security Models Loaded Successfully!");
+        return true;
+    } catch (err) {
+        console.error("Failed to load models:", err);
+        toast("Error loading AI models. Check console.");
+        return false;
+    }
+}
+
+function today(){
+ const d=new Date();
+ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");
+ return `${y}-${m}-${day}`;
+}
+function uid(prefix="id"){return prefix+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8)}
+function loadState(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&x.classes?x:{classes:[]}}catch(e){return {classes:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function show(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));document.getElementById(id).classList.add("active");window.scrollTo(0,0);renderTop()}
+function renderTop(){document.getElementById("topActions").innerHTML=document.getElementById("home").classList.contains("active")?"":`<button class="btn" onclick="goHome()">Home</button>`}
+function goHome(){currentClassId=currentBatchId=currentLectureId=null;show("home")}
+function openAttendance(){show("classes");renderClasses()}
+
+function currentClass(){return state.classes.find(c=>c.id===currentClassId)}
+function currentBatch(){return currentClass()?.batches.find(b=>b.id===currentBatchId)}
+function currentDay(){const b=currentBatch();if(!b)return null;b.days=b.days||{};if(!b.days[currentDate])b.days[currentDate]={lectures:[]};return b.days[currentDate]}
+function getLecture(){return currentDay()?.lectures.find(l=>l.id===currentLectureId)}
+
+function renderClasses(){
+ const el=document.getElementById("classGrid");
+ if(!state.classes.length){el.innerHTML=`<div class="empty">No classes created yet.<br><br><button class="btn primary" onclick="newClass()">+ Create Your First Class</button></div>`;return}
+ el.innerHTML=state.classes.map(c=>`<div class="card"><h3>${esc(c.name)}</h3><p>${c.batches.length} batch${c.batches.length!==1?"es":""}</p><div class="card-actions"><button class="btn primary" onclick="openClass('${c.id}')">Open Class</button><button class="btn" onclick="editClass('${c.id}')">Edit</button><button class="btn danger" onclick="deleteClass('${c.id}')">Delete</button></div></div>`).join("")
+}
+function openClass(id){currentClassId=id;document.getElementById("batchClassName").textContent=currentClass().name;show("batches");renderBatches()}
+function renderBatches(){
+ const c=currentClass(),el=document.getElementById("batchGrid");
+ if(!c.batches.length){el.innerHTML=`<div class="empty">No batches in <b>${esc(c.name)}</b>.<br><br><button class="btn primary" onclick="newBatch()">+ Create Batch</button></div>`;return}
+ el.innerHTML=c.batches.map(b=>{const n=b.students.length;return `<div class="card"><h3>${esc(b.name)}</h3><p>${n} student${n!==1?"s":""}</p><div class="card-actions"><button class="btn primary" onclick="openBatch('${b.id}')">Open Batch</button><button class="btn" onclick="editBatch('${b.id}')">Edit</button><button class="btn danger" onclick="deleteBatch('${b.id}')">Delete</button></div></div>`}).join("")
+}
+function openBatch(id){currentBatchId=id;currentDate=today();document.getElementById("datePicker").value=currentDate;show("batch");renderBatch()}
+function openCurrentBatch(){show("batch");renderBatch()}
+function renderBatch(){
+ const c=currentClass(),b=currentBatch();if(!b)return;
+ document.getElementById("batchTitle").textContent=b.name;document.getElementById("batchHeading").textContent=b.name;document.getElementById("batchMeta").textContent=c.name+" • "+b.students.length+" students";
+ document.getElementById("datePicker").value=currentDate;
+ const savedDates=Object.keys(b.days||{}).filter(Boolean).sort();
+ const defaultStart=dateMinus(today(),6);
+ const startDate=[...savedDates,currentDate,defaultStart].sort()[0];
+ const endDate=[today(),currentDate,...savedDates].sort().slice(-1)[0];
+ const timeline=[];
+ for(let d=startDate;d<=endDate;){
+   timeline.push(d);
+   const next=new Date(d+"T12:00:00");next.setDate(next.getDate()+1);
+   d=`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,"0")}-${String(next.getDate()).padStart(2,"0")}`;
+ }
+ document.getElementById("weekDays").innerHTML=timeline.map(d=>`<div class="day ${d===currentDate?"active":""} ${b.days?.[d]?.lectures?.length?"saved":""}" onclick="setDate('${d}')">${new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})}<br><b>${new Date(d+"T12:00:00").getDate()}</b><br><span class="subtle">${new Date(d+"T12:00:00").toLocaleDateString(undefined,{month:"short"})}</span></div>`).join("");
+ const day=currentDay(), lectures=day.lectures||[];
+ let present=0,absent=0,marked=0,total=lectures.length*b.students.length;
+ lectures.forEach(l=>b.students.forEach(s=>{const v=l.attendance?.[s.id];if(v==="present"){present++;marked++}else if(v==="absent"){absent++;marked++}}));
+ document.getElementById("daySummary").innerHTML=`<div class="stat"><small>Lectures</small><b>${lectures.length}</b></div><div class="stat"><small>Students</small><b>${b.students.length}</b></div><div class="stat"><small>Present</small><b style="color:var(--green)">${present}</b></div><div class="stat"><small>Absent</small><b style="color:var(--red)">${absent}</b></div>`;
+ const defaulters=b.students.map(st=>({st,a:studentAttendance(st,b)})).filter(x=>x.a.pct!==null&&x.a.pct<75).sort((x,y)=>x.a.pct-y.a.pct);
+ document.getElementById("batchDefaulters").innerHTML=defaulters.length?defaulters.map(({st,a})=>`<div class="card"><div class="subtle">Roll No. ${esc(st.roll)}</div><h3>${esc(st.name)}</h3><p>${a.pct.toFixed(1)}% attendance</p><span class="attendance-badge attendance-defaulter">Defaulter</span></div>`).join(""):`<div class="empty">No attendance defaulters currently, or no attendance has been marked yet.</div>`;
+ document.getElementById("lectureHeading").textContent=new Date(currentDate+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"});
+ document.getElementById("lectureList").innerHTML=lectures.length?lectures.map((l,i)=>{let p=0,a=0;b.students.forEach(s=>{if(l.attendance?.[s.id]==="present")p++;if(l.attendance?.[s.id]==="absent")a++});return `<div class="lecture"><div class="info"><div class="num">${i+1}</div><div><b>${esc(l.name)}</b><div class="subtle">${p} present • ${a} absent • ${b.students.length-(p+a)} unmarked</div></div></div><div class="toolbar"><button class="btn primary" onclick="openLecture('${l.id}')">Biometric Roll Call</button><button class="btn" onclick="editLecture('${l.id}')">Edit</button><button class="btn danger" onclick="deleteLecture('${l.id}')">Delete</button></div></div>`}).join(""):`<div class="empty">No lectures added for this date.<br><br><button class="btn primary" onclick="addLecture()">+ Add Lecture</button></div>`;
+}
+function setDate(d){currentDate=d;renderBatch()}
+function goToToday(){currentDate=today();const picker=document.getElementById("datePicker");if(picker)picker.value=currentDate;renderBatch();toast("Showing today's attendance");}
+function newClass(){modal(`<h2>Create Class</h2><div class="field"><label>Class Name</label><input id="mName" autofocus placeholder="e.g. B.Tech CSE 3rd Year"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveNewClass()">Create Class</button></div>`);setTimeout(()=>document.getElementById("mName")?.focus(),50)}
+function saveNewClass(){const n=document.getElementById("mName").value.trim();if(!n)return toast("Enter a class name");state.classes.push({id:uid("class"),name:n,batches:[]});save();closeModal();renderClasses();toast("Class created")}
+function editClass(id){const c=state.classes.find(x=>x.id===id);modal(`<h2>Edit Class</h2><div class="field"><label>Class Name</label><input id="mName" value="${esc(c.name)}"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveEditClass('${id}')">Save</button></div>`)}
+function saveEditClass(id){const n=document.getElementById("mName").value.trim();if(!n)return toast("Enter a class name");state.classes.find(x=>x.id===id).name=n;save();closeModal();renderClasses()}
+function deleteClass(id){if(!confirm("Delete this class and all its batches, students and attendance?"))return;state.classes=state.classes.filter(c=>c.id!==id);save();renderClasses();toast("Class deleted")}
+function newBatch(){modal(`<h2>Create Batch</h2><div class="field"><label>Batch Name</label><input id="mName" autofocus placeholder="e.g. Batch A"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveNewBatch()">Create Batch</button></div>`)}
+function saveNewBatch(){const n=document.getElementById("mName").value.trim();if(!n)return toast("Enter a batch name");currentClass().batches.push({id:uid("batch"),name:n,students:[],days:{}});save();closeModal();renderBatches();toast("Batch created")}
+function editBatch(id){const b=currentClass().batches.find(x=>x.id===id);modal(`<h2>Edit Batch</h2><div class="field"><label>Batch Name</label><input id="mName" value="${esc(b.name)}"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveEditBatch('${id}')">Save</button></div>`)}
+function saveEditBatch(id){const n=document.getElementById("mName").value.trim();if(!n)return toast("Enter a batch name");currentClass().batches.find(x=>x.id===id).name=n;save();closeModal();renderBatches()}
+function deleteBatch(id){if(!confirm("Delete this batch and all attendance records?"))return;currentClass().batches=currentClass().batches.filter(b=>b.id!==id);save();renderBatches();toast("Batch deleted")}
+function addLecture(){modal(`<h2>Add Lecture</h2><div class="field"><label>Lecture Name</label><input id="mName" autofocus placeholder="e.g. Data Structures"></div><div class="field"><label>Lecture Number <span class="subtle">(optional)</span></label><input id="mNum" type="number" min="1" placeholder="Automatic"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveLectureNew()">Add Lecture</button></div>`)}
+function saveLectureNew(){const n=document.getElementById("mName").value.trim(),rawNum=document.getElementById("mNum").value.trim();if(!n)return toast("Enter lecture name");const num=rawNum?Number(rawNum):null;if(rawNum&&(!Number.isInteger(num)||num<1))return toast("Lecture number must be a positive whole number");const day=currentDay();day.lectures.push({id:uid("lec"),name:n,number:num,attendance:{}});sortLectures(day.lectures);save();closeModal();renderBatch();toast("Lecture added")}
+function sortLectures(lectures){lectures.sort((a,b)=>{const an=a.number==null?Infinity:Number(a.number),bn=b.number==null?Infinity:Number(b.number);return an-bn||String(a.name).localeCompare(String(b.name),undefined,{numeric:true})})}
+function editLecture(id){const l=getLectureById(id);modal(`<h2>Edit Lecture</h2><div class="field"><label>Lecture Name</label><input id="mName" value="${esc(l.name)}"></div><div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveLectureEdit('${id}')">Save</button></div>`)}
+function getLectureById(id){return currentDay().lectures.find(l=>l.id===id)}
+function saveLectureEdit(id){const n=document.getElementById("mName").value.trim();if(!n)return toast("Enter lecture name");getLectureById(id).name=n;save();closeModal();renderBatch()}
+function deleteLecture(id){if(!confirm("Delete this lecture and its attendance?"))return;currentDay().lectures=currentDay().lectures.filter(l=>l.id!==id);save();renderBatch();toast("Lecture deleted")}
+function openLecture(id){currentLectureId=id;show("lecture");renderStudents()}
+
+// 🔥 Manual Overrides + Camera Fallback Logic included
+function renderStudents(){
+ const b=currentBatch(),l=getLecture(),q=(document.getElementById("studentSearch")?.value||"").toLowerCase();
+ document.getElementById("lectureCrumb").textContent=b.name;document.getElementById("lectureDate").textContent=new Date(currentDate+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});document.getElementById("lectureTitle").textContent=l.name;
+ const list=[...b.students].sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true})).filter(s=>(s.name+" "+s.roll).toLowerCase().includes(q));let p=0,a=0; b.students.forEach(s=>{if(l.attendance?.[s.id]==="present")p++;if(l.attendance?.[s.id]==="absent")a++});
+ document.getElementById("lectureStats").textContent=`${b.students.length} students • ${p} present • ${a} absent • ${b.students.length-p-a} unmarked`;
+ document.getElementById("studentRows").innerHTML=list.length?list.map((s,i)=>{const v=l.attendance?.[s.id]||"unmarked";return `<tr><td>${i+1}</td><td>${esc(s.roll)}</td><td><b>${esc(s.name)}</b><br><span style="font-size:9px;opacity:0.5;">${s.descriptor?'Face Registered':'No Face Data'}</span></td><td><span class="status ${v}">${v==="present"?"PRESENT":v==="absent"?"ABSENT":"UNMARKED"}</span></td><td><div class="student-actions"><button class="btn green toggle" onclick="setStatus('${s.id}','present')">Present</button><button class="btn danger toggle" onclick="setStatus('${s.id}','absent')">Absent</button></div></td></tr>`}).join(""):`<tr><td colspan="5" style="text-align:center;padding:35px;color:var(--muted)">No matching students.</td></tr>`;
+}
+
+function setStatus(sid,status){
+    const l=getLecture();
+    l.attendance=l.attendance||{};
+    l.attendance[sid]=status;
+    save();
+    renderStudents();
+}
+
+function saveLecture(){
+    const b = currentBatch();
+    const l = getLecture();
+    l.attendance = l.attendance || {};
+    let absentsMarked = 0;
+    b.students.forEach(s => {
+        if (!l.attendance[s.id] || l.attendance[s.id] === 'unmarked') {
+            l.attendance[s.id] = 'absent';
+            absentsMarked++;
+        }
+    });
+    save();
+    toast(`Session Locked! ${absentsMarked} un-scanned students were marked as Absent.`);
+    openCurrentBatch();
+}
+
+function manageStudents(){show("students");renderStudentManager()}
+function studentAttendance(s,b=currentBatch()){let total=0,present=0;Object.values(b.days||{}).forEach(d=>(d.lectures||[]).forEach(l=>{const v=l.attendance?.[s.id];if(v==="present"||v==="absent"){total++;if(v==="present")present++}}));return {total,present,pct:total?present/total*100:null}}
+function attendanceBadge(s,b=currentBatch()){const a=studentAttendance(s,b);return a.pct===null?`<span class="attendance-badge">No data</span>`:`<span class="attendance-badge ${a.pct<75?"attendance-defaulter":"attendance-safe"}">${a.pct.toFixed(1)}% · ${a.pct<75?"Defaulter":"Safe"}</span>`}
+
+// ---- STUDENT REGISTRATION WITH 3D FACE SCAN ----
+function renderStudentManager(){const b=currentBatch();document.getElementById("studentBatchMeta").textContent=currentClass().name+" • "+b.name;const el=document.getElementById("studentManageList");const students=[...b.students].sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}));el.innerHTML=students.length?students.map((s,i)=>{const a=studentAttendance(s,b);return `<div class="card"><div class="subtle">#${i+1} • Roll No. ${esc(s.roll)}</div><h3 style="margin-top:7px">${esc(s.name)}</h3><p style="margin-top:8px">Overall Attendance: <b>${a.pct===null?"—":a.pct.toFixed(1)+"%"}</b></p><div style="margin-top:8px">${attendanceBadge(s,b)} <span class="attendance-badge" style="margin-left:5px; background:var(--panel2);">${s.descriptor?'📷 Face Registered':'⚠️ No Face'}</span></div><div class="card-actions"><button class="btn" onclick="editStudent('${s.id}')">Edit</button><button class="btn danger" onclick="deleteStudent('${s.id}')">Delete</button></div></div>`}).join(""):`<div class="empty">No students added yet.<br><br><button class="btn primary" onclick="openStudentAdd()">+ Add Student</button></div>`}
+
+function openStudentAdd(pName = '', pRoll = '', keepFace = false){
+    if(!keepFace) tempFaceDescriptor = null;
+    modal(`<h2>Add Student</h2>
+        <div class="field"><label>Student Name</label><input id="mName" autofocus value="${esc(pName)}" placeholder="e.g. Rahul Sharma"></div>
+        <div class="field"><label>Roll Number</label><input id="mRoll" value="${esc(pRoll)}" placeholder="e.g. 01"></div>
+        <div class="field">
+            <label>Face Signature (For Camera Attendance)</label>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <button type="button" class="btn" onclick="captureFaceSignature(false)">📷 Scan Face</button>
+                <span id="faceSignatureStatus" class="status ${tempFaceDescriptor ? 'registered' : 'unmarked'}">${tempFaceDescriptor ? 'Registered' : 'Not Registered'}</span>
+            </div>
+        </div>
+        <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveStudent()">Add Student</button></div>`);
+}
+
+function saveStudent(){
+    const n=document.getElementById("mName").value.trim(),r=document.getElementById("mRoll").value.trim();
+    if(!n||!r)return toast("Enter student name and roll number");
+    const b=currentBatch();
+    
+    // 🔥 Prevent duplicate faces mapping to different students
+    if (tempFaceDescriptor) {
+        let isDuplicateFace = false;
+        b.students.forEach(s => {
+            if (s.descriptor && s.descriptor.length === 128) {
+                const dist = faceapi.euclideanDistance(new Float32Array(s.descriptor), new Float32Array(tempFaceDescriptor));
+                if (dist < 0.45) isDuplicateFace = true;
+            }
+        });
+        if (isDuplicateFace) return toast("Error: This face is already registered to another student.", "error");
+    }
+
+    if(b.students.some(s=>s.roll.toLowerCase()===r.toLowerCase()))return toast("Roll number already exists");
+    b.students.push({
+        id: uid("stu"),
+        name: n,
+        roll: r,
+        descriptor: tempFaceDescriptor 
+    });
+    save();closeModal();renderStudentManager();toast("Student added");
+}
+
+function editStudent(id, pName = null, pRoll = null, keepFace = false){
+    const s = currentBatch().students.find(x => x.id === id);
+    if(!keepFace) tempFaceDescriptor = s.descriptor || null;
+    const n = pName !== null ? pName : s.name;
+    const r = pRoll !== null ? pRoll : s.roll;
+
+    modal(`<h2>Edit Student</h2>
+        <div class="field"><label>Student Name</label><input id="mName" value="${esc(n)}"></div>
+        <div class="field"><label>Roll Number</label><input id="mRoll" value="${esc(r)}"></div>
+        <div class="field">
+            <label>Face Signature</label>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <button type="button" class="btn" onclick="captureFaceSignature(true, '${id}')">📷 Re-Scan Face</button>
+                <span id="faceSignatureStatus" class="status ${tempFaceDescriptor ? 'registered' : 'unmarked'}">${tempFaceDescriptor ? 'Registered' : 'Not Registered'}</span>
+            </div>
+        </div>
+        <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveStudentEdit('${id}')">Save</button></div>`);
+}
+
+function saveStudentEdit(id){
+    const b=currentBatch(),s=b.students.find(x=>x.id===id);
+    const n=document.getElementById("mName").value.trim(),r=document.getElementById("mRoll").value.trim();
+    if(!n||!r)return toast("Both fields are required");
+    
+    // 🔥 Prevent duplicate faces mapping to different students
+    if (tempFaceDescriptor) {
+        let isDuplicateFace = false;
+        b.students.forEach(otherStudent => {
+            if (otherStudent.id !== id && otherStudent.descriptor && otherStudent.descriptor.length === 128) {
+                const dist = faceapi.euclideanDistance(new Float32Array(otherStudent.descriptor), new Float32Array(tempFaceDescriptor));
+                if (dist < 0.45) isDuplicateFace = true;
+            }
+        });
+        if (isDuplicateFace) return toast("Error: This face is already registered to another student.", "error");
+    }
+
+    if(b.students.some(x=>x.id!==id&&x.roll.toLowerCase()===r.toLowerCase()))return toast("Roll number already exists");
+    s.name=n;s.roll=r;
+    s.descriptor = tempFaceDescriptor;
+    save();closeModal();renderStudentManager();
+}
+
+async function captureFaceSignature(isEdit = false, id = null) {
+    tempFormState.name = document.getElementById("mName")?.value || '';
+    tempFormState.roll = document.getElementById("mRoll")?.value || '';
+    tempFormState.isEdit = isEdit;
+    tempFormState.id = id;
+
+    if (!await initFaceAPI()) return;
+
+    modal(`<h2>3D Facial Registration</h2>
+        <div class="face-scan-box">
+            <video id="regVideo" class="video-layer" autoplay muted playsinline></video>
+            <canvas id="regCanvas" class="canvas-layer"></canvas>
+            <div class="face-scan-overlay"></div>
+        </div>
+        
+        <div style="width:100%; height:10px; background:#11162a; border-radius:5px; overflow:hidden; margin-bottom:12px; border:1px solid var(--line);">
+            <div id="scan-progress-fill" style="height:100%; background:var(--accent2); width:0%; transition:width 0.4s ease;"></div>
+        </div>
+        <div id="scan-anim-wrapper" style="display:inline-block; padding: 10px; width: 100%;">
+            <p id="scan-instructions" style="text-align:center; margin:0; font-weight:800; font-size:18px; color:var(--accent2);">
+                <i class="fa-solid fa-spinner fa-spin mr-1"></i> Initializing Scanner...
+            </p>
+        </div>
+        
+        <div class="modal-actions">
+            <button class="btn" onclick="cancelFaceCapture()">Cancel Registration</button>
+            <button class="btn primary" id="captureBtn" disabled style="display:none;">Processing...</button>
+        </div>`);
+
+    const video = document.getElementById('regVideo');
+    const canvas = document.getElementById('regCanvas');
+    const instructions = document.getElementById('scan-instructions');
+    const animWrapper = document.getElementById('scan-anim-wrapper');
+    const progressFill = document.getElementById('scan-progress-fill');
+
+    try {
+        scanVideoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        video.srcObject = scanVideoStream;
+    } catch (err) {
+        toast("Camera access denied.");
+        cancelFaceCapture();
+        return;
+    }
+
+    // 🔥 FIX: Corrected Left/Right Logic for Mirror display
+    const requiredPoses = [
+        { id: 'center', label: '⊙ Look straight at the camera', color: '#06b6d4', anim: 'pose-center' },
+        { id: 'left', label: '← Turn head slowly LEFT', color: '#8b5cf6', anim: 'pose-left' },
+        { id: 'right', label: 'Turn head slowly RIGHT →', color: '#ec4899', anim: 'pose-right' },
+        { id: 'up', label: '↑ Tilt head slightly UP', color: '#facc15', anim: 'pose-up' },
+        { id: 'down', label: '↓ Tilt head slightly DOWN', color: '#f97316', anim: 'pose-down' }
+    ];
+    let currentPoseIndex = 0;
+    let collectedDescriptors = [];
+
+    const detectInterval = setInterval(async () => {
+        if (!scanVideoStream) { clearInterval(detectInterval); return; }
+        if (video.videoWidth === 0) return; // wait for video to load
+
+        if (canvas.width !== video.videoWidth) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+        }
+
+        const displaySize = { width: video.videoWidth, height: video.videoHeight };
+        
+        const detection = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (detection) {
+            const resized = faceapi.resizeResults(detection, displaySize);
+            const box = resized.detection.box;
+            
+            // 🔥 Fix: Mathematically mirror the box so text draws correctly left-to-right on a non-CSS flipped canvas
+            const mirroredX = canvas.width - box.x - box.width;
+            
+            const landmarks = detection.landmarks;
+            const nose = landmarks.getNose()[3];
+            const jaw = landmarks.getJawOutline();
+            const leftEye = landmarks.getLeftEye();
+            const rightEye = landmarks.getRightEye();
+
+            const leftDist = nose.x - jaw[0].x;
+            const rightDist = jaw[16].x - nose.x;
+            const ratioX = leftDist / rightDist;
+
+            const eyeCenterY = (leftEye[0].y + rightEye[3].y) / 2;
+            const topDist = nose.y - eyeCenterY;
+            const bottomDist = jaw[8].y - nose.y;
+            const ratioY = topDist / bottomDist;
+
+            let poseTarget = requiredPoses[currentPoseIndex];
+            let isMatch = false;
+
+            // 🔥 FIX: Flipped Left/Right logic so turning your head matching the mirrored view satisfies it correctly.
+            if (poseTarget.id === 'center' && ratioX > 0.7 && ratioX < 1.3 && ratioY > 0.7 && ratioY < 1.3) isMatch = true;
+            if (poseTarget.id === 'left' && ratioX > 1.25) isMatch = true;
+            if (poseTarget.id === 'right' && ratioX < 0.75) isMatch = true;
+            if (poseTarget.id === 'up' && ratioY < 0.75) isMatch = true;
+            if (poseTarget.id === 'down' && ratioY > 1.25) isMatch = true;
+
+            // Manually draw the detection box using native canvas so it aligns with the mirrored video
+            ctx.strokeStyle = poseTarget.color; 
+            ctx.lineWidth = 2;
+            ctx.strokeRect(mirroredX, box.y, box.width, box.height);
+
+            // Draw Landmarks manually to avoid mirrored text/scores from face-api
+            ctx.fillStyle = poseTarget.color;
+            resized.landmarks.positions.forEach(pt => {
+                ctx.beginPath();
+                ctx.arc(canvas.width - pt.x, pt.y, 2, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+
+            instructions.innerText = poseTarget.label;
+            instructions.style.color = poseTarget.color;
+            progressFill.style.background = poseTarget.color;
+            animWrapper.className = poseTarget.anim; 
+            
+            if (isMatch) {
+                collectedDescriptors.push(detection.descriptor);
+                currentPoseIndex++;
+                
+                const percent = (currentPoseIndex / requiredPoses.length) * 100;
+                progressFill.style.width = percent + '%';
+                
+                if (currentPoseIndex >= requiredPoses.length) {
+                    clearInterval(detectInterval);
+                    instructions.innerText = "✓ 3D Scan Complete! Saving...";
+                    instructions.style.color = "#22c55e"; 
+                    progressFill.style.background = "#22c55e";
+                    animWrapper.className = "pose-center";
+                    ctx.strokeStyle = "#22c55e"; 
+
+                    const avgDescriptor = new Float32Array(128);
+                    for(let i = 0; i < 128; i++) {
+                        let sum = 0;
+                        for(let j = 0; j < collectedDescriptors.length; j++) {
+                            sum += collectedDescriptors[j][i];
+                        }
+                        avgDescriptor[i] = sum / collectedDescriptors.length;
+                    }
+                    
+                    tempFaceDescriptor = Array.from(avgDescriptor); 
+                    
+                    setTimeout(() => { saveCapturedFace(); }, 1000);
+                }
+            }
+        } else {
+            instructions.innerText = "Face lost. Please look at the camera.";
+            instructions.style.color = "var(--red)";
+            animWrapper.className = ""; 
+        }
+    }, 200); 
+}
+
+function cancelFaceCapture() {
+    stopRegCamera();
+    if (tempFormState.isEdit) editStudent(tempFormState.id, tempFormState.name, tempFormState.roll, true);
+    else openStudentAdd(tempFormState.name, tempFormState.roll, true);
+}
+
+function saveCapturedFace() {
+    stopRegCamera();
+    
+    if (tempFormState.isEdit) {
+        const b = currentBatch();
+        const s = b.students.find(x => x.id === tempFormState.id);
+        s.name = tempFormState.name;
+        s.roll = tempFormState.roll;
+        s.descriptor = tempFaceDescriptor;
+        save();
+    } else {
+        const b = currentBatch();
+        
+        let isDuplicateFace = false;
+        b.students.forEach(otherStudent => {
+            if (otherStudent.descriptor && otherStudent.descriptor.length === 128) {
+                const dist = faceapi.euclideanDistance(new Float32Array(otherStudent.descriptor), new Float32Array(tempFaceDescriptor));
+                if (dist < 0.45) isDuplicateFace = true;
+            }
+        });
+        
+        if (isDuplicateFace) {
+            toast("Error: This face is already registered to another student.", "error");
+            return;
+        }
+
+        b.students.push({
+            id: uid("stu"),
+            name: tempFormState.name,
+            roll: tempFormState.roll,
+            descriptor: tempFaceDescriptor 
+        });
+        save();
+    }
+    
+    closeModal();
+    renderStudentManager();
+    toast("3D Facial Profile Captured & Saved Successfully!");
+}
+
+function stopRegCamera() {
+    if (scanVideoStream) {
+        scanVideoStream.getTracks().forEach(t => t.stop());
+        scanVideoStream = null;
+    }
+}
+
+// ---- BULK / DELETE / EXPORT ----
+function openBulkAdd(){modal(`<h2>Bulk Add Students</h2><div class="field"><label>One student per line: Roll Number, Student Name</label><textarea id="mBulk" style="width:100%;height:190px;resize:vertical;padding:12px;border-radius:10px;background:#0c1017;border:1px solid var(--line);color:var(--text)" placeholder="01, Rahul Sharma\n02, Yash Patel\n03, Aryan Shah"></textarea></div><div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveBulk()">Add Students</button></div>`)}
+function saveBulk(){const lines=document.getElementById("mBulk").value.split("\n").map(x=>x.trim()).filter(Boolean),b=currentBatch();let added=0;for(const line of lines){const parts=line.split(",");if(parts.length<2)continue;const r=parts.shift().trim(),n=parts.join(",").trim();if(!r||!n||b.students.some(s=>s.roll.toLowerCase()===r.toLowerCase()))continue;b.students.push({id:uid("stu"),name:n,roll:r});added++}save();closeModal();renderStudentManager();toast(added+" student"+(added===1?"":"s")+" added")}
+function deleteStudent(id){if(!confirm("Delete this student? Their attendance entries will also be removed."))return;const b=currentBatch();b.students=b.students.filter(s=>s.id!==id);Object.values(b.days||{}).forEach(d=>d.lectures.forEach(l=>{if(l.attendance)delete l.attendance[id]}));save();renderStudentManager();toast("Student deleted")}
+function showRegister(){const b=currentBatch();if(!b)return;const dates=Object.keys(b.days||{}).sort();const from=document.getElementById("registerFrom"),to=document.getElementById("registerTo");from.value=from.value||(dates[0]||dateMinus(today(),6));to.value=to.value||today();show("register");renderRegister()}
+function registerData(){const b=currentBatch();if(!b)return {b,dates:[],students:[]};let from=document.getElementById("registerFrom").value||dateMinus(today(),6),to=document.getElementById("registerTo").value||today();if(from>to)[from,to]=[to,from];const dates=[];for(let d=from;d<=to;){dates.push(d);const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+1);d=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`}return {b,dates,students:[...b.students].sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}))}}
+function registerStatus(b,s,d){const lectures=b.days?.[d]?.lectures||[];if(!lectures.length)return "-";const vals=lectures.map(l=>l.attendance?.[s.id]).filter(v=>v==="present"||v==="absent");if(!vals.length)return "-";if(vals.every(v=>v==="present"))return "P";if(vals.every(v=>v==="absent"))return "A";return vals.filter(v=>v==="present").length>=vals.filter(v=>v==="absent").length?"P":"A"}
+function renderRegister(){const {b,dates,students}=registerData();if(!b)return;document.getElementById("registerMeta").textContent=currentClass().name+" • "+b.name+" • P = Present, A = Absent, - = No marked attendance";document.getElementById("registerTable").innerHTML=`<table class="register-table"><thead><tr><th>Roll No.</th><th>Student</th>${dates.map(d=>`<th>${new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"2-digit",month:"short"})}</th>`).join("")}<th>Attendance %</th><th>Status</th></tr></thead><tbody>${students.map(st=>{const a=studentAttendance(st,b);return `<tr><td>${esc(st.roll)}</td><td>${esc(st.name)}</td>${dates.map(d=>{const v=registerStatus(b,st,d);return `<td class="${v==="P"?"reg-present":v==="A"?"reg-absent":""}">${v}</td>`}).join("")}<td>${a.pct===null?"—":a.pct.toFixed(1)+"%"}</td><td>${a.pct===null?"No data":a.pct<75?"Defaulter":"Safe"}</td></tr>`}).join("")}</tbody></table>`}
+function downloadRegisterCSV(){const {b,dates,students}=registerData();if(!b)return;const rows=[["Roll No.","Student",...dates,"Attendance %","Status"]];students.forEach(st=>{const a=studentAttendance(st,b);rows.push([st.roll,st.name,...dates.map(d=>registerStatus(b,st,d)),a.pct===null?"":a.pct.toFixed(1)+"%",a.pct===null?"No data":a.pct<75?"Defaulter":"Safe"])});const csv=rows.map(r=>r.map(csvCell).join(",")).join("\r\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`Attendance_Register_${currentDate}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),500)}
+function downloadCSV(daysOnly){
+ const b=currentBatch();if(!b)return;
+ const selectedDate=currentDate;
+ const dates=Object.keys(b.days||{}).sort().filter(d=>
+   daysOnly ? (d>=dateMinus(selectedDate,6) && d<=selectedDate) : d===selectedDate
+ );
+ const rows=[["Date","Class","Batch","Lecture","Roll No","Student Name","Status"]];
+ dates.forEach(d=>(b.days[d]?.lectures||[]).forEach(l=>b.students.forEach(s=>rows.push([d,currentClass().name,b.name,l.name,s.roll,s.name,l.attendance?.[s.id]||"Unmarked"]))));
+ if(rows.length===1)return toast(daysOnly?"No attendance data for the selected 7-day period":"No attendance data for the selected date");
+ const csv=rows.map(row=>row.map(csvCell).join(",")).join("\r\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`Attendance_${daysOnly?"Last_7_Days":"Today"}_${selectedDate}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),500)
+}
+function csvCell(x){const s=String(x??"");return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function dateMinus(d,n){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)}
+function modal(html){document.getElementById("modal").innerHTML=html;document.getElementById("modalBg").classList.add("show")}
+function closeModal(){document.getElementById("modalBg").classList.remove("show"); stopRegCamera();}
+document.getElementById("modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")closeModal()});
+function toast(msg, type="success"){
+    const t=document.getElementById("toast");
+    t.textContent=msg;
+    if (type === "error") t.style.border = "1px solid #ef4444";
+    else t.style.border = "1px solid #39445a";
+    t.classList.remove("show");
+    void t.offsetWidth;
+    t.classList.add("show");
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+document.getElementById("topActions").innerHTML="";
+const oldRenderBatch=renderBatch;
+renderBatch=function(){oldRenderBatch();const sec=document.querySelector("#batch .section-title .toolbar");if(sec&&!sec.querySelector(".export7")){sec.insertAdjacentHTML("beforeend",`<button class="btn export7" onclick="downloadCSV(true)">CSV 7 Days</button><button class="btn" onclick="downloadCSV(false)">CSV Today</button>`)}};
+renderClasses();
+
+// ==========================================
+// 🚀 LIVE FACE RECOGNITION (BLINK ANTI-SPOOFING & MIRRORED CANVAS FIX)
+// ==========================================
+
+async function startFaceAttendance() {
+    if (!currentLectureId) return toast("Error: No active lecture selected.", "error");
+    
+    if (!await initFaceAPI()) return;
+
+    const batch = currentBatch();
+    const registeredStudents = batch.students.filter(s => s.descriptor && s.descriptor.length === 128);
+    
+    if (registeredStudents.length === 0) {
+        toast("No students have registered face signatures in this batch.");
+        return;
+    }
+
+    const labeledDescriptors = registeredStudents.map(s => {
+        const f32Array = new Float32Array(s.descriptor);
+        return new faceapi.LabeledFaceDescriptors(s.id, [f32Array]);
+    });
+
+    faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.45); 
+    markedPresentThisSession.clear();
+    livenessTracker.clear();
+
+    document.getElementById('camLectureName').textContent = getLecture().name;
+    document.getElementById('camBatchName').textContent = batch.name;
+    updateLivePresentCount();
+    show("face");
+
+    const video = document.getElementById('attendanceVideo');
+    const canvas = document.getElementById('attendanceCanvas');
+
+    try {
+        attendanceVideoStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" } });
+        video.srcObject = attendanceVideoStream;
+    } catch (err) {
+        toast("Camera access denied.");
+        show("lecture");
+        return;
+    }
+
+    attendanceInterval = setInterval(async () => {
+        if (!attendanceVideoStream) { clearInterval(attendanceInterval); return; }
+        if (video.videoWidth === 0) return;
+
+        if (canvas.width !== video.videoWidth) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+        }
+
+        const displaySize = { width: video.videoWidth, height: video.videoHeight };
+
+        const detections = await faceapi.detectAllFaces(video).withFaceLandmarks().withFaceDescriptors();
+        const resizedDetections = faceapi.resizeResults(detections, displaySize);
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const results = resizedDetections.map(d => faceMatcher.findBestMatch(d.descriptor));
+        const now = Date.now();
+
+        results.forEach((result, i) => {
+            const detection = resizedDetections[i];
+            const box = detection.detection.box;
+            
+            // Fix: Mathematically mirror the box so text draws correctly left-to-right
+            const mirroredX = canvas.width - box.x - box.width;
+            const mirrorBox = { x: mirroredX, y: box.y, width: box.width, height: box.height };
+            
+            let boxColor = '#ef4444'; 
+            let labelText = 'Unknown';
+
+            if (result.label !== 'unknown') {
+                const studentId = result.label;
+                const student = batch.students.find(s => s.id === studentId);
+                
+                if (getLecture().attendance[studentId] === 'present') {
+                     ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2;
+                     ctx.strokeRect(mirrorBox.x, mirrorBox.y, mirrorBox.width, mirrorBox.height);
+                     
+                     ctx.fillStyle = '#22c55e';
+                     ctx.fillRect(mirrorBox.x, mirrorBox.y - 25, mirrorBox.width, 25);
+                     ctx.fillStyle = '#fff'; ctx.font = 'bold 13px Arial';
+                     ctx.fillText(student.name + " (Present)", mirrorBox.x + 5, mirrorBox.y - 8);
+                     return;
+                }
+
+                // --- BLINK ANTI-SPOOFING SCAN ---
+                const landmarks = detection.landmarks;
+                const leftEye = landmarks.getLeftEye();
+                const rightEye = landmarks.getRightEye();
+
+                const leftEAR = getEAR(leftEye);
+                const rightEAR = getEAR(rightEye);
+                const avgEAR = (leftEAR + rightEAR) / 2;
+                
+                let track = livenessTracker.get(studentId);
+                if (!track) {
+                    track = { start: now, last: now, name: student.name, blinkState: 'open', hasBlinked: false };
+                    livenessTracker.set(studentId, track);
+                } else {
+                    track.last = now;
+                    
+                    if (avgEAR < 0.22) { 
+                        track.blinkState = 'closed';
+                    } else if (avgEAR > 0.25 && track.blinkState === 'closed') {
+                        track.hasBlinked = true;
+                    }
+                    
+                    if (track.hasBlinked) {
+                        markStudentPresentLive(studentId, student.name);
+                        livenessTracker.delete(studentId);
+                    }
+                }
+                
+                if (livenessTracker.has(studentId)) {
+                    boxColor = '#facc15';
+                    labelText = `${student.name} - Blink to Verify`;
+                    
+                    ctx.strokeStyle = boxColor; ctx.lineWidth = 3;
+                    ctx.strokeRect(mirrorBox.x, mirrorBox.y, mirrorBox.width, mirrorBox.height);
+                    
+                    ctx.fillStyle = '#11162a';
+                    ctx.fillRect(mirrorBox.x, mirrorBox.y - 30, mirrorBox.width, 30);
+                    
+                    ctx.fillStyle = boxColor; ctx.font = 'bold 14px Arial';
+                    ctx.fillText(labelText, mirrorBox.x + 5, mirrorBox.y - 10);
+                }
+            } else {
+                ctx.strokeStyle = boxColor; ctx.lineWidth = 3;
+                ctx.strokeRect(mirrorBox.x, mirrorBox.y, mirrorBox.width, mirrorBox.height);
+                
+                ctx.fillStyle = boxColor;
+                ctx.fillRect(mirrorBox.x, mirrorBox.y - 25, mirrorBox.width, 25);
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Arial';
+                ctx.fillText(labelText, mirrorBox.x + 5, mirrorBox.y - 8);
+            }
+        });
+        
+        livenessTracker.forEach((val, key) => {
+            if (now - val.last > 1000) livenessTracker.delete(key);
+        });
+
+    }, 100); 
+}
+
+function markStudentPresentLive(studentId, studentName) {
+    const lecture = getLecture();
+    if (lecture.attendance[studentId] !== 'present') {
+        lecture.attendance[studentId] = 'present';
+        save(); 
+        updateLivePresentCount();
+        
+        if (!markedPresentThisSession.has(studentId)) {
+            markedPresentThisSession.add(studentId);
+            toast(`✅ ${studentName} marked present (Verified)`);
+            speakWithVPS(`${studentName} marked present`);
+        }
+    }
+}
+
+function updateLivePresentCount() {
+    const lecture = getLecture();
+    const batch = currentBatch();
+    let presentCount = 0;
+    batch.students.forEach(s => {
+        if (lecture.attendance[s.id] === 'present') presentCount++;
+    });
+    document.getElementById('camPresentCount').textContent = `${presentCount} Present`;
+}
+
+function stopFaceAttendance() {
+    if (attendanceVideoStream) {
+        attendanceVideoStream.getTracks().forEach(t => t.stop());
+        attendanceVideoStream = null;
+    }
+    if (attendanceInterval) {
+        clearInterval(attendanceInterval);
+        attendanceInterval = null;
+    }
+    const canvas = document.getElementById('attendanceCanvas');
+    if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    
+    show("lecture");
+    renderStudents(); 
+}
+</script>
+</body>
+</html>

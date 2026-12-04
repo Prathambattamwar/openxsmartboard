@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#090b12">
+<meta name="description" content="ESP32 Lab - OptenX branded ESP32 learning and simulation workspace powered by Wokwi.">
+<title>ESP32 Lab — OptenX</title>
+<style>
+:root{
+  --bg:#070910;--panel:#0d111b;--panel2:#111725;--line:#20283a;
+  --text:#eef2ff;--muted:#8f9ab2;--blue:#3b82f6;--purple:#8b5cf6;
+  --cyan:#22d3ee;--green:#22c55e;--danger:#ef4444;--shadow:0 20px 70px #0008;
+}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:var(--text);background:
+radial-gradient(circle at 20% 0%,#34206b33,transparent 32%),radial-gradient(circle at 85% 10%,#0759852b,transparent 28%),var(--bg)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-rows:66px 1fr}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#080b13e8;backdrop-filter:blur(18px);position:sticky;top:0;z-index:50}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.3px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--blue));display:grid;place-items:center;box-shadow:0 0 28px #7c3aed66}
+.logo svg{width:23px}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:1.4px}
+.actions{display:flex;gap:8px}.btn{border:1px solid var(--line);background:#111725;color:var(--text);padding:9px 13px;border-radius:10px;transition:.2s}.btn:hover{transform:translateY(-1px);border-color:#43506b;background:#151c2c}.btn.primary{border-color:#5b36c8;background:linear-gradient(135deg,#6d28d9,#2563eb);box-shadow:0 8px 28px #4c1d9560}.btn.green{border-color:#166534;background:#0d2419;color:#a7f3d0}
+.layout{display:grid;grid-template-columns:235px 1fr;min-height:calc(100vh - 66px)}
+aside{border-right:1px solid var(--line);background:#090c14;padding:16px 12px;display:flex;flex-direction:column;gap:7px}
+.navtitle{color:#66738e;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;padding:12px 10px 6px}.nav{display:flex;align-items:center;gap:11px;width:100%;border:1px solid transparent;background:transparent;color:#aeb8cc;padding:11px 12px;border-radius:10px;text-align:left}.nav:hover,.nav.active{background:#121827;color:#fff;border-color:#232d42}.nav.active{box-shadow:inset 3px 0 0 var(--purple)}.nav svg{width:17px;height:17px;flex:none}.sidebottom{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:11px;line-height:1.5}
+main{padding:20px;overflow:hidden}.hero{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:18px;padding:2px 2px}.hero h1{font-size:29px;margin:0 0 6px}.hero p{margin:0;color:var(--muted)}.status{display:flex;align-items:center;gap:8px;color:#a7f3d0;font-size:12px}.dot{width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 12px var(--green)}
+.card{background:linear-gradient(180deg,#111725f2,#0c111bf2);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 55px #0006;overflow:hidden}.cardhead{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--line)}.cardhead strong{font-size:13px}.muted{color:var(--muted);font-size:12px}
+.workspace{display:block;position:relative}.workspace>.sim{width:100%}
+.sim{min-height:calc(100vh - 155px);display:flex;flex-direction:column}
+.simframe{flex:1;min-height:calc(100vh - 205px);background:#05070b;position:relative}
+.simframe iframe{width:100%;height:100%;min-height:calc(100vh - 205px);border:0;display:block}
+.simfallback{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:30px;background:radial-gradient(circle at 50% 40%,#26155366,transparent 55%),#070910}.simfallback h2{margin:0 0 8px}.simfallback p{color:var(--muted);max-width:520px;line-height:1.6}
+.lab-tools-toggle{position:absolute;right:14px;top:76px;z-index:30;border:1px solid #3a4660;background:#0c1220eF;color:#eef2ff;border-radius:12px;padding:10px 13px;display:flex;align-items:center;gap:8px;box-shadow:0 12px 35px #0008;backdrop-filter:blur(14px);font-size:12px;font-weight:700;transition:.2s}
+.lab-tools-toggle:hover{border-color:#7653df;transform:translateY(-1px);box-shadow:0 15px 40px #4c1d9550}
+.lab-tools-toggle .tool-icon{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#2563eb)}
+.workspace>.side{position:absolute;top:70px;right:14px;width:340px;max-height:calc(100vh - 260px);overflow:auto;z-index:25;display:flex;flex-direction:column;gap:12px;padding-right:2px;transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none;transition:transform .28s ease,opacity .2s ease}
+.workspace.tools-open>.side{transform:translateX(0);opacity:1;pointer-events:auto}
+.workspace.tools-open .lab-tools-toggle{right:368px}
+.side .panel{padding:15px}
+.panel{padding:15px}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}.field label{font-size:11px;color:#a8b3c9}.field input,.field select,.field textarea{width:100%;background:#090d16;color:#eef2ff;border:1px solid var(--line);border-radius:9px;padding:10px;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:#5b36c8;box-shadow:0 0 0 3px #7c3aed1c}.field textarea{min-height:95px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1;min-width:110px}.hint{padding:10px 11px;border:1px solid #263149;background:#0a0f19;border-radius:9px;color:#9ca9bf;font-size:11px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.stat{padding:14px 15px}.stat b{font-size:18px}.stat span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.lesson{padding:15px}.lesson h3{font-size:14px;margin:0 0 6px}.lesson p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+.toast{position:fixed;right:20px;bottom:20px;background:#121827;border:1px solid #34405a;padding:11px 14px;border-radius:10px;box-shadow:var(--shadow);font-size:12px;transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s;z-index:100}.toast.show{transform:none;opacity:1}
+.modal{position:fixed;inset:0;background:#0009;backdrop-filter:blur(8px);display:none;place-items:center;z-index:80;padding:20px}.modal.open{display:grid}.modalbox{width:min(650px,100%);max-height:90vh;overflow:auto;background:#0d111b;border:1px solid #303a52;border-radius:16px;box-shadow:var(--shadow)}.modalhead{padding:15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.modalbody{padding:16px}.code{background:#070a10;border:1px solid var(--line);border-radius:10px;padding:13px;white-space:pre-wrap;font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#dbe4f7}
+@media(max-width:1050px){.layout{grid-template-columns:75px 1fr}aside{padding:12px 9px}.nav span,.navtitle,.sidebottom{display:none}.nav{justify-content:center}.stats{grid-template-columns:repeat(2,1fr)}.workspace>.side{width:330px}.workspace.tools-open .lab-tools-toggle{right:358px}}
+@media(max-width:700px){.workspace>.side{top:64px;right:10px;width:min(330px,calc(100% - 20px));max-height:calc(100vh - 170px)}.workspace.tools-open .lab-tools-toggle{right:10px;top:16px}.lab-tools-toggle{right:10px;top:16px}.sim{min-height:500px}.simframe,.simframe iframe{min-height:500px}header{padding:0 12px}.actions .hide-mobile{display:none}.layout{display:block}aside{display:flex;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow:auto}.nav{min-width:46px}.nav span{display:none}.navtitle,.sidebottom{display:none}main{padding:12px}.hero{display:block}.hero .status{margin-top:10px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.sim,.simframe,.simframe iframe{min-height:500px}}
+
+.fullviewer{position:fixed;inset:0;background:#05070b;z-index:200;display:none;flex-direction:column}
+.fullviewer.open{display:flex}
+.fullviewerbar{height:58px;min-height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#090d16f5;border-bottom:1px solid #20283a;backdrop-filter:blur(18px)}
+.fullviewerbrand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:13px}
+.fullviewerbadge{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#8b5cf6,#2563eb);display:grid;place-items:center;font-size:14px}
+.fullvieweractions{display:flex;gap:7px}
+.fullviewerframe{flex:1;min-height:0;background:#05070b}
+.fullviewerframe iframe{width:100%;height:100%;border:0;display:block}
+.fullviewerloading{position:absolute;inset:58px 0 0;display:grid;place-items:center;background:#05070b;color:#9aa7bd;pointer-events:none;transition:.2s}
+.fullviewerloading.hide{opacity:0}
+.fullviewerloading div{text-align:center}
+.spinner{width:30px;height:30px;border:3px solid #293349;border-top-color:#8b5cf6;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toolbarlabel{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#7f8ba3}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <div class="logo" aria-label="ESP32 Lab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7"><path d="M8 4h8v4h4v8h-4v4H8v-4H4V8h4V4Z"/><path d="M9 9h6v6H9zM7 2v3M17 2v3M7 19v3M17 19v3M2 7h3M19 7h3M2 17h3M19 17h3"/></svg>
+    </div>
+    <div>ESP32 LAB<small>OPTENX • VIRTUAL EMBEDDED SYSTEMS</small></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="docsBtn">Documentation</button>
+    <button class="btn primary" id="launchBtn">Open Simulator Here</button>
+  </div>
+</header>
+
+<div class="layout">
+<aside>
+  <div class="navtitle">Workspace</div>
+  <button class="nav active" data-view="lab">⚡ <span>Simulator Lab</span></button>
+  <button class="nav" data-view="code">⌘ <span>Code Starter</span></button>
+  <button class="nav" data-view="pins">◉ <span>ESP32 Pinout</span></button>
+  <button class="nav" data-view="learn">▣ <span>Learning Lab</span></button>
+  <div class="navtitle">Resources</div>
+  <button class="nav" id="esp32Btn">▦ <span>ESP32 Templates Here</span></button>
+  <button class="nav" id="wokwiBtn">↗ <span>Simulator</span></button>
+  <div class="sidebottom">The simulator runs inside this ESP32 Lab workspace. Your OptenX interface stays around the simulation.</div>
+</aside>
+
+<main>
+<section id="labView">
+  <div class="hero">
+    <div><h1>ESP32 Simulation Lab</h1><p>Build, test and learn ESP32 projects with the real Wokwi simulator.</p></div>
+    <div class="status"><i class="dot"></i> Simulator connection ready</div>
+  </div>
+
+  <div class="workspace">
+    <div class="card sim">
+      <div class="cardhead"><strong>ESP32 Virtual Simulator</strong><span class="muted">Integrated workspace • tools hidden</span></div>
+      <div class="simframe">
+        <div style="position:absolute;left:12px;top:12px;z-index:5;display:flex;gap:7px;pointer-events:none">
+          <span style="background:#090d16dd;border:1px solid #273149;border-radius:9px;padding:7px 10px;font-size:10px;color:#b9c5da;backdrop-filter:blur(10px)">ESP32 LAB • LIVE SIMULATION</span>
+        </div>
+        <iframe id="wokwiFrame" title="ESP32 Virtual Simulator"
+          src="https://wokwi.com/projects/new/esp32"
+          loading="eager"
+          allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+        <div class="simfallback" id="fallback">
+          <div><h2>Open the real Wokwi simulator</h2><p>Your browser or the simulator service may block embedding inside another website. Nothing is broken in your ESP32 Lab — use the full simulator view to continue.</p><button class="btn primary" onclick="openWokwi()">Launch Wokwi ↗</button></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="lab-tools-toggle" id="toolsToggle" aria-expanded="false"><span class="tool-icon">☷</span><span>Lab Tools</span></button>
+    <div class="side">
+      <div class="card panel">
+        <div class="cardhead" style="padding:0 0 12px;border:0"><strong>Lab Tools</strong><button class="btn" id="closeTools" style="padding:6px 9px;font-size:11px">Hide</button></div>
+        <div class="hint" style="margin-bottom:12px">These tools stay hidden while you work in the simulator. Open them only when you need them.</div>
+        <div class="cardhead" style="padding:0 0 12px;border:0"><strong>Quick Project</strong></div>
+        <div class="field"><label>Board</label><select id="board"><option value="esp32">ESP32</option><option value="esp32-s3">ESP32-S3</option><option value="esp32-c3">ESP32-C3</option><option value="esp32-c6">ESP32-C6</option><option value="esp32-h2">ESP32-H2</option></select></div>
+        <div class="field"><label>Project idea</label><select id="idea"><option>Blink LED</option><option>Button + LED</option><option>Traffic Light</option><option>DHT22 Temperature</option><option>Ultrasonic Distance</option><option>OLED Display</option><option>WiFi IoT</option></select></div>
+        <div class="row"><button class="btn primary" id="newProject">Start Project</button><button class="btn" id="copyCode">Copy Code</button></div>
+      </div>
+
+      <div class="card panel">
+        <div class="cardhead" style="padding:0 0 12px;border:0"><strong>Starter Code</strong></div>
+        <div class="code" id="codePreview">#include &lt;Arduino.h&gt;
+
+void setup() {
+  pinMode(2, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(2, HIGH);
+  delay(500);
+  digitalWrite(2, LOW);
+  delay(500);
+}</div>
+      </div>
+
+      <div class="card panel">
+        <div class="hint"><b>How it works</b><br>ESP32 Lab handles the OptenX interface and learning tools. The simulator handles actual ESP32 firmware execution and virtual hardware simulation.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="card stat"><b>ESP32</b><span>Primary board</span></div>
+    <div class="card stat"><b>Wi‑Fi</b><span>Virtual network supported</span></div>
+    <div class="card stat"><b>Arduino</b><span>Core projects</span></div>
+    <div class="card stat"><b>MicroPython</b><span>Supported by Wokwi</span></div>
+  </div>
+</section>
+
+<section id="codeView" style="display:none">
+  <div class="hero"><div><h1>Code Starter</h1><p>Prepare your ESP32 sketch, then open it in Wokwi.</p></div></div>
+  <div class="card panel">
+    <div class="field"><label>Arduino / C++</label><textarea id="editor" spellcheck="false"></textarea></div>
+    <div class="row"><button class="btn primary" id="copyEditor">Copy Code</button><button class="btn" id="resetEditor">Reset Starter</button><button class="btn" onclick="showInside(WOKWI,'ESP32 Virtual Simulator')">Open Simulator Here</button></div>
+  </div>
+  <div class="card panel" style="margin-top:12px"><div class="hint">Important: a standalone HTML page cannot compile arbitrary ESP32 firmware by itself. Wokwi provides the actual browser simulation/compilation environment.</div></div>
+</section>
+
+<section id="pinsView" style="display:none">
+  <div class="hero"><div><h1>ESP32 Pinout Reference</h1><p>Common ESP32 DevKit pin functions for classroom and prototyping work.</p></div></div>
+  <div class="grid" id="pinGrid"></div>
+</section>
+
+<section id="learnView" style="display:none">
+  <div class="hero"><div><h1>Learning Lab</h1><p>Practice common embedded-system experiments.</p></div></div>
+  <div class="grid" id="lessonGrid"></div>
+</section>
+</main>
+</div>
+</div>
+
+
+<div class="fullviewer" id="fullViewer">
+  <div class="fullviewerbar">
+    <div class="fullviewerbrand">
+      <div class="fullviewerbadge">⚡</div>
+      <div><div id="viewerTitle">ESP32 LAB</div><div class="toolbarlabel">Integrated workspace</div></div>
+    </div>
+    <div class="fullvieweractions">
+      <button class="btn" id="viewerReload">↻ Reload</button>
+      <button class="btn primary" id="viewerClose">← Back to Lab</button>
+    </div>
+  </div>
+  <div class="fullviewerframe">
+    <iframe id="fullViewerFrame" title="ESP32 Lab Fullscreen Viewer"
+      allow="fullscreen; clipboard-read; clipboard-write; microphone; camera; autoplay"></iframe>
+  </div>
+  <div class="fullviewerloading" id="viewerLoading">
+    <div><div class="spinner"></div><div>Loading workspace…</div></div>
+  </div>
+</div>
+
+<div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><strong id="modalTitle">ESP32 Lab</strong><button class="btn" id="closeModal">Close</button></div><div class="modalbody" id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const WOKWI="https://wokwi.com";
+const DOCS="https://docs.wokwi.com/guides/esp32";
+const STARTER=`#include <Arduino.h>
+
+void setup() {
+  pinMode(2, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(2, HIGH);
+  delay(500);
+  digitalWrite(2, LOW);
+  delay(500);
+}`;
+
+const snippets={
+"Blink LED":STARTER,
+"Button + LED":`#include <Arduino.h>
+const int LED=2, BUTTON=4;
+void setup(){ pinMode(LED,OUTPUT); pinMode(BUTTON,INPUT_PULLUP); }
+void loop(){ digitalWrite(LED, digitalRead(BUTTON)==LOW); }`,
+"Traffic Light":`#include <Arduino.h>
+const int R=25,Y=26,G=27;
+void setup(){pinMode(R,OUTPUT);pinMode(Y,OUTPUT);pinMode(G,OUTPUT);}
+void loop(){
+ digitalWrite(R,HIGH); delay(2000); digitalWrite(R,LOW);
+ digitalWrite(G,HIGH); delay(2000); digitalWrite(G,LOW);
+ digitalWrite(Y,HIGH); delay(700); digitalWrite(Y,LOW);
+}`,
+"DHT22 Temperature":`// Add a DHT22 + ESP32 in Wokwi and install the DHT sensor library.
+// Then use the library's standard DHT example for your selected pin.`,
+"Ultrasonic Distance":`// HC-SR04 example
+const int TRIG=5, ECHO=18;
+void setup(){Serial.begin(115200);pinMode(TRIG,OUTPUT);pinMode(ECHO,INPUT);}
+void loop(){digitalWrite(TRIG,LOW);delayMicroseconds(2);digitalWrite(TRIG,HIGH);delayMicroseconds(10);digitalWrite(TRIG,LOW);
+long t=pulseIn(ECHO,HIGH); Serial.println(t*0.0343/2); delay(500);}`,
+"OLED Display":`// Use an SSD1306 OLED in Wokwi.
+// Install/select Adafruit GFX + SSD1306 in the Wokwi Library Manager.`,
+"WiFi IoT":`#include <WiFi.h>
+void setup(){
+ Serial.begin(115200);
+ WiFi.begin("Wokwi-GUEST","");
+ while(WiFi.status()!=WL_CONNECTED){delay(100);Serial.print(".");}
+ Serial.println("\\nWiFi connected");
+ Serial.println(WiFi.localIP());
+}
+void loop(){delay(1000);}`
+};
+
+function showInside(url,title){
+  const modal=document.getElementById("modal");
+  document.getElementById("modalTitle").textContent=title;
+  document.getElementById("modalBody").innerHTML=
+    '<div style="height:72vh;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#05070b">'+
+    '<iframe src="'+url+'" title="'+title.replace(/"/g,'&quot;')+'" style="width:100%;height:100%;border:0;display:block" allow="fullscreen;clipboard-read;clipboard-write"></iframe>'+
+    '</div>'+
+    '<div class="hint" style="margin-top:10px">If this service blocks embedding, use the in-panel fallback below. Your ESP32 Lab remains on this page.</div>'+
+    '<div class="row" style="margin-top:10px"><button class="btn primary" onclick="openFullViewer(\''+url.replace(/'/g,"%27")+'\')">Load Full Simulator</button></div>';
+  modal.classList.add("open");
+}
+function useFullPanel(url){
+  document.getElementById("modalBody").innerHTML=
+    '<div style="height:78vh;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#05070b">'+
+    '<iframe src="'+url+'" style="width:100%;height:100%;border:0;display:block" allow="fullscreen;clipboard-read;clipboard-write"></iframe></div>';
+}
+let currentViewerUrl="";
+function openFullViewer(url,title){
+  currentViewerUrl=url;
+  document.getElementById("viewerTitle").textContent=title||"ESP32 LAB";
+  const frame=document.getElementById("fullViewerFrame");
+  const loader=document.getElementById("viewerLoading");
+  loader.classList.remove("hide");
+  frame.src=url;
+  document.getElementById("fullViewer").classList.add("open");
+  document.body.style.overflow="hidden";
+}
+function closeFullViewer(){
+  document.getElementById("fullViewer").classList.remove("open");
+  document.body.style.overflow="";
+}
+function reloadFullViewer(){
+  const frame=document.getElementById("fullViewerFrame");
+  const loader=document.getElementById("viewerLoading");
+  loader.classList.remove("hide");
+  frame.src=currentViewerUrl;
+}
+document.getElementById("fullViewerFrame").addEventListener("load",()=>{
+  document.getElementById("viewerLoading").classList.add("hide");
+});
+document.getElementById("viewerClose").onclick=closeFullViewer;
+document.getElementById("viewerReload").onclick=reloadFullViewer;
+function openWokwi(url=WOKWI){openFullViewer(url,"ESP32 Virtual Simulator")}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(window._toast);window._toast=setTimeout(()=>t.classList.remove("show"),2200)}
+function copy(text){navigator.clipboard?.writeText(text).then(()=>toast("Copied to clipboard")).catch(()=>toast("Copy permission unavailable"))}
+
+document.getElementById("launchBtn").onclick=()=>openFullViewer(WOKWI,"ESP32 Virtual Simulator");
+document.getElementById("docsBtn").onclick=()=>showInside(DOCS,"ESP32 Lab Documentation");
+document.getElementById("wokwiBtn").onclick=()=>openFullViewer(WOKWI,"ESP32 Resources");
+document.getElementById("esp32Btn").onclick=()=>openFullViewer(WOKWI+"/esp32","ESP32 Templates");
+document.getElementById("closeModal").onclick=()=>document.getElementById("modal").classList.remove("open");
+document.getElementById("copyCode").onclick=()=>copy(document.getElementById("codePreview").textContent);
+document.getElementById("copyEditor").onclick=()=>copy(document.getElementById("editor").value);
+document.getElementById("resetEditor").onclick=()=>{document.getElementById("editor").value=STARTER;toast("Starter code restored")};
+
+const workspace=document.querySelector(".workspace");
+const toolsToggle=document.getElementById("toolsToggle");
+const closeTools=document.getElementById("closeTools");
+function setTools(open){
+  workspace.classList.toggle("tools-open",open);
+  toolsToggle.setAttribute("aria-expanded",String(open));
+  toolsToggle.querySelector("span:last-child").textContent=open?"Hide Tools":"Lab Tools";
+}
+toolsToggle.onclick=()=>setTools(!workspace.classList.contains("tools-open"));
+closeTools.onclick=()=>setTools(false);
+
+const idea=document.getElementById("idea"), preview=document.getElementById("codePreview"), editor=document.getElementById("editor");
+editor.value=STARTER;
+idea.onchange=()=>{preview.textContent=snippets[idea.value]||STARTER;editor.value=snippets[idea.value]||STARTER};
+document.getElementById("newProject").onclick=()=>{
+  const b=document.getElementById("board").value;
+  const map={esp32:"esp32", "esp32-s3":"esp32-s3","esp32-c3":"esp32-c3","esp32-c6":"esp32-c6","esp32-h2":"esp32-h2"};
+  openFullViewer(WOKWI+"/projects/new/"+(map[b]||"esp32"),"New "+b.toUpperCase()+" Project");
+};
+
+document.querySelectorAll(".nav[data-view]").forEach(btn=>btn.onclick=()=>{
+  document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+  ["lab","code","pins","learn"].forEach(v=>document.getElementById(v+"View").style.display=v===btn.dataset.view?"block":"none");
+});
+
+const pins=[
+["3V3","Power","3.3V output"],["GND","Power","Ground"],["VIN","Power","External supply input"],["EN","Control","Reset / enable"],
+["GPIO 0","Digital","Boot / digital I/O"],["GPIO 2","Digital","Built-in LED on many DevKits"],["GPIO 4","Digital","Digital I/O"],["GPIO 5","Digital","Digital I/O"],
+["GPIO 12","Digital","Digital I/O / ADC"],["GPIO 13","Digital","Digital I/O / ADC"],["GPIO 14","Digital","Digital I/O / ADC"],["GPIO 15","Digital","Digital I/O / ADC"],
+["GPIO 16","UART","Common UART RX"],["GPIO 17","UART","Common UART TX"],["GPIO 18","SPI","VSPI clock"],["GPIO 19","SPI","VSPI MISO"],
+["GPIO 21","I²C","Common SDA"],["GPIO 22","I²C","Common SCL"],["GPIO 23","SPI","VSPI MOSI"],["GPIO 25","DAC","DAC / digital I/O"],
+["GPIO 26","DAC","DAC / digital I/O"],["GPIO 27","ADC","ADC / digital I/O"],["GPIO 32","ADC","ADC input"],["GPIO 33","ADC","ADC input"],
+["GPIO 34","Input","Input-only on classic ESP32"],["GPIO 35","Input","Input-only on classic ESP32"]
+];
+document.getElementById("pinGrid").innerHTML=pins.map(p=>`<div class="card lesson"><h3>${p[0]} <span class="muted">• ${p[1]}</span></h3><p>${p[2]}</p></div>`).join("");
+
+const lessons=[
+["01","LED Blink","Digital output, GPIO, delay and the Arduino loop."],
+["02","Button Input","Pull-up input and event-driven LED control."],
+["03","Sensor Lab","Read DHT22, ultrasonic or analog sensor values."],
+["04","Display Lab","Connect an OLED and render live measurements."],
+["05","Wi‑Fi Lab","Connect to Wokwi-GUEST and prototype IoT networking."],
+["06","Web Server","Build an ESP32 HTTP server and test the firmware in Wokwi."]
+];
+document.getElementById("lessonGrid").innerHTML=lessons.map(x=>`<div class="card lesson"><h3>${x[0]} · ${x[1]}</h3><p>${x[2]}</p><button class="btn" onclick="openFullViewer('${WOKWI}/projects/new/esp32','ESP32 Project')">Open ESP32 Lab Here</button></div>`).join("");
+
+/* Some browsers/security configurations block Wokwi inside an iframe.
+   The fallback is intentionally kept: the real simulator remains one click away. */
+setTimeout(()=>{
+  const f=document.getElementById("wokwiFrame");
+  try{
+    if(!f.contentWindow) document.getElementById("fallback").style.display="grid";
+  }catch(e){}
+},3500);
+window.addEventListener("message",e=>{ if(e.origin===WOKWI) toast("Wokwi simulator loaded"); });
+</script>
+</body>
+</html>

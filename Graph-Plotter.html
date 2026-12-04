@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graph — OptenX Smart Board</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#20283b;--muted:#718096;--line:#e4e9f1;--blue:#4f6bed;--accent:#7667e8;--soft:#edf0ff;--shadow:0 8px 28px rgba(28,39,70,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:white;color:var(--ink);border-radius:9px;padding:8px 11px}button:hover{border-color:#aeb9f4;background:#fafbff}.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.primary:hover{background:#3d59d7;color:#fff}.danger{color:#c43d55}.app{min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:66px;display:flex;align-items:center;gap:18px;padding:0 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.6px}.brandmark{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#4f6bed,#8c69ef);color:#fff;display:grid;place-items:center;font-weight:900}.subtitle{color:var(--muted);font-size:12px;font-weight:500;letter-spacing:0}.topspacer{flex:1}.status{font-size:12px;color:#4e9a78;background:#eefaf3;border-radius:20px;padding:6px 10px}.top-actions{display:flex;gap:8px}
+.tabs{display:flex;gap:6px;padding:12px 22px 0;background:#fff;border-bottom:1px solid var(--line)}.tab{border:0;border-radius:9px 9px 0 0;padding:12px 18px;color:#68748a;background:transparent;font-weight:650}.tab.active{color:var(--blue);background:#f3f5ff;box-shadow:inset 0 -2px var(--blue)}
+.workspace{display:grid;grid-template-columns:minmax(380px,40%) minmax(0,60%);gap:16px;padding:16px;min-height:calc(100vh - 122px);align-items:stretch}.editor,.preview{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);min-width:0}.editor{padding:18px;overflow:auto;max-height:calc(100vh - 145px)}.preview{display:flex;flex-direction:column;min-height:590px;min-width:0;overflow:hidden}.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}.panel-heading h2{font-size:17px;margin:0;letter-spacing:-.3px}.eyebrow{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:750}.section{padding:0 0 18px;margin-bottom:18px;border-bottom:1px solid var(--line)}.section:last-child{border-bottom:0;margin-bottom:0}.section-title{font-weight:750;margin:0 0 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;min-width:0}.field:last-child{margin-bottom:0}.field label,.small-label{font-size:12px;color:#657187;font-weight:650}.field input,.field select,.field textarea,.cell-input{width:100%;border:1px solid #dfe5ef;border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink);outline:none}.field input:focus,.field select:focus,.field textarea:focus,.cell-input:focus{border-color:#8393f4;box-shadow:0 0 0 3px #eef0ff}.field textarea{resize:vertical;min-height:94px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hint{color:#8a95a8;font-size:11px;margin-top:5px}.button-row{display:flex;gap:7px;flex-wrap:wrap}.button-row button{font-size:12px}.series-list{display:flex;flex-direction:column;gap:12px}.series-card{border:1px solid var(--line);border-radius:11px;padding:12px}.series-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.series-head input{min-width:0;flex:1;border:1px solid var(--line);border-radius:7px;padding:7px 8px;font-weight:700}.series-number{background:#f0f2ff;color:#5265d9;border-radius:7px;padding:5px 7px;font-weight:800;font-size:11px}.series-table-wrap{overflow-x:auto}.series-table{border-collapse:collapse;width:100%;min-width:310px}.series-table th{text-align:left;color:#788397;font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:5px}.series-table td{padding:3px}.series-table input{width:100%;min-width:75px;border:1px solid #e1e6ef;border-radius:6px;padding:7px}.series-table button{padding:5px 7px}.tiny{padding:5px 8px;font-size:11px}.swatches{display:flex;gap:7px;flex-wrap:wrap}.swatch{width:31px;height:31px;padding:0;border-radius:9px;border:2px solid transparent}.swatch.selected{outline:2px solid var(--blue);outline-offset:2px}.toggle-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}.toggle-line span{font-size:12px;color:#4f5b70}.toggle-line input{accent-color:var(--blue);width:16px;height:16px}.range-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.preview-toolbar{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}.preview-toolbar h2{font-size:16px;margin:0}.preview-toolbar .spacer{flex:1}.preview-meta{font-size:11px;color:var(--muted)}.chart-stage{position:relative;flex:1;min-height:420px;min-width:0;padding:12px 16px 4px;display:flex;align-items:stretch;overflow:hidden}.chart-stage svg{display:block;width:100%;height:auto;min-height:0;max-height:100%;overflow:hidden;touch-action:manipulation}.chart-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}.callout{position:absolute;top:auto;bottom:12px;left:12px;right:auto;z-index:4;width:170px!important;min-width:170px!important;max-width:170px!important;height:92px!important;min-height:92px!important;max-height:92px!important;box-sizing:border-box;overflow:hidden;background:#fff;border:1px solid #dfe5ef;border-radius:12px;padding:8px 10px;box-shadow:0 8px 24px #1d2b4c1a;pointer-events:auto;cursor:grab;user-select:none;touch-action:none}.callout .callout-label{font-size:10px;line-height:14px;color:var(--muted);margin:0 0 2px}.callout strong{font-size:17px;line-height:21px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.callout small{font-size:10px;line-height:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.callout.dragging{cursor:grabbing}@keyframes graphMarkIn{from{opacity:.15}to{opacity:1}}.callout .callout-label{font-size:11px;color:var(--muted);margin-bottom:3px}.callout strong{font-size:19px;display:block}.callout small{color:#6f7c91}.empty-state{display:grid;place-items:center;text-align:center;color:var(--muted);height:100%;padding:30px}.notice{font-size:12px;color:#66748b;background:#f5f7fb;padding:10px;border-radius:8px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#20283b;color:white;padding:10px 15px;border-radius:10px;box-shadow:var(--shadow);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}.mobile-insert{display:none}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.editor{max-height:none;order:2}.preview{order:1;min-height:480px}.topbar{padding:0 12px}.tabs{padding-left:10px}.tab{padding:11px 12px}.subtitle{display:none}.workspace{padding:10px}.top-actions .secondary-hide{display:none}}
+@media(max-width:520px){.top-actions button{padding:7px}.brand{font-size:17px}.grid2,.grid3{grid-template-columns:1fr 1fr}.preview-toolbar{padding:12px}.chart-stage{padding:6px}.chart-stage svg{min-height:0}.preview{min-height:410px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="brandmark">G</div><div>Graph<div class="subtitle">Interactive chart builder · OptenX Smart Board</div></div></div>
+  <div class="topspacer"></div><span class="status">● Live preview</span>
+  <div class="top-actions"><button id="resetBtn" class="secondary-hide">Reset</button><button id="insertBtn" class="primary">↗ Insert in canvas</button></div>
+</header>
+<nav class="tabs" aria-label="Graph settings">
+  <button class="tab active" data-tab="data">▦ &nbsp;Data</button><button class="tab" data-tab="style">◈ &nbsp;Style</button><button class="tab" data-tab="access">⌁ &nbsp;Access</button><button class="tab" data-tab="behaviour">✦ &nbsp;Behaviour</button>
+</nav>
+<main class="workspace">
+<section class="editor" id="editor">
+  <div class="panel-heading"><div><div class="eyebrow">Chart editor</div><h2 id="tabTitle">Build your data</h2></div><span class="preview-meta">Autosync preview</span></div>
+  <div id="panel-data" class="tab-panel">
+    <div class="section">
+      <div class="field"><label for="chartTitle">Graph title</label><input id="chartTitle" value="Monthly Sales" placeholder="Give your graph a title"></div>
+      <div class="field"><label for="chartSubtitle">Subtitle (optional)</label><input id="chartSubtitle" value="Sales performance across the year" placeholder="Add context for your audience"></div>
+      <div class="field"><label for="pasteData">Paste data points</label><textarea id="pasteData" placeholder="Month, Sales&#10;Jan, 120&#10;Feb, 160&#10;Mar, 135"></textarea><div class="hint">Paste comma-, colon-, tab-, or line-separated data. First column = category; following columns = series.</div><div class="button-row"><button id="parseBtn" class="primary">Parse pasted data</button><button id="sampleBtn">Load sample</button></div></div>
+    </div>
+    <div class="section">
+      <div class="section-title">Spreadsheet editor <span id="seriesCount" class="preview-meta">2 series</span></div>
+      <div id="seriesList" class="series-list"></div>
+      <div class="button-row" style="margin-top:10px"><button id="addSeriesBtn">＋ Add series</button><button id="addRowBtn">＋ Add row</button><button id="clearDataBtn" class="danger">Clear all</button></div>
+      <div class="hint">Edit labels and values directly. Each series has its own label, copy and delete actions.</div>
+    </div>
+    <div class="section">
+      <div class="section-title">Quick templates</div>
+      <div class="grid2">
+        <button class="template" data-template="sales">▥ Sales by month</button><button class="template" data-template="market">◔ Market share</button>
+        <button class="template" data-template="weekly">⌁ Weekly trend</button><button class="template" data-template="class">▤ Class comparison</button>
+        <button class="template" data-template="attendance" style="grid-column:1/-1">✓ Student attendance (present / absent)</button>
+      </div>
+    </div>
+  </div>
+  <div id="panel-style" class="tab-panel" hidden>
+    <div class="section"><div class="section-title">Chart type</div><div class="grid3" id="chartTypes">
+      <button data-type="bar" class="type-btn">▥ Bar</button><button data-type="stacked" class="type-btn">▤ Stacked</button><button data-type="line" class="type-btn">⌁ Line</button><button data-type="pie" class="type-btn">◔ Pie</button>
+    </div></div>
+    <div class="section"><div class="section-title">Colour theme</div><div class="field"><label for="theme">Choose a palette</label><select id="theme"><option value="vibrant">Vibrant</option><option value="corporate">Corporate</option><option value="pastel">Pastel</option><option value="mono">Monochrome</option><option value="blind">Colour blind friendly</option><option value="contrast">High contrast</option></select></div><div id="swatches" class="swatches"></div></div>
+    <div class="section"><div class="section-title">Bar layout</div><div class="field"><label for="barLayout">Arrangement</label><select id="barLayout"><option value="grouped">Grouped</option><option value="stacked">Stacked</option></select></div><label class="toggle-line"><span>Show legend</span><input type="checkbox" id="showLegend" checked></label><label class="toggle-line"><span>Show values on chart</span><input type="checkbox" id="showValues" checked></label></div>
+  </div>
+  <div id="panel-access" class="tab-panel" hidden>
+    <div class="section"><div class="section-title">Axis labels</div><div class="field"><label for="xLabel">X-axis label</label><input id="xLabel" value="Month"></div><div class="field"><label for="yLabel">Y-axis label</label><input id="yLabel" value="Sales (units)"></div></div>
+    <div class="section"><div class="section-title">Y-axis range</div><div class="field"><label for="yRange">Range mode</label><select id="yRange"><option value="auto">Auto</option><option value="zero">Zero to max</option><option value="custom">Custom</option></select></div><div id="customRange" class="range-fields" hidden><div class="field"><label for="yMin">Y-min</label><input id="yMin" type="number" value="0"></div><div class="field"><label for="yMax">Y-max</label><input id="yMax" type="number" value="200"></div></div></div>
+    <div class="section"><div class="section-title">Value format</div><div class="field"><label for="valueFormat">Format</label><select id="valueFormat"><option value="auto">Auto</option><option value="number">Number</option><option value="percent">Percent</option><option value="currency">Currency</option><option value="unit">Unit / suffix</option></select></div><div id="currencyField" class="field" hidden><label for="currency">Currency symbol</label><input id="currency" value="₹" maxlength="4"></div><div id="suffixField" class="field" hidden><label for="suffix">Unit / suffix</label><input id="suffix" value=" units" maxlength="20"></div></div>
+  </div>
+  <div id="panel-behaviour" class="tab-panel" hidden>
+    <div class="section"><div class="section-title">Motion and feedback</div><label class="toggle-line"><span>Animate on insert and update</span><input type="checkbox" id="animate" checked></label><label class="toggle-line"><span>Touch call-outs</span><input type="checkbox" id="touchCallout" checked></label><label class="toggle-line"><span>Keep last call-out visible</span><input type="checkbox" id="stickyCallout" checked></label><div class="hint">Designed for touch screens and interactive classroom lessons. Tap a bar, line point or pie slice to highlight its value. Changing its colour updates every graph element belonging to that spreadsheet series.</div></div>
+    <div class="section"><div class="section-title">Canvas insertion</div><div class="notice">Use <b>Insert in canvas</b> to send the current chart to your smart-board canvas. This standalone demo emits a <code>graph:insert</code> browser event with an SVG and chart settings; connect that event to your board's canvas API to place it as an editable object.</div></div>
+  </div>
+</section>
+<section class="preview">
+  <div class="preview-toolbar"><div><div class="eyebrow">Live preview</div><h2 id="previewTitle">Monthly Sales</h2></div><div class="spacer"></div><span id="chartTypeLabel" class="preview-meta">Bar chart</span><button id="downloadBtn" title="Download chart as SVG">↓ SVG</button></div>
+  <div class="chart-stage"><div id="callout" class="callout"><div class="callout-label">Touch a data point</div><strong>Explore values</strong><small>Tap any mark to highlight it</small></div><div id="chartMount" style="width:100%;min-height:400px"></div></div>
+  <div class="chart-foot"><span id="chartFootLeft">12 categories · 2 series</span><span>Touch-ready · Updates live</span></div>
+</section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const palettes = {
+ vibrant:['#536DFE','#F28C45','#32B89A','#A16AE8','#E75A83','#E5B93F'],
+ corporate:['#315A8C','#5C8DB8','#7DB6B0','#E0A458','#7B8291','#A7B7C9'],
+ pastel:['#9AB8F5','#F4B6C2','#A7DCCB','#D1B9F2','#F6D59A','#B9DCEB'],
+ mono:['#273449','#475569','#64748b','#94a3b8','#cbd5e1','#e2e8f0'],
+ blind:['#0072B2','#E69F00','#009E73','#CC79A7','#D55E00','#56B4E9'],
+ contrast:['#003BFF','#FF2D00','#008A00','#8B00FF','#111111','#E6B800']
+};
+const state = {
+ title:'Monthly Sales', subtitle:'Sales performance across the year', type:'bar', theme:'vibrant', layout:'grouped', seriesColors:[], colorOffset:0, markColors:{}, categoryColors:{},
+ showLegend:true, showValues:true, xLabel:'Month', yLabel:'Sales (units)', yRange:'auto', yMin:0, yMax:200,
+ valueFormat:'auto', currency:'₹', suffix:' units', animate:true, touchCallout:true, stickyCallout:true,
+ labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+ series:[{name:'2025 Sales',values:[120,160,135,180,150,190,170,205,185,220,198,240]},{name:'2026 Sales',values:[140,175,155,195,175,210,190,225,205,245,220,265]}],
+ selected:null, calloutX:null, calloutY:null
+};
+const templates = {
+ sales:{title:'Sales by Month',subtitle:'Compare sales performance across months',type:'bar',xLabel:'Month',yLabel:'Sales (₹)',labels:['Jan','Feb','Mar','Apr','May','Jun'],series:[{name:'2025',values:[120,150,135,180,165,210]},{name:'2026',values:[145,170,160,205,195,240]}]},
+ market:{title:'Market Share',subtitle:'Share by brand',type:'pie',xLabel:'Brand',yLabel:'Share (%)',labels:['Brand A','Brand B','Brand C','Brand D'],series:[{name:'Share',values:[38,27,21,14]}]},
+ weekly:{title:'Weekly Trend',subtitle:'Track progress across the week',type:'line',xLabel:'Day',yLabel:'Tasks completed',labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],series:[{name:'This week',values:[12,18,15,24,28,22,32]},{name:'Last week',values:[9,14,17,19,23,20,26]}]},
+ class:{title:'Class Comparison',subtitle:'Average scores by class',type:'bar',xLabel:'Class',yLabel:'Average score (%)',labels:['Class 6','Class 7','Class 8','Class 9','Class 10'],series:[{name:'Maths',values:[72,78,81,75,88]},{name:'Science',values:[76,74,85,82,91]},{name:'English',values:[80,83,79,87,89]}]},
+ attendance:{title:'Student Attendance',subtitle:'Present vs absent during the week',type:'stacked',xLabel:'Day',yLabel:'Students',labels:['Mon','Tue','Wed','Thu','Fri'],series:[{name:'Present',values:[28,30,29,27,31]},{name:'Absent',values:[2,0,1,3,1]}]}
+};
+const escapeHtml = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const maxLen = () => Math.max(state.labels.length,...state.series.map(s=>s.values.length),1);
+function syncLengths(){const n=maxLen();state.labels.length=n;state.labels=state.labels.map((v,i)=>v==null||v===''?`Item ${i+1}`:v);state.series.forEach(s=>{s.values.length=n;s.values=s.values.map(v=>Number.isFinite(Number(v))?Number(v):0)});}
+function formatValue(v){if(state.valueFormat==='percent')return `${v}%`;if(state.valueFormat==='currency')return `${state.currency}${Number(v).toLocaleString()}`;if(state.valueFormat==='unit')return `${v}${state.suffix}`;return Number(v).toLocaleString();}
+function getMax(){if(state.yRange==='custom')return Number(state.yMax)||1;const vals=state.series.flatMap(s=>s.values);let mx=Math.max(0,...vals);if(state.type==='stacked'||(state.type==='bar'&&state.layout==='stacked'))mx=Math.max(mx,...state.labels.map((_,i)=>state.series.reduce((sum,s)=>sum+Math.max(0,Number(s.values[i])||0),0)));if(state.yRange==='zero')return mx*1.12||1;return mx*1.15||1;}
+function getMin(){if(state.yRange==='custom')return Number(state.yMin)||0;if(state.type==='bar'||state.type==='stacked'||state.type==='pie'||state.type==='donut')return 0;return Math.min(0,...state.series.flatMap(s=>s.values));}
+function showToast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2200);}
+function renderEditor(){syncLengths();$('seriesCount').textContent=`${state.series.length} series`;const host=$('seriesList');host.innerHTML='';
+state.series.forEach((s,si)=>{const card=document.createElement('div');card.className='series-card';card.innerHTML=`<div class="series-head"><span class="series-number">${si+1}</span><input aria-label="Series ${si+1} label" value="${escapeHtml(s.name)}" data-series-name="${si}"><button class="tiny" data-copy-series="${si}" title="Copy series">Copy</button><button class="tiny danger" data-delete-series="${si}" title="Delete series">Delete</button></div><div class="series-table-wrap"><table class="series-table"><thead><tr><th>Category</th><th>Value</th><th></th></tr></thead><tbody>${state.labels.map((lab,i)=>`<tr><td><input aria-label="Category ${i+1}" data-label="${i}" value="${escapeHtml(lab)}"></td><td><input type="number" aria-label="${escapeHtml(s.name)} value ${i+1}" data-series-value="${si}" data-row="${i}" value="${s.values[i]??0}"></td><td><button class="tiny" data-delete-row="${i}" title="Delete row">×</button></td></tr>`).join('')}</tbody></table></div><div class="button-row" style="margin-top:8px"><button class="tiny" data-add-series-row="${si}">＋ Add row</button></div>`;host.appendChild(card);});
+host.querySelectorAll('[data-series-name]').forEach(el=>el.addEventListener('input',e=>{state.series[+e.target.dataset.seriesName].name=e.target.value;renderChart();}));
+host.querySelectorAll('[data-label]').forEach(el=>el.addEventListener('change',e=>{state.labels[+e.target.dataset.label]=e.target.value;renderChart();}));
+host.querySelectorAll('[data-series-value]').forEach(el=>el.addEventListener('change',e=>{state.series[+e.target.dataset.seriesValue].values[+e.target.dataset.row]=Number(e.target.value)||0;renderChart();}));
+host.querySelectorAll('[data-copy-series]').forEach(el=>el.addEventListener('click',()=>{const src=state.series[+el.dataset.copySeries];state.series.splice(+el.dataset.copySeries+1,0,{name:src.name+' copy',values:[...src.values]});renderEditor();renderChart();}));
+host.querySelectorAll('[data-delete-series]').forEach(el=>el.addEventListener('click',()=>{if(state.series.length===1){showToast('Keep at least one series');return;}state.series.splice(+el.dataset.deleteSeries,1);renderEditor();renderChart();}));
+host.querySelectorAll('[data-delete-row]').forEach(el=>el.addEventListener('click',()=>{const i=+el.dataset.deleteRow;if(state.labels.length<=1){showToast('Keep at least one row');return;}state.labels.splice(i,1);state.series.forEach(s=>s.values.splice(i,1));renderEditor();renderChart();}));
+host.querySelectorAll('[data-add-series-row]').forEach(el=>el.addEventListener('click',addRow));
+}
+function addRow(){state.labels.push(`Item ${state.labels.length+1}`);state.series.forEach(s=>s.values.push(0));renderEditor();renderChart();}
+function addSeries(){state.series.push({name:`Series ${state.series.length+1}`,values:state.labels.map(()=>0)});renderEditor();renderChart();}
+function svgText(x,y,text,size=12,fill='#788397',anchor='middle',weight=400,extra=''){return `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-weight="${weight}" ${extra}>${escapeHtml(text)}</text>`;}
+function renderChart(){
+syncLengths();$('previewTitle').textContent=state.title||'Untitled graph';$('chartTypeLabel').textContent=({bar:'Bar chart',stacked:'Stacked bar',line:'Line chart',pie:'Pie chart'})[state.type];
+$('chartFootLeft').textContent=`${state.labels.length} categories · ${state.series.length} series`;
+const W=900,H=530, left=state.type==='pie'||state.type==='donut'?35:78,right=state.showLegend?150:35,top=38,bottom=72,plotW=W-left-right,plotH=H-top-bottom;
+const baseColors=palettes[state.theme];
+const colors=baseColors.map((_,i)=>baseColors[(i+(state.colorOffset||0))%baseColors.length]);
+const markColor=(kind,i,si=0,fallback)=>{
+  const individual=state.markColors[`${kind}:${i}:${si}`];
+  if((state.type==='pie'||state.type==='donut') && kind==='slice' && individual) return individual;
+  const seriesColor=state.seriesColors[si];
+  if(seriesColor) return seriesColor;
+  const shared=state.categoryColors[i];
+  return shared||individual||fallback;
+}; const vals=state.series.flatMap(s=>s.values), min=getMin(),max=Math.max(getMax(),min+1), n=state.labels.length, sx=i=>left+(i+.5)*plotW/n, sy=v=>top+(max-v)/(max-min)*plotH;
+let out=`<svg id="graphSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeHtml(state.title)} chart"><rect width="${W}" height="${H}" fill="#fff" rx="10"/>`;
+if(state.type==='pie'||state.type==='donut'){
+ const vals0=state.series[0].values.map(v=>Math.max(0,v)),total=vals0.reduce((a,b)=>a+b,0)||1,cx=390,cy=245,r=145,inner=state.type==='donut'?96:0;let angle=-Math.PI/2;
+ vals0.forEach((v,i)=>{const a=v/total*Math.PI*2,b=angle+a, x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle),x2=cx+r*Math.cos(b),y2=cy+r*Math.sin(b),large=a>Math.PI?1:0;let d;if(inner){const ix2=cx+inner*Math.cos(b),iy2=cy+inner*Math.sin(b),ix1=cx+inner*Math.cos(angle),iy1=cy+inner*Math.sin(angle);d=`M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${inner} ${inner} 0 ${large} 0 ${ix1} ${iy1} Z`;}else d=`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;const sel=state.selected&&state.selected.kind==='slice'&&state.selected.i===i;out+=`<path d="${d}" fill="${markColor('slice',i,0,colors[i%colors.length])}" stroke="#fff" stroke-width="3" data-mark="slice" data-i="${i}" tabindex="0" role="button" style="cursor:pointer;${sel?'filter:brightness(.82);stroke:#20283b;stroke-width:5':''}"/>`;if(state.showValues)out+=svgText(cx+(r*.65)*Math.cos(angle+a/2),cy+(r*.65)*Math.sin(angle+a/2),`${Math.round(v/total*100)}%`,13,'#fff','middle',800);angle=b;});
+ if(inner){out+=svgText(cx,cy-5,`${total}`,25,'#26334a','middle',800)+svgText(cx,cy+18,'Total',12,'#8792a5');}
+ if(state.showLegend)state.labels.forEach((lab,i)=>{const y=100+i*30;out+=`<rect x="660" y="${y-10}" width="12" height="12" rx="3" fill="${markColor('slice',i,0,colors[i%colors.length])}"/>`+svgText(680,y,lab,12,'#536076','start',500)+svgText(860,y,formatValue(vals0[i]||0),11,'#8792a5','end');});
+}else{
+ // grid and y ticks
+ for(let j=0;j<=5;j++){const v=min+(max-min)*j/5,y=sy(v);out+=`<line x1="${left}" y1="${y}" x2="${W-right+5}" y2="${y}" stroke="#e9edf4" stroke-width="1"/>`+svgText(left-12,y+4,formatValue(Math.round(v*10)/10),11,'#8b96a8','end');}
+ out+=`<line x1="${left}" y1="${top}" x2="${left}" y2="${top+plotH}" stroke="#cfd7e4"/>`+`<line x1="${left}" y1="${top+plotH}" x2="${W-right+5}" y2="${top+plotH}" stroke="#cfd7e4"/>`;
+ if(state.yLabel)out+=`<text x="19" y="${top+plotH/2}" font-size="12" fill="#66748a" text-anchor="middle" transform="rotate(-90 19 ${top+plotH/2})">${escapeHtml(state.yLabel)}</text>`;
+ if(state.xLabel)out+=svgText(left+plotW/2,H-14,state.xLabel,12,'#66748a');
+ const seriesN=state.series.length, groupW=plotW/n, barW=Math.min(42,groupW*.72/Math.max(1,state.layout==='stacked'||state.type==='stacked'?1:seriesN));
+ if(state.type==='bar'||state.type==='stacked'){
+  for(let i=0;i<n;i++){let base=0;state.series.forEach((s,si)=>{const v=s.values[i]||0, stacked=state.type==='stacked'||state.layout==='stacked', x=stacked?sx(i)-barW/2:sx(i)-seriesN*barW/2+si*barW, y=stacked?sy(base+v):sy(v), h=Math.max(0,stacked?sy(base)-sy(base+v):top+plotH-sy(v));const sel=state.selected&&state.selected.kind==='bar'&&state.selected.i===i&&state.selected.si===si;out+=`<rect x="${x}" y="${y}" width="${barW-3}" height="${Math.max(h,1)}" rx="4" fill="${markColor('bar',i,si,colors[si%colors.length])}" opacity="${sel?1:.92}" stroke="${sel?'#20283b':'none'}" stroke-width="3" data-mark="bar" data-i="${i}" data-si="${si}" tabindex="0" role="button" style="cursor:pointer;${state.animate?'animation:graphMarkIn .35s ease-out':''}"/>`;if(state.showValues){
+  const segmentTop=y, segmentBottom=stacked?sy(base):top+plotH, segmentH=Math.max(0,segmentBottom-segmentTop);
+  const labelText=formatValue(v);
+  if(stacked){
+    if(segmentH>=22){
+      out+=svgText(x+(barW-3)/2,segmentTop+segmentH/2+4,labelText,10,'#fff','middle',750);
+    }else if(v>0){
+      // Small stacked segments get a label just above the segment, with a
+      // per-category offset so adjacent labels do not sit on top of each other.
+      const tinyOffset=((si%3)-1)*12;
+      const labelY=Math.max(top+11,segmentTop-6+tinyOffset);
+      out+=svgText(x+(barW-3)/2,labelY,labelText,9,'#4d5a70','middle',700);
+    }
+  }else{
+    out+=svgText(x+(barW-3)/2,y-6,labelText,10,'#4d5a70','middle',650);
+  }
+}
+if(stacked)base+=v;});out+=svgText(sx(i),top+plotH+23,state.labels[i],11,'#69768c');}
+ }else{
+  state.series.forEach((s,si)=>{
+   const pts=s.values.map((v,i)=>`${sx(i)},${sy(v)}`).join(' ');
+   if(state.type==='area'){
+    const area=`${sx(0)},${top+plotH} ${pts} ${sx(n-1)},${top+plotH}`;
+    out+=`<polygon points="${area}" fill="${state.seriesColors[si]||colors[si%colors.length]}" opacity=".28"/>`;
+    out+=`<polyline points="${pts}" fill="none" stroke="${state.seriesColors[si]||colors[si%colors.length]}" stroke-width="2.5" stroke-linejoin="round"/>`;
+   }else if(state.type==='line'){
+    out+=`<polyline points="${pts}" fill="none" stroke="${state.seriesColors[si]||colors[si%colors.length]}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+   }
+   s.values.forEach((v,i)=>{
+    const sel=state.selected&&state.selected.kind==='point'&&state.selected.i===i&&state.selected.si===si;
+    const radius=state.type==='scatter'?(sel?9:6):(sel?8:4);
+    out+=`<circle cx="${sx(i)}" cy="${sy(v)}" r="${radius}" fill="${markColor('point',i,si,colors[si%colors.length])}" fill-opacity="${state.type==='scatter'?'.82':'1'}" stroke="#fff" stroke-width="${state.type==='scatter'?1.5:2}" data-mark="point" data-i="${i}" data-si="${si}" tabindex="0" role="button" style="cursor:pointer"/>`;
+    if(state.showValues)out+=svgText(sx(i),sy(v)-(state.type==='scatter'?radius+5:12),formatValue(v),10,'#4d5a70','middle',650);
+   });
+  });
+  state.labels.forEach((lab,i)=>out+=svgText(sx(i),top+plotH+23,lab,11,'#69768c'));
+ }
+ if(state.showLegend)state.series.forEach((s,i)=>{const y=top+15+i*26;out+=`<rect x="${W-right+25}" y="${y-10}" width="12" height="12" rx="3" fill="${state.seriesColors[i]||colors[i%colors.length]}"/>`+svgText(W-right+44,y,s.name,12,'#536076','start',550);});
+}
+out+='</svg>';$('chartMount').innerHTML=out;
+const svg=$('graphSvg');svg.querySelectorAll('[data-mark]').forEach(mark=>{const select=()=>{if(!state.touchCallout)return;const i=+mark.dataset.i,si=+(mark.dataset.si||0),kind=mark.dataset.mark;
+state.selected={kind,i,si};renderSwatches();const val=kind==='slice'?state.series[0].values[i]:state.series[si].values[i];$('callout').innerHTML=`<div class="callout-label">${escapeHtml(state.series[si].name)} · ${escapeHtml(state.labels[i])}</div><strong>${escapeHtml(formatValue(val))}</strong><small>${kind==='slice'?'Share of total: '+Math.round(val/(state.series[0].values.reduce((a,b)=>a+Math.max(0,b),0)||1)*100)+'%':'Tap another mark to compare'}</small>`;renderChart();};mark.addEventListener('click',select);mark.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select();}});});
+if(!state.selected||!state.stickyCallout){$('callout').innerHTML=`<div class="callout-label">Touch a data point</div><strong>Explore values</strong><small>Tap any mark to highlight it</small>`;}
+
+  // Keep the callout movable on the canvas. Its position is stored in state
+  // so re-rendering the graph does not snap it back.
+  const callout=$('callout'), stage=document.querySelector('.chart-stage');
+  if(state.calloutX==null || state.calloutY==null){
+    callout.style.left='12px';
+    callout.style.right='auto';
+    callout.style.top='auto';
+    callout.style.bottom='12px';
+    callout.style.width='170px';
+    callout.style.height='92px';
+  }else{
+    callout.style.left=`${state.calloutX}px`;
+    callout.style.top=`${state.calloutY}px`;
+    callout.style.right='auto';
+    callout.style.bottom='auto';
+  }
+  callout.onpointerdown=e=>{
+    e.preventDefault();
+    const sr=stage.getBoundingClientRect(), cr=callout.getBoundingClientRect();
+    const offsetX=e.clientX-cr.left, offsetY=e.clientY-cr.top;
+    callout.classList.add('dragging');
+    callout.setPointerCapture?.(e.pointerId);
+    const move=ev=>{
+      const maxX=Math.max(0,sr.width-170);
+      const maxY=Math.max(0,sr.height-92);
+      state.calloutX=Math.min(maxX,Math.max(0,ev.clientX-sr.left-offsetX));
+      state.calloutY=Math.min(maxY,Math.max(0,ev.clientY-sr.top-offsetY));
+      callout.style.left=`${state.calloutX}px`;
+      callout.style.top=`${state.calloutY}px`;
+      callout.style.right='auto';
+      callout.style.width='170px';
+      callout.style.height='92px';
+    };
+    const up=ev=>{
+      callout.classList.remove('dragging');
+      try{callout.releasePointerCapture?.(ev.pointerId);}catch(_){}
+      callout.removeEventListener('pointermove',move);
+      callout.removeEventListener('pointerup',up);
+      callout.removeEventListener('pointercancel',up);
+    };
+    callout.addEventListener('pointermove',move);
+    callout.addEventListener('pointerup',up);
+    callout.addEventListener('pointercancel',up);
+  };
+}
+function applyTemplate(key){const t=templates[key];Object.assign(state,JSON.parse(JSON.stringify(t)));state.seriesColors=[];state.categoryColors={};state.selected=null;state.calloutX=null;state.calloutY=null;syncControls();renderEditor();renderChart();showToast(`${t.title} template loaded`);}
+function syncControls(){
+$('chartTitle').value=state.title;$('chartSubtitle').value=state.subtitle;$('theme').value=state.theme;$('barLayout').value=state.layout;$('showLegend').checked=state.showLegend;$('showValues').checked=state.showValues;$('xLabel').value=state.xLabel;$('yLabel').value=state.yLabel;$('yRange').value=state.yRange;$('yMin').value=state.yMin;$('yMax').value=state.yMax;$('valueFormat').value=state.valueFormat;$('currency').value=state.currency;$('suffix').value=state.suffix;$('animate').checked=state.animate;$('touchCallout').checked=state.touchCallout;$('stickyCallout').checked=state.stickyCallout;$('customRange').hidden=state.yRange!=='custom';$('currencyField').hidden=state.valueFormat!=='currency';$('suffixField').hidden=state.valueFormat!=='unit';document.querySelectorAll('[data-type]').forEach(b=>{b.style.background=b.dataset.type===state.type?'#edf0ff':'#fff';b.style.borderColor=b.dataset.type===state.type?'#8796f7':'#e4e9f1';b.style.color=b.dataset.type===state.type?'#4f63dc':'#20283b';});renderSwatches();}
+function renderSwatches(){
+ const colors=palettes[state.theme], sel=state.selected;
+ const isPie=state.type==='pie'||state.type==='donut';
+ const selectedKey=sel?`${sel.kind}:${sel.i}:${sel.si||0}`:null;
+ const activeColor=selectedKey?state.markColors[selectedKey]:(sel?state.seriesColors[sel.si||0]:null);
+ $('swatches').innerHTML=colors.map((c,i)=>`<button type="button" class="swatch ${activeColor===c?'selected':''}" title="Apply ${c}" aria-label="Apply ${c}" data-swatch="${i}" style="background:${c};height:30px;cursor:pointer"></button>`).join('');
+ $('swatches').querySelectorAll('[data-swatch]').forEach(b=>b.addEventListener('click',()=>{
+   if(!state.selected){showToast('Pehle graph ka bar, point ya pie slice select karo');return;}
+   const chosen=colors[Number(b.dataset.swatch)], si=state.selected.si||0;
+   if(isPie && state.selected.kind==='slice'){
+     state.markColors[`slice:${state.selected.i}:0`]=chosen;
+     showToast('Sirf selected pie slice ka colour change hua');
+   }else{
+     state.seriesColors[si]=chosen;
+     showToast(`Spreadsheet ${si+1} ke saare graphs ka colour change hua`);
+   }
+   renderChart(); renderSwatches();
+ }));
+}
+function parsePaste(){const raw=$('pasteData').value.trim();if(!raw){showToast('Paste some data first');return;}let lines=raw.split(/\r?\n/).filter(x=>x.trim());const delim=lines.some(x=>x.includes('\t'))?'\t':lines.some(x=>x.includes(','))?',':lines.some(x=>x.includes(';'))?';':':';let rows=lines.map(line=>line.split(delim).map(x=>x.trim()));if(rows.length<2){showToast('Add a header and at least one data row');return;}const header=rows.shift();if(header.length<2){showToast('Use: Category, Series 1, Series 2');return;}state.labels=[];state.series=header.slice(1).map(name=>({name:name||'Series',values:[]}));rows.forEach((r,i)=>{state.labels.push(r[0]||`Item ${i+1}`);state.series.forEach((s,si)=>s.values.push(Number(String(r[si+1]??'0').replace(/[₹$,%\s]/g,''))||0));});state.selected=null;renderEditor();renderChart();showToast('Pasted data parsed');}
+function makeSvgDownload(){const svg=$('graphSvg');if(!svg)return;const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='graph.svg';a.click();URL.revokeObjectURL(url);}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=p.id!==`panel-${tab}`);$('tabTitle').textContent=({data:'Build your data',style:'Shape the chart',access:'Labels & values',behaviour:'Touch & interaction'})[tab];$('editor').scrollTop=0;}));
+$('chartTitle').addEventListener('input',e=>{state.title=e.target.value;renderChart();});$('chartSubtitle').addEventListener('input',e=>{state.subtitle=e.target.value;renderChart();});
+$('addSeriesBtn').addEventListener('click',addSeries);$('addRowBtn').addEventListener('click',addRow);$('clearDataBtn').addEventListener('click',()=>{state.labels=['Category 1'];state.series.forEach(s=>s.values=[0]);state.selected=null;renderEditor();renderChart();});
+$('parseBtn').addEventListener('click',parsePaste);$('sampleBtn').addEventListener('click',()=>{$('pasteData').value='Month, 2025 Sales, 2026 Sales\\nJan, 120, 140\\nFeb, 160, 175\\nMar, 135, 155';parsePaste();});
+document.querySelectorAll('.template').forEach(b=>b.addEventListener('click',()=>applyTemplate(b.dataset.template)));
+document.querySelectorAll('[data-type]').forEach(b=>b.addEventListener('click',()=>{state.type=b.dataset.type;state.selected=null;syncControls();renderChart();showToast(`${b.textContent.trim()} chart selected`);}));
+$('theme').addEventListener('change',e=>{state.theme=e.target.value;state.colorOffset=0;state.seriesColors=[];state.markColors={};state.categoryColors={};state.selected=null;syncControls();renderChart();showToast('Colour theme applied');});$('barLayout').addEventListener('change',e=>{state.layout=e.target.value;renderChart();});$('showLegend').addEventListener('change',e=>{state.showLegend=e.target.checked;renderChart();});$('showValues').addEventListener('change',e=>{state.showValues=e.target.checked;renderChart();});
+$('xLabel').addEventListener('input',e=>{state.xLabel=e.target.value;renderChart();});$('yLabel').addEventListener('input',e=>{state.yLabel=e.target.value;renderChart();});$('yRange').addEventListener('change',e=>{state.yRange=e.target.value;$('customRange').hidden=state.yRange!=='custom';renderChart();});$('yMin').addEventListener('input',e=>{state.yMin=Number(e.target.value);renderChart();});$('yMax').addEventListener('input',e=>{state.yMax=Number(e.target.value);renderChart();});$('valueFormat').addEventListener('change',e=>{state.valueFormat=e.target.value;$('currencyField').hidden=state.valueFormat!=='currency';$('suffixField').hidden=state.valueFormat!=='unit';renderChart();});$('currency').addEventListener('input',e=>{state.currency=e.target.value;renderChart();});$('suffix').addEventListener('input',e=>{state.suffix=e.target.value;renderChart();});
+$('animate').addEventListener('change',e=>{state.animate=e.target.checked;renderChart();});$('touchCallout').addEventListener('change',e=>{state.touchCallout=e.target.checked;if(!state.touchCallout)state.selected=null;renderChart();});$('stickyCallout').addEventListener('change',e=>{state.stickyCallout=e.target.checked;renderChart();});
+$('downloadBtn').addEventListener('click',makeSvgDownload);
+$('insertBtn').addEventListener('click',()=>{
+ const svg=$('graphSvg');
+ if(!svg){showToast('Graph is not ready yet');return;}
+ if(window.parent===window){showToast('Open Graph Plotter from OpenX Smartboard to insert on canvas');return;}
+ try{
+  const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','1600');clone.setAttribute('height','960');
+  [svg,...svg.querySelectorAll('*')].forEach((node,index)=>{
+   const target=index===0?clone:clone.querySelectorAll('*')[index-1];
+   if(!target)return;
+   const computed=getComputedStyle(node);
+   ['fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','font-family','font-size','font-weight','text-anchor','opacity','display','visibility'].forEach(prop=>{const value=computed.getPropertyValue(prop);if(value)target.style.setProperty(prop,value)});
+  });
+  const source=new XMLSerializer().serializeToString(clone);
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
+  const detail={title:state.title,subtitle:state.subtitle,type:state.type,labels:[...state.labels],series:state.series.map(s=>({name:s.name,values:[...s.values]})),svg:source,settings:{theme:state.theme,xLabel:state.xLabel,yLabel:state.yLabel,showLegend:state.showLegend,showValues:state.showValues}};
+  window.dispatchEvent(new CustomEvent('graph:insert',{detail}));
+  window.parent.postMessage({type:'OPENX_GRAPH_INSERT',url,width:1600,height:960,detail},window.location.origin);
+  showToast('Sending graph to OpenX canvas…');
+ }catch(error){console.error('Graph canvas insert failed:',error);showToast('Could not prepare graph for canvas insertion');}
+});
+$('resetBtn').addEventListener('click',()=>{Object.assign(state,{title:'Monthly Sales',subtitle:'Sales performance across the year',type:'bar',theme:'vibrant',layout:'grouped',seriesColors:[],colorOffset:0,markColors:{},categoryColors:{},showLegend:true,showValues:true,xLabel:'Month',yLabel:'Sales (units)',yRange:'auto',yMin:0,yMax:200,valueFormat:'auto',currency:'₹',suffix:' units',animate:true,touchCallout:true,stickyCallout:true,labels:[...templates.sales.labels],series:JSON.parse(JSON.stringify(templates.sales.series)),selected:null,calloutX:null,calloutY:null});syncControls();renderEditor();renderChart();showToast('Chart reset');});
+syncControls();renderEditor();renderChart();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Visuals - Image Search Engine</title>
+    
+    <!-- SPEED OPTIMIZATIONS: Open connections to Google before the user even searches -->
+    <link rel="preconnect" href="https://cse.google.com" crossorigin>
+    <link rel="preconnect" href="https://www.google.com" crossorigin>
+    <link rel="preconnect" href="https://encrypted-tbn0.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://cse.google.com">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        // Setup Google Custom Search Engine interception BEFORE the script loads
+        window.__gcse = {
+            parsetags: 'explicit', // Tell Google not to auto-render, we will control it
+            initializationCallback: function() {
+                // Initialize the invisible search engine wrapper
+                google.search.cse.element.render({
+                    div: 'hidden-cse',
+                    tag: 'search',
+                    gname: 'customImageSearch',
+                    attributes: {
+                        defaultToImageSearch: "true",
+                        disableWebSearch: "true"
+                    }
+                });
+            },
+            searchCallbacks: {
+                // Intercept Image Search Results
+                image: {
+                    ready: function(name, q, promos, results) {
+                        return handleGoogleResults(results);
+                    }
+                },
+                // Intercept Web Search Results just in case your CSE settings default to web
+                web: {
+                    ready: function(name, q, promos, results) {
+                        return handleGoogleResults(results);
+                    }
+                }
+            }
+        };
+
+        // This function processes the raw data from Google and injects it into your custom UI
+        function handleGoogleResults(results) {
+            const loadingState = document.getElementById('loading-state');
+            loadingState?.classList.add('hidden');
+            loadingState?.classList.remove('flex');
+            
+            // Clear the failsafe timeout since Google successfully responded
+            if (window.searchTimeout) clearTimeout(window.searchTimeout);
+            
+            if (!results || results.length === 0) {
+                window.showError("We couldn't find any images matching your search. Check your Google CSE Dashboard to ensure 'Search the entire web' and 'Image Search' are turned ON.");
+                return true;
+            }
+
+            // Map Google's result object into the format your UI expects
+            const images = results.map(res => {
+                let imgUrl = '';
+                
+                // Extract best available image URL from various Google properties
+                if (res.unescapedUrl) imgUrl = res.unescapedUrl;
+                else if (res.originalImageUrl) imgUrl = res.originalImageUrl;
+                else if (res.image && res.image.url) imgUrl = res.image.url;
+                else if (res.richSnippet && res.richSnippet.cseImage) imgUrl = res.richSnippet.cseImage.src;
+                else if (res.pagemap && res.pagemap.cse_image) imgUrl = res.pagemap.cse_image[0].src;
+                
+                return {
+                    url: imgUrl,
+                    sourceUrl: imgUrl,
+                    title: res.titleNoFormatting || res.title || 'Image Result',
+                    author: res.visibleUrl || 'Google Search',
+                    width: Number(res.width) || 800,
+                    height: Number(res.height) || 600,
+                    dataUrl: null,
+                    mimeType: ''
+                };
+            }).filter(img => img.url); // Ensure we only keep results that have valid image URLs
+
+            if (images.length === 0) {
+                window.showError("Could not extract image thumbnails from the results.");
+            } else {
+                window.renderImages(images);
+            }
+            
+            // Returning true tells Google NOT to draw its own standard UI
+            return true; 
+        }
+    </script>
+    
+    <!-- Load the User's exact NEW Google Programmable Search Engine script -->
+    <script async src="https://cse.google.com/cse.js?cx=51f78c001d0284c05"></script>
+
+    <style>
+        html, body { width:100%; height:100%; overflow:hidden; overscroll-behavior:none; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* slate-900 */
+            color: #f8fafc; /* slate-50 */
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        /* Modal Transitions */
+        .modal-enter { opacity: 0; }
+        .modal-enter-active { opacity: 1; transition: opacity 0.3s ease-out; }
+        .modal-exit { opacity: 1; }
+        .modal-exit-active { opacity: 0; transition: opacity 0.2s ease-in; }
+    </style>
+</head>
+<body class="h-full w-full flex items-center justify-center bg-slate-950 antialiased p-0">
+
+    <!-- Hidden container where the Google engine secretly lives -->
+    <div id="hidden-cse" style="display: none;"></div>
+
+    <!-- App Window Container matching the sketch -->
+    <div class="w-full max-w-md h-full bg-slate-900 border border-slate-700 rounded-lg shadow-2xl flex flex-col relative overflow-hidden">
+        
+        <!-- Header (Window style) -->
+        <header class="flex justify-between items-center p-3 border-b border-slate-700 bg-slate-800/50">
+            <h1 class="text-slate-200 font-medium tracking-wide text-sm">images</h1>
+            <div class="flex items-center gap-3 text-slate-400">
+                <button id="minimize-image-panel" type="button" class="hover:text-white transition-colors" title="Minimize">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"></path></svg>
+                </button>
+                <button id="close-image-panel" type="button" class="hover:text-white transition-colors" title="Close">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow overflow-y-auto p-4 flex flex-col gap-6" id="main-content">
+            
+            <!-- Loading State -->
+            <div id="loading-state" class="hidden flex-col items-center justify-center py-20 flex-grow">
+                <svg class="animate-spin h-8 w-8 text-blue-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <p class="text-slate-400 text-sm animate-pulse">Generating Image...</p>
+            </div>
+            
+            <!-- Error / Empty State -->
+            <div id="error-state" class="hidden flex-col items-center justify-center py-10 text-center flex-grow">
+                <p class="text-slate-400 text-sm" id="error-message">No images found.</p>
+            </div>
+
+            <!-- Featured Image (Most relevant) -->
+            <div id="featured-container" class="hidden">
+                <!-- Injected via JS -->
+            </div>
+
+            <!-- Image Grid (Other relevant) -->
+            <div id="image-grid" class="hidden">
+                <!-- Injected via JS -->
+            </div>
+        </main>
+
+        <!-- Bottom Search Bar -->
+        <footer class="p-3 border-t border-slate-700 bg-slate-800/80 backdrop-blur-sm shrink-0">
+            <form id="search-form" class="flex items-center gap-2">
+                <div class="flex-grow flex items-center bg-slate-900 border border-slate-600 rounded-md overflow-hidden focus-within:border-blue-500 transition-colors">
+                    <span class="pl-3 pr-1 text-slate-400 text-sm font-medium select-none">Search</span>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        class="w-full p-2 bg-transparent text-white text-sm outline-none" 
+                        placeholder="..." 
+                        required
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="p-2 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors border-l border-slate-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>
+                    </button>
+                </div>
+                <!-- Mic Button -->
+                <button type="button" class="p-2 rounded-md bg-slate-800 border border-slate-600 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors flex-shrink-0" title="Voice Search (Demo)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm104,64a8,8,0,0,1-16,0,56,56,0,0,1-112,0,8,8,0,0,1-16,0,72,72,0,0,0,64,71.49V232a8,8,0,0,0,16,0V199.49A72,72,0,0,0,200,128Z"></path></svg>
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <!-- Close Button -->
+        <button id="close-lightbox" class="absolute top-4 right-4 md:top-6 md:right-6 p-2 bg-slate-800/50 hover:bg-slate-800 rounded-full text-white transition-colors z-50">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+        
+        <!-- Image Container -->
+        <div class="relative max-w-[90vw] max-h-[90vh] flex flex-col items-center">
+            <div class="relative w-full h-full flex justify-center items-center">
+                <div id="modal-loader" class="absolute inset-0 flex items-center justify-center">
+                     <svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                </div>
+                <img id="lightbox-img" src="" alt="Full screen preview" class="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl relative z-10 hidden">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const form = document.getElementById('search-form');
+        const input = document.getElementById('search-input');
+        const grid = document.getElementById('image-grid');
+        const featuredContainer = document.getElementById('featured-container');
+        const loadingState = document.getElementById('loading-state');
+        const errorState = document.getElementById('error-state');
+        const errorMessage = document.getElementById('error-message');
+
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const closeLightboxBtn = document.getElementById('close-lightbox');
+        const modalLoader = document.getElementById('modal-loader');
+
+        // Form Submission triggers Google Programmable Search Programmatically
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawQuery = input?.value?.trim() || '';
+            if (!rawQuery) return;
+
+            // Using the raw query directly so you can search for "lion" normally
+            const query = rawQuery;
+
+            // UI loading state
+            grid?.classList.add('hidden');
+            featuredContainer?.classList.add('hidden');
+            errorState?.classList.add('hidden');
+            loadingState?.classList.remove('hidden');
+            loadingState?.classList.add('flex');
+            
+            if (grid) grid.innerHTML = '';
+            if (featuredContainer) featuredContainer.innerHTML = ''; 
+
+            // Failsafe timeout: Stop spinning if Google ghosted us after 8 seconds
+            if (window.searchTimeout) clearTimeout(window.searchTimeout);
+            window.searchTimeout = setTimeout(() => {
+                if (loadingState?.classList.contains('flex')) {
+                    window.showError("Search timed out. Google may have blocked the request, or your daily search limit was reached.");
+                    loadingState?.classList.add('hidden');
+                    loadingState?.classList.remove('flex');
+                }
+            }, 8000);
+
+            try {
+                // Strict check in case ad-blockers stopped the script from loading entirely
+                if (!window.google || !google.search || !google.search.cse) {
+                    window.showError("Google Search script is blocked or still loading. Please disable your ad-blocker or try again in a second.");
+                    loadingState?.classList.add('hidden');
+                    loadingState?.classList.remove('flex');
+                    clearTimeout(window.searchTimeout);
+                    return;
+                }
+
+                // Programmatically trigger the hidden Google search engine
+                const element = google.search.cse.element.getElement('customImageSearch');
+
+                if (element) {
+                    element.execute(query);
+                } else {
+                    // Fallback to force initialization if it missed the ready callback
+                    google.search.cse.element.render({
+                        div: 'hidden-cse',
+                        tag: 'search',
+                        gname: 'customImageSearch',
+                        attributes: {
+                            defaultToImageSearch: "true",
+                            disableWebSearch: "true"
+                        }
+                    });
+                    setTimeout(() => {
+                        const newElement = google.search.cse.element.getElement('customImageSearch');
+                        if (newElement) newElement.execute(query);
+                    }, 500);
+                }
+            } catch (err) {
+                console.error("Search error:", err);
+                window.showError("An error occurred executing the custom Google search.");
+                loadingState?.classList.add('hidden');
+                loadingState?.classList.remove('flex');
+            }
+        });
+
+        let appImages = [];
+
+        // Convert an image to a same-origin-safe data URL whenever its host permits
+        // CORS. A browser cannot bypass a remote host's CORS policy; in that case
+        // we retain the original URL and report that the parent needs its own proxy.
+        const openxWarmPromises = new WeakMap();
+        const OPENX_MAX_INLINE_BYTES = 12 * 1024 * 1024;
+
+        function blobToDataUrl(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ''));
+                reader.onerror = () => reject(reader.error || new Error('Could not read image data'));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function warmOpenXImage(image) {
+            if (!image || image.dataUrl) return image;
+            if (openxWarmPromises.has(image)) return openxWarmPromises.get(image);
+
+            const task = (async () => {
+                const sourceUrl = image.sourceUrl || image.url;
+                if (!sourceUrl) return image;
+
+                try {
+                    const response = await fetch(sourceUrl, {
+                        mode: 'cors',
+                        credentials: 'omit',
+                        cache: 'force-cache'
+                    });
+                    if (!response.ok) throw new Error(`Image request failed (${response.status})`);
+                    const blob = await response.blob();
+                    if (!blob.type || !blob.type.startsWith('image/')) {
+                        throw new Error('The image source did not return an image file');
+                    }
+                    if (blob.size > OPENX_MAX_INLINE_BYTES) {
+                        throw new Error('Image is too large for safe inline transfer');
+                    }
+                    image.dataUrl = await blobToDataUrl(blob);
+                    image.mimeType = blob.type;
+                    image.width = image.width || 800;
+                    image.height = image.height || 600;
+                } catch (fetchError) {
+                    // Some image servers permit <img> display but deny fetch(). Try
+                    // an anonymous-CORS image decode before giving up on pixel access.
+                    try {
+                        const probe = new Image();
+                        probe.crossOrigin = 'anonymous';
+                        await new Promise((resolve, reject) => {
+                            probe.onload = resolve;
+                            probe.onerror = () => reject(new Error('Image host denied CORS image decoding'));
+                            probe.src = sourceUrl;
+                        });
+                        const canvas = document.createElement('canvas');
+                        canvas.width = probe.naturalWidth || image.width || 800;
+                        canvas.height = probe.naturalHeight || image.height || 600;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) throw new Error('Canvas is unavailable');
+                        ctx.drawImage(probe, 0, 0, canvas.width, canvas.height);
+                        image.dataUrl = canvas.toDataURL('image/png');
+                        image.mimeType = 'image/png';
+                        image.width = canvas.width;
+                        image.height = canvas.height;
+                    } catch (decodeError) {
+                        image.corsBlocked = true;
+                        image.corsError = decodeError?.message || fetchError?.message || 'CORS blocked';
+                    }
+                }
+                return image;
+            })();
+
+            openxWarmPromises.set(image, task);
+            return task;
+        }
+
+        function getOpenXPayload(image) {
+            if (!image) return null;
+            const sourceUrl = image.sourceUrl || image.url || '';
+            if (!sourceUrl && !image.dataUrl) return null;
+            const safeUrl = image.dataUrl || sourceUrl;
+            return {
+                url: safeUrl,
+                sourceUrl,
+                dataUrl: image.dataUrl || null,
+                mimeType: image.mimeType || '',
+                title: image.title || 'Image from image search',
+                width: Number(image.width) || 800,
+                height: Number(image.height) || 600,
+                source: 'openx-image-search',
+                corsSafe: Boolean(image.dataUrl)
+            };
+        }
+
+        function createSearchImage(image, className = '') {
+            const img = document.createElement('img');
+            img.draggable = true;
+            img.dataset.openxImageUrl = image.sourceUrl || image.url;
+            img.alt = image.title || 'Image result';
+            img.title = 'Drag to the board or double-click to insert';
+            img.className = className;
+            img.loading = 'lazy';
+            img.addEventListener('load', () => {
+                image.width = img.naturalWidth || image.width || 800;
+                image.height = img.naturalHeight || image.height || 600;
+                // Pre-convert before the user starts dragging.
+                warmOpenXImage(image).catch(() => {});
+            }, { once: true });
+            img.src = image.sourceUrl || image.url;
+            return img;
+        }
+
+        window.renderImages = function(images) {
+            appImages = Array.isArray(images) ? images : [];
+            appImages.forEach(image => { warmOpenXImage(image).catch(() => {}); });
+            updateLayout();
+        };
+
+        window.showError = function(message) {
+            if (errorMessage) errorMessage.textContent = message;
+            errorState?.classList.remove('hidden');
+            errorState?.classList.add('flex');
+            grid?.classList.add('hidden');
+            featuredContainer?.classList.add('hidden');
+        };
+
+        // A visible per-image Import button. It sends the selected result to the
+        // parent Smartboard as an image payload and does not trigger card preview.
+        function createImportButton(image) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'absolute bottom-2 right-2 z-30 inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-lg transition hover:bg-blue-500 disabled:cursor-wait disabled:opacity-70';
+            button.title = 'Import this image onto the OpenX canvas';
+            button.setAttribute('aria-label', 'Import image to canvas');
+            button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128 24a8 8 0 0 1 8 8v88l29.66-29.66a8 8 0 0 1 11.31 11.32l-43.31 43.31a8 8 0 0 1-11.32 0l-43.31-43.31a8 8 0 0 1 11.31-11.32L120 120V32a8 8 0 0 1 8-8Zm-88 144a8 8 0 0 1 8 8v32h160v-32a8 8 0 0 1 16 0v40a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8v-40a8 8 0 0 1 8-8Z"/></svg><span>Import</span>';
+            button.addEventListener('click', async event => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (button.disabled) return;
+
+                const label = button.querySelector('span');
+                button.disabled = true;
+                if (label) label.textContent = 'Importing…';
+                button.title = 'Preparing image and sending it to the canvas';
+
+                try {
+                    const sent = await sendImageToBoard(image);
+                    if (!sent) throw new Error('Could not send the image to the Smartboard. Open this panel inside OpenX.');
+                    if (label) label.textContent = 'Sent';
+                    button.classList.remove('bg-blue-600', 'hover:bg-blue-500');
+                    button.classList.add('bg-emerald-600');
+                    button.title = image.corsBlocked
+                        ? 'Image sent as its source URL. This host blocks browser-side CORS conversion.'
+                        : 'Image import request sent to the OpenX canvas';
+                    window.setTimeout(() => {
+                        button.disabled = false;
+                        if (label) label.textContent = 'Import';
+                        button.classList.remove('bg-emerald-600');
+                        button.classList.add('bg-blue-600', 'hover:bg-blue-500');
+                        button.title = 'Import this image onto the OpenX canvas';
+                    }, 1800);
+                } catch (error) {
+                    console.error('[OpenX Image Search] Import failed:', error);
+                    if (label) label.textContent = 'Retry';
+                    button.disabled = false;
+                    button.title = error?.message || 'Image import failed';
+                }
+            });
+            return button;
+        }
+
+        function updateLayout() {
+            if (!grid || !featuredContainer) return;
+            grid.innerHTML = '';
+            featuredContainer.innerHTML = '';
+
+            if (appImages.length > 0) {
+                const featured = appImages[0];
+                const card = document.createElement('div');
+                card.className = 'bg-slate-800 rounded-lg border border-slate-700 shadow-md cursor-pointer overflow-hidden relative group';
+                const featuredImg = createSearchImage(
+                    featured,
+                    'w-full h-36 object-contain transition-transform duration-300 group-hover:scale-105'
+                );
+                card.appendChild(featuredImg);
+                card.appendChild(createImportButton(featured));
+                card.addEventListener('click', event => {
+                    if (event.target.closest('button')) return;
+                    if (event.detail > 1) return;
+                    window.openLightbox(featured);
+                });
+                featuredContainer.appendChild(card);
+                featuredContainer.classList.remove('hidden');
+            }
+
+            if (appImages.length > 1) {
+                const actualGrid = document.createElement('div');
+                actualGrid.className = 'grid grid-cols-3 gap-2';
+                appImages.slice(1, 7).forEach((image, index) => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'bg-slate-800 rounded aspect-square border border-slate-700 cursor-pointer overflow-hidden relative group shadow-sm hover:shadow-md transition-shadow';
+                    itemDiv.appendChild(createSearchImage(
+                        image,
+                        'w-full h-full object-contain transition-transform duration-300 group-hover:scale-105'
+                    ));
+                    itemDiv.appendChild(createImportButton(image));
+                    itemDiv.addEventListener('click', event => {
+                        if (event.target.closest('button')) return;
+                        if (event.detail > 1) return;
+                        const clickedIndex = index + 1;
+                        [appImages[0], appImages[clickedIndex]] = [appImages[clickedIndex], appImages[0]];
+                        updateLayout();
+                        document.getElementById('main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
+                    });
+                    actualGrid.appendChild(itemDiv);
+                });
+                grid.appendChild(actualGrid);
+                grid.classList.remove('hidden');
+            } else {
+                grid.classList.add('hidden');
+            }
+        }
+
+        // Global for inline onclick
+        window.openLightbox = function(imgData) {
+            if (!imgData || !lightbox || !lightboxImg || !modalLoader) return;
+            lightboxImg.src = '';
+            lightboxImg.classList.add('hidden');
+            modalLoader.classList.remove('hidden');
+            lightbox.classList.remove('hidden');
+            void lightbox.offsetWidth;
+            lightbox.classList.remove('opacity-0');
+            lightbox.classList.add('opacity-100');
+            document.body.style.overflow = 'hidden';
+
+            const preview = new Image();
+            preview.onload = function() {
+                lightboxImg.src = this.src;
+                modalLoader.classList.add('hidden');
+                lightboxImg.classList.remove('hidden');
+            };
+            preview.onerror = function() {
+                modalLoader.classList.add('hidden');
+                window.showError?.('This image could not be previewed. Try another search result.');
+            };
+            preview.src = imgData.sourceUrl || imgData.url;
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('opacity-100');
+            lightbox.classList.add('opacity-0');
+            setTimeout(() => {
+                lightbox.classList.add('hidden');
+                lightboxImg.src = '';
+                document.body.style.overflow = ''; 
+            }, 300);
+        }
+
+        closeLightboxBtn.addEventListener('click', closeLightbox);
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox || e.target.closest('.relative.w-full') === e.target) {
+                closeLightbox();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) {
+                closeLightbox();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            input?.focus();
+        });
+    
+        // ---------------------------------------------------------------------
+        // OPENX IMAGE DRAG + DROP BRIDGE
+        // Sends an inline data URL whenever the image host permits CORS. This
+        // avoids passing a tainted remote URL into the board/export pipeline.
+        // ---------------------------------------------------------------------
+        const OPENX_IMAGE_MIME = 'application/x-openx-image';
+        let pendingOpenXDrag = null;
+        let parentDropBridgeInstalled = false;
+
+        function postImageInsertToParent(payload, dropPoint = null) {
+            if (!payload || !window.parent || window.parent === window) return;
+            const message = {
+                type: 'OPENX_AI_IMAGE_INSERT',
+                payloadType: 'image',
+                isImage: true,
+                image: { ...payload, kind: 'image' },
+                // `url` remains for compatibility with the existing parent listener.
+                // When CORS conversion succeeds, it is a data URL, not a remote URL.
+                url: payload.dataUrl || payload.url || payload.sourceUrl,
+                imageData: payload.dataUrl || null,
+                dataUrl: payload.dataUrl || null,
+                sourceUrl: payload.sourceUrl || payload.url,
+                mimeType: payload.mimeType || '',
+                title: payload.title || 'Image from image search',
+                width: payload.width || 800,
+                height: payload.height || 600,
+                source: 'openx-image-search',
+                corsSafe: Boolean(payload.dataUrl),
+                drop: Boolean(dropPoint)
+            };
+            if (dropPoint) {
+                message.x = dropPoint.clientX;
+                message.y = dropPoint.clientY;
+                message.clientX = dropPoint.clientX;
+                message.clientY = dropPoint.clientY;
+                message.canvasX = dropPoint.canvasX;
+                message.canvasY = dropPoint.canvasY;
+            }
+            window.parent.postMessage(message, window.location.origin);
+        }
+
+        async function sendImageToBoard(image, dropPoint = null) {
+            if (!image || !window.parent || window.parent === window) return false;
+            await warmOpenXImage(image);
+            const payload = getOpenXPayload(image);
+            if (!payload) return false;
+            postImageInsertToParent(payload, dropPoint);
+            if (!payload.dataUrl && image.corsBlocked) {
+                console.warn('[OpenX Image Search] Image sent using its source URL, but the host blocks CORS conversion. A same-origin proxy in the parent app is needed for Smart Circle and export.');
+            }
+            return true;
+        }
+
+        function writeImageDragData(event, payload) {
+            const transfer = event.dataTransfer;
+            if (!transfer || !payload) return;
+            const safeUrl = String(payload.dataUrl || payload.url || payload.sourceUrl || '').replace(/[\r\n]/g, '');
+            const safeTitle = String(payload.title || 'OpenX image').replace(/[\r\n]/g, ' ');
+            const htmlImage = `<img src="${safeUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" alt="${safeTitle.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" />`;
+            const structured = JSON.stringify(payload);
+            try { transfer.setData(OPENX_IMAGE_MIME, structured); } catch (_) {}
+            try { transfer.setData('text/uri-list', safeUrl); } catch (_) {}
+            try { transfer.setData('text/html', htmlImage); } catch (_) {}
+            try { transfer.setData('text/plain', safeUrl); } catch (_) {}
+            transfer.effectAllowed = 'copy';
+        }
+
+        function isParentBoardDropTarget(doc, clientX, clientY, eventTarget) {
+            const selector = [
+                'canvas', '[data-openx-board]', '[data-board-canvas]',
+                '#boardCanvas', '#whiteboard', '#whiteboardCanvas', '#canvas-container',
+                '#board-container', '.canvas-container', '.canvas-wrapper',
+                '.board-canvas', '.board-container', '.whiteboard-container',
+                '.whiteboard', '.board-workspace'
+            ].join(',');
+            const candidates = [];
+            try {
+                if (doc.elementsFromPoint) candidates.push(...doc.elementsFromPoint(clientX, clientY));
+                else if (doc.elementFromPoint) candidates.push(doc.elementFromPoint(clientX, clientY));
+            } catch (_) {}
+            if (eventTarget?.nodeType === 1) candidates.push(eventTarget);
+            for (const candidate of candidates) {
+                const match = candidate?.closest?.(selector);
+                if (match) return match;
+            }
+            return null;
+        }
+
+        function installParentCanvasDropBridge() {
+            if (parentDropBridgeInstalled || !window.parent || window.parent === window) return;
+            try {
+                const parentDocument = window.parent.document; // Same-origin only.
+                if (!parentDocument) return;
+
+                const onParentDragOver = event => {
+                    if (!pendingOpenXDrag) return;
+                    const target = isParentBoardDropTarget(parentDocument, event.clientX, event.clientY, event.target);
+                    if (!target) return;
+                    event.preventDefault();
+                    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+                };
+
+                const onParentDrop = async event => {
+                    const image = pendingOpenXDrag;
+                    if (!image) return;
+                    const target = isParentBoardDropTarget(parentDocument, event.clientX, event.clientY, event.target);
+                    if (!target) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const rect = target.getBoundingClientRect();
+                    const point = {
+                        clientX: event.clientX,
+                        clientY: event.clientY,
+                        canvasX: event.clientX - rect.left,
+                        canvasY: event.clientY - rect.top
+                    };
+                    await sendImageToBoard(image, point);
+                    pendingOpenXDrag = null;
+                };
+
+                parentDocument.addEventListener('dragover', onParentDragOver, true);
+                parentDocument.addEventListener('drop', onParentDrop, true);
+                parentDropBridgeInstalled = true;
+            } catch (error) {
+                // Cross-origin or sandboxed parent: native drag payload is fallback.
+                console.debug('[OpenX Image Search] Parent DOM bridge unavailable; native drag data will be used.', error);
+            }
+        }
+
+        document.addEventListener('dragstart', async event => {
+            const img = event.target.closest?.('img[data-openx-image-url]');
+            if (!img) return;
+            const image = appImages.find(item => (item.sourceUrl || item.url) === img.dataset.openxImageUrl);
+            if (!image) return;
+            pendingOpenXDrag = image;
+            // The pre-warm normally finishes on image load. If not, the parent
+            // drop bridge awaits conversion before forwarding the insert event.
+            writeImageDragData(event, getOpenXPayload(image));
+            installParentCanvasDropBridge();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'OPENX_AI_IMAGE_DRAG_START',
+                    ...getOpenXPayload(image)
+                }, window.location.origin);
+            }
+        });
+
+        document.addEventListener('dragend', event => {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'OPENX_AI_IMAGE_DRAG_END',
+                    dropEffect: event.dataTransfer?.dropEffect || 'none',
+                    url: pendingOpenXDrag?.sourceUrl || pendingOpenXDrag?.url || null
+                }, window.location.origin);
+            }
+            setTimeout(() => { pendingOpenXDrag = null; }, 0);
+        });
+
+        // Double-click/tap insertion for featured and grid images.
+        document.addEventListener('dblclick', event => {
+            const img = event.target.closest?.('img[data-openx-image-url]');
+            if (!img) return;
+            const image = appImages.find(item => (item.sourceUrl || item.url) === img.dataset.openxImageUrl);
+            if (image) sendImageToBoard(image);
+        });
+
+        installParentCanvasDropBridge();
+        document.getElementById('minimize-image-panel')?.addEventListener('click', () => {
+            document.querySelector('body > div.w-full.max-w-md')?.classList.toggle('hidden');
+        });
+        document.getElementById('close-image-panel')?.addEventListener('click', () => {
+            if (window.parent && window.parent !== window) window.parent.postMessage({type:'OPENX_AI_IMAGE_CLOSE'}, window.location.origin);
+        });
+        window.addEventListener('message', e => {
+            if (e.origin === window.location.origin && e.data?.type === 'OPENX_AI_IMAGE_INSERT') return;
+        });
+</script>
+</body>
+</html>

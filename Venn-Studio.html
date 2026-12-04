@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Venn Studio — Interactive Venn Diagram Maker</title>
+<style>
+:root{--ink:#182238;--muted:#68758d;--line:#e4e9f2;--panel:#fff;--bg:#f4f7fc;--accent:#6658e8;--accent2:#8b5cf6;--shadow:0 12px 34px rgba(31,45,82,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
+.topbar{height:72px;padding:0 clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;gap:12px;align-items:center;font-weight:850;font-size:20px;letter-spacing:-.6px}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#6758e8,#aa70ef);display:grid;place-items:center;color:white;font-size:20px;box-shadow:0 5px 14px #7868e84d}.brand small{display:block;font-size:11px;letter-spacing:1.7px;color:#8b95a9;font-weight:800;margin-top:1px}
+.actions{display:flex;gap:9px;align-items:center}.btn{padding:10px 14px;border-radius:10px;background:#f1f3fa;color:#33405a;font-weight:700;font-size:13px;border:1px solid #e4e8f1}.btn.primary{background:var(--accent);color:white;border-color:var(--accent);box-shadow:0 5px 12px #6658e833}.btn:hover{transform:translateY(-1px);filter:brightness(.99)}
+.app{max-width:1500px;margin:auto;padding:28px clamp(14px,3vw,36px) 48px}.hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:23px}.eyebrow{font-size:11px;font-weight:850;letter-spacing:1.7px;color:var(--accent);text-transform:uppercase}.hero h1{font-size:clamp(27px,3vw,38px);letter-spacing:-1.5px;margin:7px 0 7px}.hero p{color:var(--muted);margin:0;font-size:14px}.status{font-size:12px;color:#64718a;background:#fff;border:1px solid var(--line);padding:9px 12px;border-radius:99px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:22px;align-items:start}.sidebar,.workarea{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.sidebar{padding:20px;display:flex;flex-direction:column;gap:20px}.section-title{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;margin-bottom:12px}.step{font-size:10px;color:#8994a8;background:#f3f5fa;border-radius:6px;padding:4px 6px}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}.field:last-child{margin-bottom:0}.field label{font-size:11px;font-weight:800;color:#6d7890}.field input,.field select,.field textarea{width:100%;border:1px solid #e1e6f0;border-radius:9px;padding:10px 11px;color:var(--ink);background:#fbfcff;outline:none;font-size:13px}.field input:focus,.field select:focus,.field textarea:focus{border-color:#a69cf7;box-shadow:0 0 0 3px #6658e81a}.field textarea{min-height:64px;resize:vertical}
+.segment{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f3f5fa;padding:5px;border-radius:11px}.segment button{padding:10px 7px;background:transparent;border-radius:8px;color:#7b869c;font-weight:800;font-size:12px}.segment button.active{background:white;color:var(--accent);box-shadow:0 2px 8px #25355a12}
+.template-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}.template{padding:11px 8px;text-align:left;background:#fafbfe;border:1px solid #e8ebf3;border-radius:10px;color:#58657d;font-weight:750;font-size:11px;min-height:65px}.template span{display:block;font-size:19px;margin-bottom:6px}.template.active{border-color:#9a90f3;background:#f4f1ff;color:#594bd5}
+.color-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0;font-size:12px;color:#5c6980;font-weight:700}.color-row input[type=color]{width:36px;height:30px;padding:2px;border:1px solid #e1e6f0;border-radius:8px;background:white;cursor:pointer}.toggle-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#59667e;margin:12px 0}.toggle{appearance:none;width:34px;height:20px;background:#dce2ed;border-radius:20px;position:relative;cursor:pointer;transition:.2s}.toggle:before{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002;transition:.2s}.toggle:checked{background:var(--accent)}.toggle:checked:before{left:17px}
+.workarea{overflow:hidden}.canvas-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.canvas-head h2{font-size:15px;margin:0 0 4px;letter-spacing:-.3px}.canvas-head p{margin:0;color:#8993a7;font-size:12px}.canvas-tools{display:flex;gap:7px;flex-wrap:wrap}.mini-btn.inserted{background:#eeecff;border-color:#c8c1ff;color:#5143bd}.mini-btn{background:#f5f6fb;border:1px solid #e6eaf3;color:#5d6880;border-radius:8px;padding:8px 10px;font-size:11px;font-weight:800}
+.canvas{padding:18px;min-height:450px;background:radial-gradient(ellipse at top,#fafbff 0%,#fff 67%);position:relative}.diagram-wrap{max-width:850px;margin:0 auto;position:relative}.diagram-wrap svg{width:100%;height:auto;display:block;overflow:visible}.diagram-wrap .set-label{font-size:18px;font-weight:800;fill:#26324a;text-anchor:middle}.diagram-wrap .region-label{font-size:14px;font-weight:700;fill:#26324a;text-anchor:middle;pointer-events:none}.diagram-wrap .topic-label{font-size:23px;font-weight:850;fill:#1e2940;text-anchor:middle}.diagram-wrap .subtopic-label{font-size:12px;fill:#768199;text-anchor:middle}.circle{stroke-width:2.5;transition:fill .2s,stroke .2s}.circle:hover{stroke-width:3.5}.region{cursor:text;outline:none}.region:focus{filter:drop-shadow(0 0 3px #6658e888)}.hint{text-align:center;color:#9aa3b4;font-size:11px;padding:0 10px 16px}.notes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 20px 20px}.note-card{border:1px solid #e9edf5;border-radius:11px;padding:12px;background:#fcfdff;min-width:0}.note-card h3{font-size:11px;margin:0 0 6px;color:#53617a}.note-card p{font-size:12px;line-height:1.5;margin:0;color:#7a869b;white-space:pre-wrap;overflow-wrap:anywhere}.note-card textarea{width:100%;min-height:58px;border:1px solid #e6eaf2;border-radius:7px;padding:7px;font-size:11px;resize:vertical;background:white;color:#26324a}.note-card .tiny{font-size:10px;color:#a0a8b8;margin-top:7px}
+.region-section{border-top:1px solid var(--line);padding-top:18px}.region-section-head{padding:0 20px 12px}.region-section-head h3{margin:0 0 5px;font-size:14px}.region-section-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}.bottom-tip{margin-top:18px;padding:15px 17px;background:#f0efff;border:1px solid #e2dfff;border-radius:12px;color:#6559b5;font-size:12px;line-height:1.55}.bottom-tip strong{color:#5143bd}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;background:#202a40;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;z-index:10;transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.sidebar section{min-width:0}.layout .sidebar section:first-child{grid-column:1/-1}.hero{align-items:start;flex-direction:column}.notes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.topbar{height:auto;min-height:64px;padding:12px 14px;gap:8px}.brand{font-size:17px}.brand-mark{width:33px;height:33px}.actions .btn{padding:8px 9px;font-size:11px}.actions .optional{display:none}.app{padding-top:20px}.sidebar{grid-template-columns:1fr;padding:15px}.layout .sidebar section:first-child{grid-column:auto}.canvas-head{align-items:flex-start;flex-direction:column;padding:15px}.canvas{padding:8px;min-height:0}.notes-grid{grid-template-columns:1fr;padding:0 12px 14px}.diagram-wrap .set-label{font-size:21px}.diagram-wrap .region-label{font-size:16px}.diagram-wrap .topic-label{font-size:26px}}
+@media print{body{background:#fff}.topbar,.sidebar,.canvas-tools,.hint,.bottom-tip,.actions,.status{display:none!important}.app{padding:0;max-width:none}.hero{margin:0 0 12px}.layout{display:block}.workarea{box-shadow:none;border:0}.canvas-head{padding:8px 0}.canvas{padding:0}.notes-grid{padding:8px 0}.note-card textarea{border:0}.hero p{display:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">◉</div><div>Venn Studio<small>THINK IN OVERLAPS</small></div></div>
+  <div class="actions">
+    <button class="btn optional" id="resetBtn">↺ Reset</button>
+    <button class="btn" id="printBtn">⎙ Print</button>
+    <button class="btn primary" id="exportBtn">↓ Export PNG</button>
+  </div>
+</header>
+<main class="app">
+  <div class="hero">
+    <div><div class="eyebrow">Your visual thinking workspace</div><h1>Make ideas overlap.</h1><p>Build clear, colorful Venn diagrams for teaching, comparing, and exploring ideas.</p></div>
+    <div class="status">● Auto-updating workspace</div>
+  </div>
+  <div class="layout">
+    <aside class="sidebar">
+      <section>
+        <div class="section-title">Diagram setup <span class="step">01</span></div>
+        <div class="field"><label for="topic">TOPIC / DIAGRAM TITLE</label><input id="topic" value="Renewable Energy vs. Fossil Fuels" maxlength="100" placeholder="Enter your topic"></div>
+        <div class="field"><label for="subtitle">SHORT DESCRIPTION (OPTIONAL)</label><input id="subtitle" value="Compare the differences and shared benefits" maxlength="140" placeholder="Add a learning objective"></div>
+        <div class="field"><label>NUMBER OF SETS</label><div class="segment"><button id="twoBtn" class="active">2 sets</button><button id="threeBtn">3 sets</button></div></div>
+      </section>
+      <section>
+        <div class="section-title">Teaching templates <span class="step">02</span></div>
+        <div class="template-list">
+          <button class="template active" data-template="compare"><span>⇄</span>Compare ideas</button>
+          <button class="template" data-template="theory"><span>📘</span>Theory / Practice</button>
+          <button class="template" data-template="proscons"><span>⚖️</span>Pros / Cons</button>
+          <button class="template" data-template="causes"><span>↗</span>Causes / Effects</button>
+        </div>
+      </section>
+      <section>
+        <div class="section-title">Set names <span class="step">03</span></div>
+        <div class="field"><label for="setA">SET A</label><input id="setA" value="Renewable Energy" maxlength="40"></div>
+        <div class="field"><label for="setB">SET B</label><input id="setB" value="Fossil Fuels" maxlength="40"></div>
+        <div class="field" id="setCField" style="display:none"><label for="setC">SET C</label><input id="setC" value="Nuclear Energy" maxlength="40"></div>
+      </section>
+      <section>
+        <div class="section-title">Set colors <span class="step">04</span></div>
+        <div class="color-row"><label for="colorA">Set A color</label><input type="color" id="colorA" value="#6e63ed"></div>
+        <div class="color-row"><label for="colorB">Set B color</label><input type="color" id="colorB" value="#28b7a5"></div>
+        <div class="color-row" id="colorCRow" style="display:none"><label for="colorC">Set C color</label><input type="color" id="colorC" value="#f3a64a"></div>
+        <div class="color-row"><label for="overlapColor">Overlap highlight</label><input type="color" id="overlapColor" value="#a69bf7"></div>
+        <div class="toggle-row"><label for="showLabels">Show set labels</label><input class="toggle" type="checkbox" id="showLabels" checked></div>
+        <div class="toggle-row"><label for="showRegions">Show region text</label><input class="toggle" type="checkbox" id="showRegions" checked></div>
+      </section>
+      <section>
+        <div class="section-title">Quick actions <span class="step">05</span></div>
+        <button class="btn" id="sampleBtn" style="width:100%;margin-bottom:8px">✦ Fill with example ideas</button>
+        <button class="btn" id="clearBtn" style="width:100%">⌫ Clear region notes</button>
+      </section>
+    </aside>
+    <section class="workarea">
+      <div class="canvas-head">
+        <div><h2 id="canvasTitle">Renewable Energy vs. Fossil Fuels</h2><p id="canvasSubtitle">Compare the differences and shared benefits</p></div>
+        <div class="canvas-tools"><button class="mini-btn" id="insertVennBtn">↗ Insert on Canvas</button><button class="mini-btn" id="editModeBtn">✎ Edit regions</button><button class="mini-btn" id="downloadDataBtn">⇩ Save data</button></div>
+      </div>
+      <div class="canvas">
+        <div class="diagram-wrap" id="diagramWrap">
+          <svg id="diagram" viewBox="0 0 800 480" role="img" aria-label="Editable Venn diagram">
+            <text class="topic-label" x="400" y="38" id="svgTopic">Renewable Energy vs. Fossil Fuels</text>
+            <text class="subtopic-label" x="400" y="61" id="svgSubtitle">Compare the differences and shared benefits</text>
+            <g id="shapes"></g><g id="labels"></g>
+          </svg>
+        </div>
+      </div>
+      <div class="hint">Tip: click a region's text to edit it directly, or use the notes below the diagram.</div>
+      <div class="region-section"><div class="region-section-head"><h3>Region Information</h3><p>Enter what belongs in each set and overlap. These details update the diagram and stay with the project data.</p></div><div class="notes-grid" id="notesGrid"></div></div>
+    </section>
+  </div>
+  <div class="bottom-tip"><strong>Teaching tip:</strong> Ask learners to add unique points to the outer areas first, then discuss what belongs in the overlap. For three-set diagrams, explore the shared center as well as each pairwise overlap.</div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let setCount=2, activeTemplate='compare', editMode=true;
+const regionData={
+  two:[
+    {id:'a',name:'Diagram A — Information',x:292,y:215,placeholder:'Unique to Diagram A'},
+    {id:'ab',name:'Diagram AB — Shared Information',x:400,y:246,placeholder:'A and B share'},
+    {id:'b',name:'Diagram B — Information',x:508,y:215,placeholder:'Unique to Diagram B'}
+  ],
+  three:[
+    {id:'a',name:'Diagram A — Information',x:315,y:178,placeholder:'Only A'},
+    {id:'b',name:'Diagram B — Information',x:485,y:178,placeholder:'Only B'},
+    {id:'c',name:'Diagram C — Information',x:400,y:335,placeholder:'Only C'},
+    {id:'ab',name:'Diagram AB — Shared Information',x:400,y:190,placeholder:'A and B'},
+    {id:'ac',name:'Diagram AC — Shared Information',x:335,y:265,placeholder:'A and C'},
+    {id:'bc',name:'Diagram BC — Shared Information',x:465,y:265,placeholder:'B and C'},
+    {id:'abc',name:'Diagram ABC — Shared Information',x:400,y:245,placeholder:'All three share'}
+  ]
+};
+let notes={a:'',b:'',c:'',ab:'',ac:'',bc:'',abc:''};
+const templates={
+ compare:{title:'Compare ideas',a:'Renewable Energy',b:'Fossil Fuels',c:'Nuclear Energy',subtitle:'What is different—and what do they share?'},
+ theory:{title:'Theory vs. Practice',a:'Theory',b:'Practice',c:'Reflection',subtitle:'Connect what we learn with what we do.'},
+ proscons:{title:'Pros vs. Cons',a:'Pros',b:'Cons',c:'Alternatives',subtitle:'Evaluate trade-offs and possible solutions.'},
+ causes:{title:'Causes vs. Effects',a:'Causes',b:'Effects',c:'Solutions',subtitle:'Trace what leads to an outcome and how to respond.'}
+};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function svgEl(tag,attrs,text){let e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs||{}).forEach(([k,v])=>e.setAttribute(k,v));if(text!==undefined)e.textContent=text;return e}
+function hexRgba(hex,a){let h=hex.replace('#','');let n=parseInt(h,16);return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`}
+function update(){
+ const topic=$('topic').value.trim()||'Untitled Venn Diagram', sub=$('subtitle').value;
+ $('canvasTitle').textContent=topic;$('canvasSubtitle').textContent=sub||'Add a short description for your diagram';
+ $('svgTopic').textContent=topic;$('svgSubtitle').textContent=sub;
+ $('svgTopic').setAttribute('y',sub?38:48);$('svgSubtitle').style.display=sub?'':'none';
+ $('setCField').style.display=setCount===3?'':'none';$('colorCRow').style.display=setCount===3?'':'none';
+ $('twoBtn').classList.toggle('active',setCount===2);$('threeBtn').classList.toggle('active',setCount===3);
+ draw();drawNotes();
+}
+function draw(){
+ const shapes=$('shapes'),labels=$('labels');shapes.replaceChildren();labels.replaceChildren();
+ const a=$('colorA').value,b=$('colorB').value,c=$('colorC').value,ov=$('overlapColor').value;
+ if(setCount===2){
+  shapes.append(svgEl('circle',{cx:330,cy:245,r:145,fill:hexRgba(a,.32),stroke:a,class:'circle'}));
+  shapes.append(svgEl('circle',{cx:470,cy:245,r:145,fill:hexRgba(b,.32),stroke:b,class:'circle'}));
+  addSetLabel(labels,$('setA').value,305,110);addSetLabel(labels,$('setB').value,495,110);
+  // A soft overlay in the central intersection makes the shared area easy to identify.
+  shapes.append(svgEl('path',{d:'M400 120 A145 145 0 0 0 400 370 A145 145 0 0 0 400 120 Z',fill:hexRgba(ov,.10),stroke:'none','pointer-events':'none'}));
+ }else{
+  shapes.append(svgEl('circle',{cx:350,cy:210,r:135,fill:hexRgba(a,.30),stroke:a,class:'circle'}));
+  shapes.append(svgEl('circle',{cx:450,cy:210,r:135,fill:hexRgba(b,.30),stroke:b,class:'circle'}));
+  shapes.append(svgEl('circle',{cx:400,cy:295,r:135,fill:hexRgba(c,.30),stroke:c,class:'circle'}));
+  addSetLabel(labels,$('setA').value,300,111);addSetLabel(labels,$('setB').value,500,111);addSetLabel(labels,$('setC').value,400,438);
+ }
+ const arr=regionData[setCount===2?'two':'three'];
+ arr.forEach(r=>{
+  let value=notes[r.id]||'';
+  if($('showRegions').checked){
+   const txt=svgEl('text',{x:r.x,y:r.y,class:'region-label region',tabindex:0,'data-region':r.id});
+   const lines=(value||r.placeholder).split('\n').slice(0,3);
+   lines.forEach((line,i)=>txt.append(svgEl('tspan',{x:r.x,dy:i===0?0:17},line.length>22?line.slice(0,21)+'…':line)));
+   if(!value)txt.setAttribute('opacity','.58');
+   labels.append(txt);
+  }
+ });
+ if(!$('showLabels').checked)labels.querySelectorAll('.set-label').forEach(e=>e.remove());
+ labels.querySelectorAll('[data-region]').forEach(el=>{
+  el.addEventListener('click',()=>{const id=el.getAttribute('data-region');let n=document.querySelector(`[data-note="${id}"]`);if(n){n.focus();n.scrollIntoView({behavior:'smooth',block:'nearest'})}});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.dispatchEvent(new Event('click'))}});
+ });
+}
+function addSetLabel(parent,text,x,y){const t=svgEl('text',{x,y,class:'set-label'},text||'Set name');t.setAttribute('data-set-label','1');parent.append(t)}
+function drawNotes(){
+ const grid=$('notesGrid');grid.replaceChildren();
+ const arr=regionData[setCount===2?'two':'three'];
+ arr.forEach(r=>{
+  const card=document.createElement('div');card.className='note-card';
+  const h=document.createElement('h3');h.textContent=r.name;
+  const ta=document.createElement('textarea');ta.value=notes[r.id]||'';ta.placeholder='Add ideas for this region…';ta.setAttribute('data-note',r.id);ta.setAttribute('aria-label',r.name+' notes');
+  ta.addEventListener('input',()=>{notes[r.id]=ta.value;draw()});
+  const small=document.createElement('div');small.className='tiny';small.textContent='Appears inside the diagram';
+  card.append(h,ta,small);grid.append(card);
+ });
+}
+function applyTemplate(key){
+ activeTemplate=key;document.querySelectorAll('.template').forEach(b=>b.classList.toggle('active',b.dataset.template===key));
+ const t=templates[key];$('topic').value=t.title;$('subtitle').value=t.subtitle;$('setA').value=t.a;$('setB').value=t.b;$('setC').value=t.c;
+ notes={a:'',b:'',c:'',ab:'',ac:'',bc:'',abc:''};update();
+}
+function showToast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2300)}
+['topic','subtitle','setA','setB','setC','colorA','colorB','colorC','overlapColor'].forEach(id=>$(id).addEventListener('input',update));
+$('showLabels').addEventListener('change',draw);$('showRegions').addEventListener('change',draw);
+$('insertVennBtn').onclick=async()=>{
+ const svg=$('diagram');
+ if(!svg){showToast('Venn diagram is not ready yet');return;}
+ if(window.parent===window){showToast('Open Venn Studio from OpenX Smartboard to insert on canvas');return;}
+ let objectUrl='';
+ try{
+  const clone=svg.cloneNode(true);
+  clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  clone.setAttribute('width','1600');
+  clone.setAttribute('height','960');
+  clone.setAttribute('viewBox','0 0 800 480');
+  clone.setAttribute('preserveAspectRatio','xMidYMid meet');
+
+  // Copy computed styles from the live diagram without changing its appearance.
+  const sourceNodes=[svg,...svg.querySelectorAll('*')];
+  const targetNodes=[clone,...clone.querySelectorAll('*')];
+  sourceNodes.forEach((node,index)=>{
+   const target=targetNodes[index];
+   if(!target)return;
+   const computed=getComputedStyle(node);
+   ['fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','font-family','font-size','font-weight','text-anchor','opacity','display','visibility'].forEach(prop=>{
+    const value=computed.getPropertyValue(prop);
+    if(value)target.style.setProperty(prop,value);
+   });
+  });
+
+  // IMPORTANT: SVG viewBox is 800x480, so the white rect MUST use those
+  // coordinates. A 1600x960 rect sits outside the viewBox and is clipped.
+  const whiteBackground=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  whiteBackground.setAttribute('x','0');
+  whiteBackground.setAttribute('y','0');
+  whiteBackground.setAttribute('width','800');
+  whiteBackground.setAttribute('height','480');
+  whiteBackground.setAttribute('fill','#ffffff');
+  whiteBackground.setAttribute('stroke','none');
+  whiteBackground.setAttribute('opacity','1');
+  whiteBackground.setAttribute('pointer-events','none');
+  whiteBackground.style.setProperty('fill','#ffffff','important');
+  whiteBackground.style.setProperty('opacity','1','important');
+  clone.insertBefore(whiteBackground,clone.firstChild);
+
+  const source=new XMLSerializer().serializeToString(clone);
+  const svgBlob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});
+  objectUrl=URL.createObjectURL(svgBlob);
+  const img=new Image();
+  await new Promise((resolve,reject)=>{
+   img.onload=resolve;
+   img.onerror=()=>reject(new Error('SVG to PNG conversion failed'));
+   img.src=objectUrl;
+  });
+
+  // Rasterize onto an opaque canvas. This guarantees white pixels even if
+  // the browser or receiving canvas treats the original SVG as transparent.
+  const exportCanvas=document.createElement('canvas');
+  exportCanvas.width=1600;
+  exportCanvas.height=960;
+  const context=exportCanvas.getContext('2d',{alpha:false});
+  if(!context)throw new Error('Canvas context unavailable');
+  context.fillStyle='#ffffff';
+  context.fillRect(0,0,exportCanvas.width,exportCanvas.height);
+  context.drawImage(img,0,0,exportCanvas.width,exportCanvas.height);
+  const pngUrl=exportCanvas.toDataURL('image/png');
+
+  window.parent.postMessage({
+   type:'OPENX_VENN_INSERT',
+   url:pngUrl,
+   width:1600,
+   height:960,
+   title:$('topic').value.trim()||'Venn Diagram'
+  },window.location.origin);
+  showToast('Venn diagram sent with solid white background');
+ }catch(error){
+  console.error('Venn canvas insert failed:',error);
+  showToast('Could not prepare Venn diagram for canvas insertion');
+ }finally{
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+ }
+};
+$('twoBtn').onclick=()=>{setCount=2;update()};$('threeBtn').onclick=()=>{setCount=3;update()};
+document.querySelectorAll('.template').forEach(b=>b.addEventListener('click',()=>applyTemplate(b.dataset.template)));
+$('clearBtn').onclick=()=>{notes={a:'',b:'',c:'',ab:'',ac:'',bc:'',abc:''};update();showToast('Region notes cleared')};
+$('sampleBtn').onclick=()=>{
+ if(activeTemplate==='theory'){notes={a:'Models, definitions\\nPrinciples',b:'Experiments\\nReal-world tasks',c:'',ab:'Apply concepts\\nTest predictions'};}
+ else if(activeTemplate==='proscons'){notes={a:'Low operating cost\\nLess pollution',b:'Intermittency\\nUpfront cost',c:'',ab:'Impact depends on context'};}
+ else if(activeTemplate==='causes'){notes={a:'Resource demand\\nHuman activity',b:'Environmental change\\nSocial impact',c:'',ab:'Feedback loops'};}
+ else {notes={a:'Naturally replenished\\nLower operating emissions',b:'Finite resources\\nReliable energy supply',c:'',ab:'Generate electricity\\nSupport modern life'};}
+ update();showToast('Example ideas added');
+};
+$('editModeBtn').onclick=()=>{editMode=!editMode;$('editModeBtn').textContent=editMode?'✎ Edit regions':'✓ Editing enabled';document.querySelectorAll('[data-note]').forEach(t=>t.disabled=!editMode);showToast(editMode?'Region editing enabled':'Region editing paused')};
+$('printBtn').onclick=()=>window.print();
+$('resetBtn').onclick=()=>{setCount=2;activeTemplate='compare';$('topic').value='Renewable Energy vs. Fossil Fuels';$('subtitle').value='Compare the differences and shared benefits';$('setA').value='Renewable Energy';$('setB').value='Fossil Fuels';$('setC').value='Nuclear Energy';$('colorA').value='#6e63ed';$('colorB').value='#28b7a5';$('colorC').value='#f3a64a';$('overlapColor').value='#a69bf7';$('showLabels').checked=true;$('showRegions').checked=true;notes={a:'',b:'',c:'',ab:'',ac:'',bc:'',abc:''};update();document.querySelectorAll('.template').forEach(b=>b.classList.toggle('active',b.dataset.template==='compare'));showToast('Workspace reset')};
+$('downloadDataBtn').onclick=()=>{const data={title:$('topic').value,subtitle:$('subtitle').value,setCount,sets:[$('setA').value,$('setB').value,...(setCount===3?[$('setC').value]:[])],colors:{a:$('colorA').value,b:$('colorB').value,c:$('colorC').value,overlap:$('overlapColor').value},notes};downloadBlob(JSON.stringify(data,null,2),'venn-studio-project.json','application/json');showToast('Project data saved')};
+function downloadBlob(blobOrText,name,type){const blob=blobOrText instanceof Blob?blobOrText:new Blob([blobOrText],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('exportBtn').onclick=async()=>{
+ const svg=$('diagram').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width','1600');svg.setAttribute('height','960');
+ const serializer=new XMLSerializer();const source=serializer.serializeToString(svg);const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const img=new Image();
+ img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=960;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1600,960);ctx.drawImage(img,0,0,1600,960);URL.revokeObjectURL(url);canvas.toBlob(png=>{if(png){downloadBlob(png,'venn-studio-diagram.png','image/png');showToast('PNG exported') }else showToast('Could not export PNG')},'image/png')};
+ img.onerror=()=>{URL.revokeObjectURL(url);showToast('PNG export failed — try Print')};img.src=url;
+};
+update();
+</script>
+</body>
+</html>
