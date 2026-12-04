@@ -979,6 +979,30 @@
 })();
 </script>
 
+<!-- OPENX E-BOOK VIEWER — opens PDFs/books on the right-side canvas instead of a new tab -->
+<style>
+.openx-ebook-viewer{position:fixed;inset:0;z-index:140000;display:none;flex-direction:column;background:#0b1220;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e2e8f8}
+.openx-ebook-viewer.hidden{display:none!important}
+.openx-ebook-header{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #334155;background:#111827;z-index:2}
+.openx-ebook-header strong{font-size:13px}
+.openx-ebook-header input{flex:1;padding:6px 10px;border-radius:6px;border:1px solid #475569;background:#0b1220;color:#e2e8f8;font-size:13px}
+.openx-ebook-header button{padding:6px 12px;border-radius:6px;border:1px solid #5d35ff;background:#5d35ff;color:#fff;font-size:13px;cursor:pointer}
+.openx-ebook-header button#openxEbookClose{background:transparent;border-color:#475569;color:#94a3b8;font-size:20px;line-height:1;padding:2px 10px}
+.openx-ebook-frame-wrap{flex:1;position:relative;overflow:hidden;background:#000}
+.openx-ebook-frame-wrap iframe{display:block;width:100%;height:100%;border:0}
+</style>
+<div class="openx-ebook-viewer hidden" id="openxEbookViewer" aria-label="e-Book Viewer">
+  <div class="openx-ebook-header">
+    <strong id="openxEbookTitle">e-Book Viewer</strong>
+    <input type="text" id="openxEbookUrl" placeholder="Paste PDF/book URL" value="http://ebooks.ebalbharati.in/pdfs/101050001.pdf"/>
+    <button type="button" id="openxEbookLoad">Load</button>
+    <button type="button" id="openxEbookClose">×</button>
+  </div>
+  <div class="openx-ebook-frame-wrap">
+    <iframe id="openxEbookFrame" title="OpenX e-Book" src="about:blank" allow="fullscreen"></iframe>
+  </div>
+</div>
+
 <script src="app.js" type="module"></script>
 <script src="circle-and-go.js" type="module"></script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
