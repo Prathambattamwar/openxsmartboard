@@ -3,7 +3,7 @@
  * Firebase/license status remains server-authoritative whenever online.
  */
 const CACHE_PREFIX = 'openx-smartboard-';
-const ACTIVE_CACHE = 'openx-smartboard-active-v17';
+const ACTIVE_CACHE = 'openx-smartboard-active-v18';
 
 const APP_SHELL = [
   './index.html',
@@ -145,6 +145,9 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // Vercel API routes are dynamic/large and must never be cached as app assets.
+  if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname === self.location.pathname) {
     event.respondWith(networkFirst(request));

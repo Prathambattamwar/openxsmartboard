@@ -22,13 +22,14 @@ function rewriteCss(css, sourceUrl, origin) {
     .replace(/@import\s+(['"])(.*?)\1/gi, (m, q, value) =>
       '@import "' + rewriteUrl(value, sourceUrl, origin) + '"');
 }
-function bridgeScript(sourceUrl) {
+function bridgeScript(sourceUrl, origin) {
   const source = JSON.stringify(sourceUrl);
+  const appOrigin = JSON.stringify(origin);
   return '<script>(function(){' +
-    'var SOURCE_URL=' + source + ';var PROXY_PATH=' + JSON.stringify(PROXY_PATH) + ';' +
+    'var SOURCE_URL=' + source + ';var APP_ORIGIN=' + appOrigin + ';var PROXY_PATH=' + JSON.stringify(PROXY_PATH) + ';' +
     'function isEbal(u){try{var h=new URL(u,SOURCE_URL).hostname;return h==="ebalbharati.in"||h.endsWith(".ebalbharati.in")}catch(e){return false}}' +
-    'function resolve(v){try{var s=String(v||"");var base=s.indexOf(PROXY_PATH)===0?location.origin:SOURCE_URL;var u=new URL(s,base);if(u.origin===location.origin&&u.pathname===PROXY_PATH){var raw=u.searchParams.get("url");if(raw)return new URL(raw)}return u}catch(e){return null}}' +
-    'function proxy(u){return location.origin+PROXY_PATH+"?url="+encodeURIComponent(u)}' +
+    'function proxy(u){return APP_ORIGIN+PROXY_PATH+"?url="+encodeURIComponent(u)}' +
+    'function resolve(v){try{var u=new URL(String(v||""),SOURCE_URL);if(u.origin===APP_ORIGIN&&u.pathname===PROXY_PATH){var raw=u.searchParams.get("url");if(raw)return new URL(raw)}return u}catch(e){return null}}' +
     'function isPdf(u){return !!u&&(/\\.pdf(?:$|[?#])/i.test(u.pathname+u.search)||/\\/pdfs?\\//i.test(u.pathname)||/pdfopen\\.aspx/i.test(u.pathname)||/download.?pdf|pdf.?download/i.test(u.href))}' +
     'function sendPdf(v,title){var u=resolve(v);if(!u||!isEbal(u.href)||!isPdf(u))return false;parent.postMessage({type:"OPENX_EBALBHARATI_PDF",url:u.href,title:title||document.title||"eBalbharati textbook"},"*");return true}' +
     'window.open=function(v){var u=resolve(v);if(u&&isEbal(u.href)){if(sendPdf(u.href,document.title))return null;location.href=proxy(u.href);return null}return null};' +
@@ -49,7 +50,7 @@ function rewriteHtml(html, sourceUrl, origin) {
     (m, q, value) => 'style=' + q + rewriteCss(value, sourceUrl, origin) + q);
   out = out.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi,
     (m, attrs, css) => '<style' + attrs + '>' + rewriteCss(css, sourceUrl, origin) + '</style>');
-  const bridge = bridgeScript(sourceUrl);
+  const bridge = bridgeScript(sourceUrl, origin);
   if (/<head\b[^>]*>/i.test(out)) out = out.replace(/<head\b[^>]*>/i, m => m + bridge);
   else out = bridge + out;
   return out;
