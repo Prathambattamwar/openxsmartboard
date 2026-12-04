@@ -8118,11 +8118,98 @@ if (cluster.length >= 3) {
     document.getElementById('shapes-popover')?.classList.remove('hidden');
   });
 
-  // Open e-Books (PDFs) in the Simulations viewer (right-side canvas) instead of a new tab.
+  // Open e-Books (PDFs) in the app's right-side canvas viewer via pdf.js (no iframe — avoids X-Frame-Options blocks).
+  const ebookViewer = document.getElementById('openxEbookViewer');
+  const ebookCanvas = document.getElementById('openxEbookCanvas');
+  const ebookCtx = ebookCanvas ? ebookCanvas.getContext('2d') : null;
+  const ebookPageInfo = document.getElementById('openxEbookPageInfo');
+  const ebookPrev = document.getElementById('openxEbookPrev');
+  const ebookNext = document.getElementById('openxEbookNext');
+  const ebookUrl = document.getElementById('openxEbookUrl');
+  const ebookLoad = document.getElementById('openxEbookLoad');
+  const ebookClose = document.getElementById('openxEbookClose');
+
+  let ebookPdfDoc = null;
+  let ebookPageNum = 1;
+  let ebookTotalPages = 0;
+  const ebookScale = 1.4;
+
+  // Point pdf.js at its worker (CDN).
+  if (typeof pdfjsLib !== 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  async function renderEbookPage(pageNum) {
+    if (!ebookPdfDoc || !ebookCanvas || !ebookCtx) return;
+    const page = await ebookPdfDoc.getPage(pageNum);
+    const viewport = page.getViewport({ scale: ebookScale });
+    ebookCanvas.width = viewport.width;
+    ebookCanvas.height = viewport.height;
+    await page.render({ canvasContext: ebookCtx, viewport: viewport }).promise;
+    ebookPageNum = pageNum;
+    if (ebookPageInfo) ebookPageInfo.textContent = `page ${pageNum} of ${ebookTotalPages}`;
+    if (ebookPrev) ebookPrev.disabled = pageNum <= 1;
+    if (ebookNext) ebookNext.disabled = pageNum >= ebookTotalPages;
+  }
+
+  async function loadEbook(url) {
+    if (!pdfjsLib || !url) return;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const arrayBuffer = await res.arrayBuffer();
+      ebookPdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+      ebookTotalPages = ebookPdfDoc.numPages;
+      ebookPageNum = 1;
+      await renderEbookPage(1);
+      openEbookViewer();
+    } catch (err) {
+      alert('Failed to load PDF: ' + err.message + '\n\nIf the site blocks cross-origin fetching, paste a direct PDF URL that allows CORS, or host the PDF yourself.');
+    }
+  }
+
+  function openEbookViewer() {
+    if (!ebookViewer) return;
+    ebookViewer.classList.remove('hidden');
+    if (!ebookPdfDoc && ebookUrl) loadEbook(ebookUrl.value.trim() || ebookUrl.placeholder);
+  }
+  function closeEbookViewer() {
+    if (!ebookViewer) return;
+    ebookViewer.classList.add('hidden');
+    ebookPdfDoc = null;
+    ebookPageNum = 1;
+    ebookTotalPages = 0;
+    if (ebookCanvas) { ebookCanvas.width = 0; ebookCanvas.height = 0; }
+    if (ebookPageInfo) ebookPageInfo.textContent = 'page 0 of 0';
+  }
+
   document.getElementById('btnEBooksDuplicate')?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (typeof window.openSimModal === 'function') window.openSimModal(e);
+    openEbookViewer();
+  });
+
+  ebookLoad?.addEventListener('click', () => {
+    if (!ebookUrl) return;
+    const url = ebookUrl.value.trim();
+    if (!url) return;
+    loadEbook(url);
+  });
+
+  ebookPrev?.addEventListener('click', () => {
+    if (ebookPdfDoc && ebookPageNum > 1) renderEbookPage(ebookPageNum - 1);
+  });
+  ebookNext?.addEventListener('click', () => {
+    if (ebookPdfDoc && ebookPageNum < ebookTotalPages) renderEbookPage(ebookPageNum + 1);
+  });
+
+  ebookClose?.addEventListener('click', closeEbookViewer);
+
+  // Close the ebook viewer on Escape.
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ebookViewer && !ebookViewer.classList.contains('hidden')) {
+      closeEbookViewer();
+    }
   });
 
   // Keep only the full-screen compass canvas click-through. The ruler and
