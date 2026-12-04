@@ -41,7 +41,6 @@
   function normalizeSourceUrl(value) {
     const url = getUrl(value);
     if (!url || !isEbalHost(url)) return null;
-    url.protocol = 'https:';
     return url;
   }
   function proxyUrl(value) {

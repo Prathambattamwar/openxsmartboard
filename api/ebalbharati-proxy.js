@@ -8,7 +8,6 @@ function resolveTarget(raw, base) {
     if (!value || /^(#|data:|javascript:|mailto:|tel:)/i.test(value)) return null;
     const url = new URL(value, base);
     if (!['http:', 'https:'].includes(url.protocol) || !allowedHost(url.hostname)) return null;
-    url.protocol = 'https:';
     return url;
   } catch (_) { return null; }
 }
@@ -28,16 +27,30 @@ function bridgeScript(sourceUrl, origin) {
   return '<script>(function(){' +
     'var SOURCE_URL=' + source + ';var APP_ORIGIN=' + appOrigin + ';var PROXY_PATH=' + JSON.stringify(PROXY_PATH) + ';' +
     'function isEbal(u){try{var h=new URL(u,SOURCE_URL).hostname;return h==="ebalbharati.in"||h.endsWith(".ebalbharati.in")}catch(e){return false}}' +
-    'function proxy(u){return APP_ORIGIN+PROXY_PATH+"?url="+encodeURIComponent(u)}' +
     'function resolve(v){try{var u=new URL(String(v||""),SOURCE_URL);if(u.origin===APP_ORIGIN&&u.pathname===PROXY_PATH){var raw=u.searchParams.get("url");if(raw)return new URL(raw)}return u}catch(e){return null}}' +
+    'function proxy(u){return APP_ORIGIN+PROXY_PATH+"?url="+encodeURIComponent(u)}' +
+    'function route(v){var u=resolve(v);return u&&isEbal(u.href)?proxy(u.href):v}' +
     'function isPdf(u){return !!u&&(/\\.pdf(?:$|[?#])/i.test(u.pathname+u.search)||/\\/pdfs?\\//i.test(u.pathname)||/pdfopen\\.aspx/i.test(u.pathname)||/download.?pdf|pdf.?download/i.test(u.href))}' +
     'function sendPdf(v,title){var u=resolve(v);if(!u||!isEbal(u.href)||!isPdf(u))return false;parent.postMessage({type:"OPENX_EBALBHARATI_PDF",url:u.href,title:title||document.title||"eBalbharati textbook"},"*");return true}' +
+    'function patchProperty(proto,name){if(!proto)return;var d=Object.getOwnPropertyDescriptor(proto,name);if(!d||!d.set||!d.get||d.configurable===false)return;try{Object.defineProperty(proto,name,{configurable:true,enumerable:d.enumerable,get:function(){return d.get.call(this)},set:function(value){d.set.call(this,route(value))}})}catch(e){}}' +
+    'var nativeSet=Element.prototype.setAttribute;Element.prototype.setAttribute=function(name,value){var n=String(name).toLowerCase();if(["src","href","action","poster","data"].indexOf(n)>=0)value=route(value);return nativeSet.call(this,name,value)};' +
+    'patchProperty(HTMLImageElement.prototype,"src");' +
+    'patchProperty(HTMLScriptElement.prototype,"src");' +
+    'patchProperty(HTMLLinkElement.prototype,"href");' +
+    'patchProperty(HTMLAnchorElement.prototype,"href");' +
+    'patchProperty(HTMLIFrameElement.prototype,"src");' +
+    'patchProperty(HTMLSourceElement.prototype,"src");' +
+    'patchProperty(HTMLMediaElement.prototype,"src");' +
+    'patchProperty(HTMLObjectElement.prototype,"data");' +
+    'patchProperty(HTMLFormElement.prototype,"action");' +
     'window.open=function(v){var u=resolve(v);if(u&&isEbal(u.href)){if(sendPdf(u.href,document.title))return null;location.href=proxy(u.href);return null}return null};' +
     'document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var u=resolve(a.href);if(!u||!isEbal(u.href))return;if(isPdf(u)){e.preventDefault();e.stopImmediatePropagation();sendPdf(u.href,a.getAttribute("aria-label")||a.title||a.textContent.trim());return}if(a.target==="_blank"){e.preventDefault();e.stopImmediatePropagation();location.href=proxy(u.href)}},true);' +
-    'document.addEventListener("submit",function(e){var f=e.target;if(!f||!f.action)return;var u=resolve(f.action);if(u&&isEbal(u.href))f.action=proxy(u.href)},true);' +
+    'document.addEventListener("submit",function(e){var f=e.target;if(!f||!f.action)return;var u=resolve(f.action);if(u&&isEbal(u.href)){e.preventDefault();e.stopImmediatePropagation();if(f.method&&f.method.toLowerCase()==="get"){var params=new URLSearchParams(new FormData(f));u.search=params.toString();location.href=proxy(u.href)}else{f.action=proxy(u.href);f.target="_self";f.submit()}}},true);' +
     'var nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){var raw=input instanceof Request?input.url:input;var u=resolve(raw);if(u&&isEbal(u.href)){var p=proxy(u.href);input=input instanceof Request?new Request(p,input):p}return nativeFetch(input,init)};' +
     'var xhrOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(method,url){var u=resolve(url);if(u&&isEbal(u.href))url=proxy(u.href);return xhrOpen.apply(this,[method,url].concat(Array.prototype.slice.call(arguments,2)))};' +
-    'var observer=new MutationObserver(function(){document.querySelectorAll("a[target=_blank]").forEach(function(a){a.target="_self"})});if(document.documentElement)observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["target"]});' +
+    'var rewriteNode=function(node){if(!node||node.nodeType!==1)return;var names=["src","href","action","poster","data"];names.forEach(function(name){if(!node.hasAttribute(name))return;var value=node.getAttribute(name),u=resolve(value);if(u&&isEbal(u.href))nativeSet.call(node,name,proxy(u.href))});if(node.querySelectorAll)node.querySelectorAll("[src],[href],[action],[poster],[data]").forEach(rewriteNode)};' +
+    'var observer=new MutationObserver(function(mutations){mutations.forEach(function(m){if(m.type==="childList")m.addedNodes.forEach(rewriteNode);else if(m.type==="attributes")rewriteNode(m.target)});document.querySelectorAll("a[target=_blank]").forEach(function(a){a.target="_self"})});' +
+    'if(document.documentElement)observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["src","href","action","poster","data","target"]});' +
     '})();</script>';
 }
 function rewriteHtml(html, sourceUrl, origin) {
@@ -130,7 +143,7 @@ module.exports = async function handler(req, res) {
       const css = await upstream.text(); res.statusCode = upstream.status;
       res.setHeader('Content-Type','text/css; charset=utf-8'); return res.end(rewriteCss(css, finalUrl.href, origin));
     }
-    ['content-type','content-length','content-range','accept-ranges','last-modified','etag','cache-control'].forEach(name => {
+    ['content-type','content-range','accept-ranges','last-modified','etag','cache-control'].forEach(name => {
       const value = upstream.headers.get(name); if (value) res.setHeader(name,value);
     });
     if (type.includes('application/pdf')) {
