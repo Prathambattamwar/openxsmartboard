@@ -866,6 +866,21 @@
         justify-content: center;
       }
     }
+
+.ebal-pdf-viewer{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;color:#e2e8f0;background:#0b1220}
+.ebal-pdf-viewer.hidden{display:none!important}
+.ebal-pdf-toolbar{flex:0 0 auto;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px 7px 15px;background:rgba(15,23,42,.98);border-bottom:1px solid rgba(255,255,255,.12)}
+.ebal-pdf-toolbar>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem;font-weight:600}
+.ebal-pdf-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 0 auto}
+.ebal-pdf-controls .btn-glass{min-width:31px;min-height:30px;padding:3px 9px;color:#f8fafc}
+#ebalPdfPageInfo{min-width:86px;color:#cbd5e1;text-align:center;font-size:.76rem;white-space:nowrap}
+.ebal-pdf-separator{width:1px;height:22px;margin:0 3px;background:rgba(255,255,255,.18)}
+.ebal-pdf-controls .ebal-pdf-back{min-width:auto;margin-left:5px;padding-inline:12px}
+.ebal-pdf-stage{position:relative;display:flex;flex:1;min-width:0;min-height:0;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;background:#263447;overscroll-behavior:contain}
+#ebalPdfCanvas{display:block;flex:0 0 auto;max-width:none;height:auto;background:#fff;box-shadow:0 3px 18px rgba(0,0,0,.32)}
+.ebal-pdf-status{position:absolute;z-index:2;top:16px;left:16px;right:16px;padding:10px 13px;border:1px solid rgba(148,163,184,.35);border-radius:8px;background:rgba(15,23,42,.94);color:#e2e8f0;font-size:.8rem;line-height:1.45;text-align:center;pointer-events:none}
+.ebal-pdf-status.hidden{display:none!important}
+@media(max-width:720px){.ebal-pdf-toolbar{align-items:flex-start;flex-direction:column;gap:7px}.ebal-pdf-controls{width:100%;justify-content:space-between}.ebal-pdf-controls .ebal-pdf-back{margin-left:auto}.ebal-pdf-stage{padding:8px}}
   </style>
 </head>
 <body>
@@ -1062,11 +1077,21 @@
           </div>
         </div>
         <iframe id="phetIframe" class="hidden" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen title="Content Viewer" scrolling="yes"></iframe>
+<section id="ebalPdfViewer" class="ebal-pdf-viewer hidden" aria-label="eBalbharati PDF reader">
+<header class="ebal-pdf-toolbar"><strong id="ebalPdfTitle">eBalbharati Textbook</strong><div class="ebal-pdf-controls">
+<button id="ebalPdfPrev" type="button" class="btn-glass" aria-label="Previous page">‹</button><span id="ebalPdfPageInfo">Page 0 of 0</span>
+<button id="ebalPdfNext" type="button" class="btn-glass" aria-label="Next page">›</button><span class="ebal-pdf-separator"></span>
+<button id="ebalPdfZoomOut" type="button" class="btn-glass" aria-label="Zoom out">−</button>
+<button id="ebalPdfZoomIn" type="button" class="btn-glass" aria-label="Zoom in">+</button>
+<button id="ebalPdfBack" type="button" class="btn-glass ebal-pdf-back">Back to library</button></div></header>
+<div id="ebalPdfStage" class="ebal-pdf-stage"><div id="ebalPdfStatus" class="ebal-pdf-status" role="status" aria-live="polite">Loading textbook…</div><canvas id="ebalPdfCanvas" aria-label="Textbook PDF page"></canvas></div>
+</section>
       </div>
     </div>
 
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     // -----------------------------------------
     // 1. PhET (2D) Data 
@@ -3814,6 +3839,7 @@
     let isPlaying = true;
 
     function switchMode(mode) {
+      if (mode !== "ebooks") window.OpenXEbalPdf?.reset?.();
       currentMode = mode;
 
       ['3d', 'phet', 'videos', 'ebooks'].forEach(m => {
@@ -4253,6 +4279,8 @@
 
     function loadSketchfabModel(name, uid) {
       const iframe = document.getElementById("phetIframe");
+      if (name !== "Maharashtra State Board (eBalbharati)") iframe.removeAttribute("sandbox");
+      window.OpenXEbalPdf?.reset?.();
       const placeholder = document.getElementById("whiteboardPlaceholder");
       const titleSpan = document.getElementById("active-sim-title");
       const modelControls = document.getElementById("sketchfabControls");
@@ -4338,7 +4366,9 @@
     }
 
     function closeEbookReader() {
+      window.OpenXEbalPdf?.reset?.();
       const iframe = document.getElementById("phetIframe");
+      iframe.removeAttribute("sandbox");
       const frameShell = document.getElementById("contentFrameShell");
       const ebookHeader = document.getElementById("ebookReaderHeader");
       iframe.src = "about:blank";
@@ -4649,6 +4679,7 @@
     }
 
     function openEbookSelector() {
+      window.OpenXEbalPdf?.reset?.();
       document.getElementById("sketchfabControls").classList.add("hidden");
       viewerAPI = null;
 
@@ -4665,10 +4696,14 @@
 
     function openMaharashtraBoard() {
       hideEbookViews();
-      loadSimulation("Maharashtra State Board (eBalbharati)", "https://books.ebalbharati.in/ebook.aspx", false);
+      const iframe = document.getElementById("phetIframe");
+      iframe.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox");
+      const libraryUrl = "/api/ebalbharati-library?url=" + encodeURIComponent("https://books.ebalbharati.in/ebook.aspx");
+      loadSimulation("Maharashtra State Board (eBalbharati)", libraryUrl, false);
     }
 
     function openNcertLibrary(searchQuery = "") {
+      window.OpenXEbalPdf?.reset?.();
       ncertSearchQuery = searchQuery.toLowerCase();
       ncertCurrentPage = 1;
 
