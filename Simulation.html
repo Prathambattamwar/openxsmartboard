@@ -595,6 +595,19 @@
       border-radius: var(--radius-lg);
     }
 
+    /* NCERT is a full-board library view, not a flex panel beside the
+       empty-state placeholder or the (currently hidden) iframe shell. */
+    #ncertLibraryView:not(.hidden) {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      flex: none;
+      box-sizing: border-box;
+    }
+
     .ncert-top-bar {
       display: flex;
       align-items: center;
