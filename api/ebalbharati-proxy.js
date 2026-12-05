@@ -1,7 +1,11 @@
 const { Readable } = require('node:stream');
 const PROXY_PATH = '/api/ebalbharati-proxy';
 const allowedHost = hostname => hostname === 'ebalbharati.in' || hostname.endsWith('.ebalbharati.in');
-function proxyUrl(target, origin) { return origin + PROXY_PATH + '?url=' + encodeURIComponent(target); }
+function proxyUrl(target, origin, referer) {
+  let out = origin + PROXY_PATH + '?url=' + encodeURIComponent(target);
+  if (referer) out += '&referer=' + encodeURIComponent(referer);
+  return out;
+}
 function resolveTarget(raw, base) {
   try {
     const value = String(raw || '').trim();
@@ -14,7 +18,7 @@ function resolveTarget(raw, base) {
 }
 function rewriteUrl(raw, sourceUrl, origin) {
   const target = resolveTarget(raw, sourceUrl);
-  return target ? proxyUrl(target.href, origin) : raw;
+  return target ? proxyUrl(target.href, origin, sourceUrl) : raw;
 }
 function rewriteCss(css, sourceUrl, origin) {
   return css.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (m, q, value) =>
@@ -28,7 +32,7 @@ function bridgeScript(sourceUrl, origin) {
   return '<script>(function(){' +
     'var SOURCE_URL=' + source + ';var APP_ORIGIN=' + appOrigin + ';var PROXY_PATH=' + JSON.stringify(PROXY_PATH) + ';' +
     'function isEbal(u){try{var h=new URL(u,SOURCE_URL).hostname;return h==="ebalbharati.in"||h.endsWith(".ebalbharati.in")}catch(e){return false}}' +
-    'function proxy(u){return APP_ORIGIN+PROXY_PATH+"?url="+encodeURIComponent(u)}' +
+    'function proxy(u){return APP_ORIGIN+PROXY_PATH+"?url="+encodeURIComponent(u)+"&referer="+encodeURIComponent(SOURCE_URL)}' +
     'function resolve(v){try{var u=new URL(String(v||""),SOURCE_URL);if(u.origin===APP_ORIGIN&&u.pathname===PROXY_PATH){var raw=u.searchParams.get("url");if(raw)return new URL(raw)}return u}catch(e){return null}}' +
     'function isPdf(u){return !!u&&(/\\.pdf(?:$|[?#])/i.test(u.pathname+u.search)||/\\/pdfs?\\//i.test(u.pathname)||/pdfopen\\.aspx/i.test(u.pathname)||/download.?pdf|pdf.?download/i.test(u.href))}' +
     'function sendPdf(v,title){var u=resolve(v);if(!u||!isEbal(u.href)||!isPdf(u))return false;parent.postMessage({type:"OPENX_EBALBHARATI_PDF",url:u.href,title:title||document.title||"eBalbharati textbook"},"*");return true}' +
@@ -108,14 +112,15 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   if (!['GET','HEAD','POST'].includes(req.method)) { res.statusCode = 405; return res.end('Method not allowed'); }
   const requestUrl = new URL(req.url, origin);
-  const target = resolveTarget(requestUrl.searchParams.get('url'), 'https://books.ebalbharati.in/ebook.aspx');
+  const target = resolveTarget(requestUrl.searchParams.get('url'), 'https://ebooks.ebalbharati.in/ebook.aspx');
   if (!target) { res.statusCode = 400; return res.end('Invalid or unsupported eBalbharati URL'); }
+  const referer = resolveTarget(requestUrl.searchParams.get('referer'), target.href) || new URL(target.origin + '/');
   try {
     const headers = {
       'User-Agent':'Mozilla/5.0 (compatible; OpenXSmartboard/1.0)',
       'Accept':req.headers.accept || '*/*',
       'Accept-Language':req.headers['accept-language'] || 'en-US,en;q=0.9',
-      'Referer':target.origin + '/', 'Origin':target.origin
+      'Referer':referer.href, 'Origin':referer.origin
     };
     if (req.headers.range) headers.Range = req.headers.range;
     if (req.headers['if-none-match']) headers['If-None-Match'] = req.headers['if-none-match'];
