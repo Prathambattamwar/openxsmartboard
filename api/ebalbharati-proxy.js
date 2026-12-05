@@ -126,7 +126,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', corsOrigin);
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Accept, X-Requested-With');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Accept, X-Requested-With, X-MicrosoftAjax, Pragma, Cache-Control');
   res.setHeader('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Length, Content-Range, Content-Type, Last-Modified');
   res.setHeader('Vary', 'Origin');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
@@ -147,6 +147,12 @@ module.exports = async function handler(req, res) {
     if (req.headers['if-modified-since']) headers['If-Modified-Since'] = req.headers['if-modified-since'];
     const cookie = upstreamCookies(req.headers.cookie); if (cookie) headers.Cookie = cookie;
     if (req.headers['content-type']) headers['Content-Type'] = req.headers['content-type'];
+    // ASP.NET AJAX UpdatePanel requests require these headers to preserve
+    // delta/partial-postback behaviour through the sandboxed iframe proxy.
+    if (req.headers['x-microsoftajax']) headers['X-MicrosoftAjax'] = req.headers['x-microsoftajax'];
+    if (req.headers['x-requested-with']) headers['X-Requested-With'] = req.headers['x-requested-with'];
+    if (req.headers['pragma']) headers.Pragma = req.headers['pragma'];
+    if (req.headers['cache-control']) headers['Cache-Control'] = req.headers['cache-control'];
     const result = await fetchAllowed(target, req.method, headers, bodyFor(req));
     const upstream = result.response, finalUrl = result.url;
     const setCookies = typeof upstream.headers.getSetCookie === 'function' ? upstream.headers.getSetCookie() :
