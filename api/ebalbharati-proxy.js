@@ -36,8 +36,10 @@ function bridgeScript(sourceUrl, origin) {
     'window.open=function(v){var u=resolve(v);if(u&&isEbal(u.href)&&isPdf(u)){sendPdf(u.href,document.title);return null}return nativeOpen.apply(window,arguments)};' +
     'document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("a[href],button,input,[onclick],[data-url],[data-href]"):null;if(!t)return;var raw=t.href||t.getAttribute("data-url")||t.getAttribute("data-href")||"";var u=resolve(raw);if(u&&isEbal(u.href)&&isPdf(u)){e.preventDefault();e.stopImmediatePropagation();sendPdf(u.href,t.getAttribute("aria-label")||t.title||t.textContent.trim());return}var code=t.getAttribute("onclick")||"";var m=code.match(/(?:https?:\\/\\/[^\\s\\x27\\x22]+|\\/[^\\s\\x27\\x22]+)\\.pdf(?:\\?[^\\s\\x27\\x22]*)?/i);if(m){var candidate=resolve(m[0]);if(candidate&&isEbal(candidate.href)&&isPdf(candidate)){e.preventDefault();e.stopImmediatePropagation();sendPdf(candidate.href,t.getAttribute("aria-label")||t.title||t.textContent.trim());}}},true);' +
     'document.addEventListener("submit",function(e){var f=e.target;if(!f||!f.action)return;var u=resolve(f.action);if(u&&isEbal(u.href)&&isPdf(u)){e.preventDefault();e.stopImmediatePropagation();sendPdf(u.href,f.getAttribute("aria-label")||f.title||document.title);return}if(u&&isEbal(u.href))f.action=proxy(u.href)},true);' +
-    'var nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){var raw=input instanceof Request?input.url:input;var u=resolve(raw);if(u&&isEbal(u.href)){var p=proxy(u.href);input=input instanceof Request?new Request(p,input):p}return nativeFetch(input,init)};' +
-    'var xhrOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(method,url){var u=resolve(url);if(u&&isEbal(u.href))url=proxy(u.href);return xhrOpen.apply(this,[method,url].concat(Array.prototype.slice.call(arguments,2)))};' +
+    'var nativeFormSubmit=HTMLFormElement.prototype.submit;HTMLFormElement.prototype.submit=function(){var u=resolve(this.action||SOURCE_URL);if(u&&isEbal(u.href))this.action=proxy(u.href);return nativeFormSubmit.call(this)};' +
+    'var nativeFetch=window.fetch.bind(window);window.fetch=function(input,init){var raw=input instanceof Request?input.url:input;var u=resolve(raw);if(u&&isEbal(u.href)){var p=proxy(u.href);input=input instanceof Request?new Request(p,input):p;init=Object.assign({},init||{},{credentials:"include"})}return nativeFetch(input,init)};' +
+    'var xhrOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(method,url){var u=resolve(url);if(u&&isEbal(u.href)){url=proxy(u.href);this.__openxEbalProxy=true}return xhrOpen.apply(this,[method,url].concat(Array.prototype.slice.call(arguments,2)))};' +
+    'var xhrSend=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.send=function(){if(this.__openxEbalProxy)this.withCredentials=true;return xhrSend.apply(this,arguments)};' +
     '})();</script>';
 }
 function rewriteHtml(html, sourceUrl, origin) {
@@ -62,7 +64,7 @@ function namespaceCookies(values) {
     const parts = cookie.split(';').map(v => v.trim()), first = parts.shift(), split = first.indexOf('=');
     if (split < 1) return null;
     const attrs = parts.filter(v => !/^domain=/i.test(v) && !/^path=/i.test(v));
-    attrs.push('Path=/', 'SameSite=Lax');
+    attrs.push('Path=/', 'SameSite=None', 'Secure');
     return 'OPENX_EBAL_' + first.slice(0, split) + '=' + first.slice(split + 1) + '; ' + attrs.join('; ');
   }).filter(Boolean);
 }
@@ -91,7 +93,10 @@ async function fetchAllowed(url, method, headers, body) {
 module.exports = async function handler(req, res) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'openxsmartboard.vercel.app').split(',')[0].trim();
   const origin = 'https://' + host;
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const requestOrigin = String(req.headers.origin || '');
+  const corsOrigin = requestOrigin === 'null' || requestOrigin === origin ? requestOrigin : origin;
+  res.setHeader('Access-Control-Allow-Origin', corsOrigin);
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Accept, X-Requested-With');
   res.setHeader('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Length, Content-Range, Content-Type, Last-Modified');

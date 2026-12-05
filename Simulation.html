@@ -4698,7 +4698,7 @@
       hideEbookViews();
       const iframe = document.getElementById("phetIframe");
       iframe.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox");
-      const libraryUrl = "/api/ebalbharati-library?url=" + encodeURIComponent("https://books.ebalbharati.in/ebook.aspx");
+      const libraryUrl = "/api/ebalbharati-proxy?url=" + encodeURIComponent("https://books.ebalbharati.in/ebook.aspx");
       loadSimulation("Maharashtra State Board (eBalbharati)", libraryUrl, false);
     }
 
