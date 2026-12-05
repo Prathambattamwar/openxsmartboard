@@ -57,7 +57,11 @@ function rewriteHtml(html, sourceUrl, origin) {
 }
 function cookies(value) { return String(value || '').split(';').map(v => v.trim()).filter(Boolean); }
 function upstreamCookies(value) {
-  return cookies(value).filter(v => v.startsWith('OPENX_EBAL_')).map(v => v.slice(10)).join('; ');
+  const prefix = 'OPENX_EBAL_';
+  return cookies(value)
+    .filter(value => value.startsWith(prefix))
+    .map(value => value.slice(prefix.length))
+    .join('; ');
 }
 function namespaceCookies(values) {
   return values.map(cookie => {
