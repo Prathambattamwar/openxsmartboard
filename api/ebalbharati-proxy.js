@@ -47,13 +47,33 @@ function bridgeScript(sourceUrl, origin) {
     '})();</script>';
 }
 function rewriteHtml(html, sourceUrl, origin) {
+  // Keep the publisher's image, CSS and script assets on their own host.
+  // Routing every src/href through a dynamic API handler breaks legacy
+  // ASP.NET resource handlers used by the eBalbharati catalogue.
   let out = html.replace(/<base\b[^>]*>/gi, '');
-  out = out.replace(/\b(href|src|action|poster|data)\s*=\s*(["'])(.*?)\2/gi,
-    (m, attr, q, value) => attr + '=' + q + rewriteUrl(value, sourceUrl, origin) + q);
-  out = out.replace(/\bstyle\s*=\s*(["'])(.*?)\1/gi,
-    (m, q, value) => 'style=' + q + rewriteCss(value, sourceUrl, origin) + q);
-  out = out.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi,
-    (m, attrs, css) => '<style' + attrs + '>' + rewriteCss(css, sourceUrl, origin) + '</style>');
+
+  const baseHref = sourceUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const baseTag = '<base href="' + baseHref + '">';
+
+  // Only navigational links use the proxy. Images, scripts, stylesheets,
+  // CSS backgrounds and other static resources load from eBalbharati.
+  out = out.replace(/<a\b([^>]*)>/gi, (tag, attrs) =>
+    '<a' + attrs.replace(/\bhref\s*=\s*(["'])(.*?)\1/i, (m, q, value) =>
+      'href=' + q + rewriteUrl(value, sourceUrl, origin) + q) + '>');
+
+  // Keep standard form posts and button-specific actions inside the proxy.
+  out = out.replace(/<(form|button|input)\b([^>]*)>/gi, (tag, name, attrs) => {
+    const rewritten = attrs
+      .replace(/\baction\s*=\s*(["'])(.*?)\1/i, (m, q, value) =>
+        'action=' + q + rewriteUrl(value, sourceUrl, origin) + q)
+      .replace(/\bformaction\s*=\s*(["'])(.*?)\1/i, (m, q, value) =>
+        'formaction=' + q + rewriteUrl(value, sourceUrl, origin) + q);
+    return '<' + name + rewritten + '>';
+  });
+
+  if (/<head\b[^>]*>/i.test(out)) out = out.replace(/<head\b[^>]*>/i, m => m + baseTag);
+  else out = baseTag + out;
+
   const bridge = bridgeScript(sourceUrl, origin);
   if (/<head\b[^>]*>/i.test(out)) out = out.replace(/<head\b[^>]*>/i, m => m + bridge);
   else out = bridge + out;
