@@ -3,7 +3,7 @@
  * Firebase/license status remains server-authoritative whenever online.
  */
 const CACHE_PREFIX = 'openx-smartboard-';
-const ACTIVE_CACHE = 'openx-smartboard-active-v27';
+const ACTIVE_CACHE = 'openx-smartboard-active-v28';
 
 const APP_SHELL = [
   './index.html',

@@ -4367,6 +4367,12 @@
 
     function closeEbookReader() {
       window.OpenXEbalPdf?.reset?.();
+
+      // Closing the e-book frame must also clear any selector/library view
+      // that was previously open; otherwise its full-height flex panel remains
+      // underneath the Ready to Explore placeholder.
+      hideEbookViews();
+
       const iframe = document.getElementById("phetIframe");
       iframe.removeAttribute("sandbox");
       const frameShell = document.getElementById("contentFrameShell");
