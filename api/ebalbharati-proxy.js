@@ -122,7 +122,7 @@ module.exports = async function handler(req, res) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'openxsmartboard.vercel.app').split(',')[0].trim();
   const origin = 'https://' + host;
   const requestOrigin = String(req.headers.origin || '');
-  const corsOrigin = requestOrigin === 'null' || requestOrigin === origin ? requestOrigin : origin;
+  const corsOrigin = requestOrigin || origin;
   res.setHeader('Access-Control-Allow-Origin', corsOrigin);
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');

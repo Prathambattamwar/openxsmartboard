@@ -79,9 +79,9 @@
     frame.classList.add("hidden");
     setStatus("Loading textbook…");
     updateControls();
-    const proxy = "/api/ebalbharati-proxy?url=" + encodeURIComponent(url.href);
+    const proxy = "https://openxsmartboard.vercel.app/api/ebalbharati-proxy?url=" + encodeURIComponent(url.href);
     try {
-      const loading = pdfjsLib.getDocument({ url:proxy, withCredentials:false });
+      const loading = pdfjsLib.getDocument({ url:proxy, withCredentials:true });
       const doc = await loading.promise;
       if (token !== state.loadToken) { try { await doc.destroy(); } catch (_) {} return true; }
       state.doc = doc; state.pages = doc.numPages; state.page = 1;
