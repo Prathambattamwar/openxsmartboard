@@ -979,60 +979,7 @@
 })();
 </script>
 
-<!-- OPENX E-BOOK CANVAS WORKSPACE -->
-<div class="openx-ebook-window hidden" id="openxEbookViewer" role="dialog" aria-label="eBalbharati books on the whiteboard" aria-hidden="true">
-  <header class="openx-ebook-window-header" id="openxEbookDragHandle">
-    <div class="openx-ebook-heading">
-      <strong id="openxEbookTitle">eBalbharati e-Books</strong>
-      <span>Floating document on the whiteboard canvas</span>
-    </div>
-    <div class="openx-ebook-window-actions">
-      <button type="button" id="openxEbookBrowseLibrary" title="Browse the official eBalbharati library">Library</button>
-      <button type="button" id="openxEbookClose" aria-label="Close e-Books" title="Close">×</button>
-    </div>
-  </header>
-  <nav class="openx-ebook-tabs" id="openxEbookTabs" aria-label="Open book tabs"></nav>
-  <div class="openx-ebook-controls">
-    <div class="openx-ebook-page-controls">
-      <button type="button" id="openxEbookPrev" title="Previous page" aria-label="Previous page">‹</button>
-      <span id="openxEbookPageInfo">Select a textbook</span>
-      <button type="button" id="openxEbookNext" title="Next page" aria-label="Next page">›</button>
-      <span class="openx-ebook-control-divider"></span>
-      <button type="button" id="openxEbookZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
-      <button type="button" id="openxEbookZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
-    </div>
-    <div class="openx-ebook-url-controls">
-      <input type="url" id="openxEbookUrl" placeholder="Paste an eBalbharati PDF link…" autocomplete="url" spellcheck="false">
-      <button type="button" id="openxEbookLoad">Open PDF</button>
-    </div>
-  </div>
-  <div class="openx-ebook-stage" id="openxEbookStage">
-    <section class="openx-ebook-empty" id="openxEbookEmpty">
-      <div class="openx-ebook-empty-icon">📚</div>
-      <strong>Open a Maharashtra State Board textbook</strong>
-      <p>Browse the official eBalbharati library or paste a direct PDF link above. Each book opens in its own tab on this whiteboard.</p>
-      <button type="button" id="openxEbookEmptyBrowse">Browse eBalbharati Library</button>
-    </section>
-    <div class="openx-ebook-pdf-pane hidden" id="openxEbookPdfPane">
-      <canvas id="openxEbookCanvas" title="eBalbharati textbook page"></canvas>
-    </div>
-    <iframe class="openx-ebook-pdf-frame hidden" id="openxEbookPdfFrame" title="Textbook PDF fallback"></iframe>
-    <section class="openx-ebook-library-pane hidden" id="openxEbookLibraryPane">
-      <iframe id="openxEbookLibraryFrame" title="Official eBalbharati e-Book Library"
-        src="about:blank" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
-        sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
-      <div class="openx-ebook-library-note">
-        <strong>Books stay inside OpenX.</strong>
-        <span>Download actions are captured inside OpenX and opened as document tabs on this canvas.</span>
-      </div>
-    </section>
-    <div class="openx-ebook-status hidden" id="openxEbookStatus" role="status" aria-live="polite"></div>
-  </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="app.js" type="module"></script>
-<script src="ebook-canvas.js" type="module"></script>
 <script src="circle-and-go.js" type="module"></script>
 <!-- OpenX Smartboard: low-bandwidth 6-hour update system -->
 <script>
