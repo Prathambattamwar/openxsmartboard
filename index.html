@@ -21,7 +21,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/iink-js@2.0.2/dist/iink.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-  /* Profile Card 3D Flip */
   .profile-scene { width: 380px; max-width: 100%; height: 220px; perspective: 1200px; cursor: pointer; margin: 0 auto; }
   .profile-card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .profile-scene.is-flipped .profile-card-inner { transform: rotateY(180deg); }
@@ -32,10 +31,10 @@
   @keyframes spin { 100% { transform: rotate(360deg); } }
 </style>
 </head>
-<body data-look="lavender" data-layout="ribbon">
+<body data-look="lavender" data-toolbar-layout="ribbon">
 
 <!-- ========================================== -->
-<!-- TOP BRAND HEADER (New OptenX Appearance)   -->
+<!-- TOP BRAND HEADER                           -->
 <!-- ========================================== -->
 <header class="optenx-top-header">
   <div class="optenx-brand">
@@ -63,9 +62,9 @@
   </div>
 </header>
 
-<!-- Rounded Visual Canvas Frame, Dot Grid Overlay & Status Pill -->
+<!-- Rounded Visual Canvas Frame, Grid Overlay (Dots/Square/Plain) & Status Pill -->
 <div class="optenx-canvas-frame" aria-hidden="true"></div>
-<div id="optenxDotGridOverlay" class="hidden" aria-hidden="true"></div>
+<div id="optenxGridOverlay" data-pattern="dots" aria-hidden="true"></div>
 <div class="optenx-board-meta" aria-live="polite">
   <span class="optenx-status-dot"></span>
   <span id="optenxModeStatus">Pen mode</span>
@@ -156,8 +155,15 @@
 <input accept="video/*" class="hidden" id="videoImportInput" type="file"/>
 <input accept=".oxsb,application/json" class="hidden" id="projectInput" type="file"/>
 
+<!-- Hidden app.js pattern bridges so PDF/PNG exports match -->
+<div class="hidden" aria-hidden="true">
+  <button id="pat-plain" type="button"></button>
+  <button id="pat-grid" type="button"></button>
+  <button id="pat-lines" type="button"></button>
+</div>
+
 <!-- ========================================== -->
-<!-- STYLUS MODAL (Matches New OptenX Card UI)  -->
+<!-- STYLUS MODAL                               -->
 <!-- ========================================== -->
 <div aria-hidden="true" class="openx-stylus-modal hidden" id="openxStylusModal">
   <div aria-label="Stylus settings" aria-modal="true" class="openx-stylus-panel" role="dialog">
@@ -371,7 +377,7 @@
               <button type="button" class="shape-mode active" data-shape-mode="2d" role="tab" aria-selected="true"><span>2D shapes</span></button>
               <button type="button" class="shape-mode" data-shape-mode="3d" role="tab" aria-selected="false"><span>3D shapes</span></button>
             </div>
-            <label class="shape-wheel-custom-color"><span class="shape-wheel-color-ring"></span><span>Color</span><input class="shape-color-picker" id="colorPicker" type="color" value="#111827"/></label>
+            <label class="shape-wheel-custom-color"><span class="shape-wheel-color-ring"></span><span>Color</span><input class="shape-color-picker" id="colorPicker" type="color" value="#4f46e5"/></label>
           </div>
           <div class="shape-wheel-swatches" id="shape-wheel-swatches"></div>
           <div class="shape-spectrum" id="shape-spectrum"><div id="shape-spectrum-crosshair"></div></div>
@@ -465,7 +471,7 @@
     </button>
   </div>
 
-  <!-- Pages Group (Unified inside bottom ribbon) -->
+  <!-- Pages Group -->
   <div class="optenx-pages-group toolbar-right">
     <button class="tool openx-infinity-toggle" id="btnInfinityCanvas" title="Infinity Canvas" aria-pressed="false">
       <div class="icon-box"><span class="infinity-glyph">∞</span></div>
@@ -836,6 +842,8 @@
   const DARK_CANVAS_LOOKS = new Set(['greenBoard', 'midnight', 'graphite', 'forest', 'plum', 'peachNight', 'auroraSlate']);
 
   let state = { look: 'lavender', lastPastel: 'lavender', dark: false, layout: 'ribbon', pattern: 'dots' };
+  let isSyncingInternal = false;
+
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
     if (saved.look && MOODS[saved.look]) state.look = saved.look;
@@ -849,9 +857,23 @@
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(state)); } catch (_) {}
   }
 
+  function positionSubPanel(panelEl) {
+    if (!panelEl || panelEl.classList.contains('hidden')) return;
+    const anchor = document.getElementById('btnMainMenu');
+    const panelW = panelEl.offsetWidth || 390;
+    const margin = 12;
+    if (anchor) {
+      const r = anchor.getBoundingClientRect();
+      const left = Math.max(margin, Math.min(window.innerWidth - panelW - margin, r.left));
+      const bottom = Math.max(margin, window.innerHeight - r.top + 14);
+      panelEl.style.left = `${Math.round(left)}px`;
+      panelEl.style.bottom = `${Math.round(bottom)}px`;
+    }
+  }
+
   function applyAll(syncCanvas = true) {
     document.body.dataset.look = state.look;
-    document.body.dataset.layout = state.layout;
+    document.body.dataset.toolbarLayout = state.layout;
     document.body.classList.toggle('dark', state.dark);
 
     const isDarkCanvas = state.dark || DARK_CANVAS_LOOKS.has(state.look);
@@ -859,8 +881,8 @@
       ? '#20212b'
       : (MOODS[state.look]?.bg || '#fcfaf6');
 
-    const dotOverlay = document.getElementById('optenxDotGridOverlay');
-    if (dotOverlay) dotOverlay.classList.toggle('hidden', state.pattern !== 'dots');
+    const gridOverlay = document.getElementById('optenxGridOverlay');
+    if (gridOverlay) gridOverlay.dataset.pattern = state.pattern;
 
     const patStatus = document.getElementById('optenxPatternStatus');
     if (patStatus) patStatus.textContent = ({ dots: 'Dot grid', square: 'Square grid', plain: 'Plain canvas' })[state.pattern] || 'Dot grid';
@@ -868,27 +890,34 @@
     const quickDarkBtn = document.getElementById('optenxQuickDarkBtn');
     if (quickDarkBtn) quickDarkBtn.textContent = state.dark ? '☀ Light' : '☾ Dark';
 
-    // Update active states in Theme & Layout panels
     document.querySelectorAll('[data-ox-look]').forEach(b => b.classList.toggle('selected', b.dataset.oxLook === state.look));
     document.querySelectorAll('[data-ox-mode]').forEach(b => b.classList.toggle('selected', (b.dataset.oxMode === 'dark') === state.dark));
     document.querySelectorAll('[data-ox-pattern]').forEach(b => b.classList.toggle('selected', b.dataset.oxPattern === state.pattern));
     document.querySelectorAll('[data-ox-layout]').forEach(b => b.classList.toggle('chosen', b.dataset.oxLayout === state.layout));
 
     if (syncCanvas) {
-      const bgInput = document.getElementById('moreCustomBg');
-      if (bgInput) {
-        bgInput.value = canvasHex;
-        bgInput.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      const appPat = state.pattern === 'square' ? 'grid' : 'plain';
-      const patBtn = document.querySelector(`#themeLayoutSub [data-layout="${appPat}"]`);
-      if (patBtn) patBtn.click();
+      isSyncingInternal = true;
+      try {
+        const bgInput = document.getElementById('moreCustomBg');
+        if (bgInput) {
+          bgInput.value = canvasHex;
+          bgInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        // Keep app.js internal bgCanvas in sync for PDF/PNG exports
+        const patBtn = document.getElementById(state.pattern === 'square' ? 'pat-grid' : 'pat-plain');
+        if (patBtn) patBtn.click();
 
-      // Keep 2D & 3D shape stroke color high-contrast against dark or light canvases
-      const shapeColor = document.getElementById('colorPicker');
-      if (shapeColor) {
-        shapeColor.value = isDarkCanvas ? '#ffffff' : '#111827';
-        shapeColor.dispatchEvent(new Event('input', { bubbles: true }));
+        // Update shape color WITHOUT letting app.js auto-open #shapes-popover
+        const shapesPop = document.getElementById('shapes-popover');
+        const wasShapesHidden = shapesPop?.classList.contains('hidden');
+        const shapeColor = document.getElementById('colorPicker');
+        if (shapeColor) {
+          shapeColor.value = isDarkCanvas ? '#a5b4fc' : '#4f46e5';
+          shapeColor.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (wasShapesHidden) shapesPop?.classList.add('hidden');
+      } finally {
+        isSyncingInternal = false;
       }
     }
     saveState();
@@ -899,14 +928,19 @@
     document.getElementById('optenxLayoutPanel')?.classList.add('hidden');
   }
 
-  // Intercept Theme button in capture phase so it opens the new 12-palette Theme panel
   document.addEventListener('click', (e) => {
+    if (isSyncingInternal) return;
+
     if (e.target.closest('#openxThemeMenuBtn')) {
       e.preventDefault();
       e.stopImmediatePropagation();
       document.getElementById('mainMenuDropdown')?.classList.add('hidden');
       document.getElementById('optenxLayoutPanel')?.classList.add('hidden');
-      document.getElementById('optenxThemePanel')?.classList.remove('hidden');
+      const themePanel = document.getElementById('optenxThemePanel');
+      if (themePanel) {
+        themePanel.classList.remove('hidden');
+        requestAnimationFrame(() => positionSubPanel(themePanel));
+      }
       return;
     }
     if (e.target.closest('#optenxOpenLayoutBtn')) {
@@ -914,7 +948,11 @@
       e.stopPropagation();
       document.getElementById('mainMenuDropdown')?.classList.add('hidden');
       document.getElementById('optenxThemePanel')?.classList.add('hidden');
-      document.getElementById('optenxLayoutPanel')?.classList.remove('hidden');
+      const layoutPanel = document.getElementById('optenxLayoutPanel');
+      if (layoutPanel) {
+        layoutPanel.classList.remove('hidden');
+        requestAnimationFrame(() => positionSubPanel(layoutPanel));
+      }
       return;
     }
     if (e.target.closest('#optenxQuickDarkBtn')) {
@@ -927,6 +965,7 @@
     }
     const lookBtn = e.target.closest('[data-ox-look]');
     if (lookBtn) {
+      e.stopPropagation();
       const v = lookBtn.dataset.oxLook;
       if (['lavender', 'peach', 'mint'].includes(v)) state.lastPastel = v;
       state.look = v;
@@ -937,6 +976,7 @@
     }
     const modeBtn = e.target.closest('[data-ox-mode]');
     if (modeBtn) {
+      e.stopPropagation();
       const wantDark = modeBtn.dataset.oxMode === 'dark';
       state.dark = wantDark;
       if (!wantDark && DARK_CANVAS_LOOKS.has(state.look)) state.look = state.lastPastel;
@@ -945,38 +985,48 @@
     }
     const patBtn = e.target.closest('[data-ox-pattern]');
     if (patBtn) {
+      e.stopPropagation();
       state.pattern = patBtn.dataset.oxPattern;
       applyAll(true);
       return;
     }
     const layoutBtn = e.target.closest('[data-ox-layout]');
     if (layoutBtn) {
+      e.stopPropagation();
       state.layout = layoutBtn.dataset.oxLayout;
       applyAll(false);
+      requestAnimationFrame(() => positionSubPanel(document.getElementById('optenxLayoutPanel')));
       return;
     }
     if (e.target.closest('#optenxThemeBack, #optenxLayoutBack')) {
+      e.stopPropagation();
       closeSubPanels();
       document.getElementById('mainMenuDropdown')?.classList.remove('hidden');
       return;
     }
     if (e.target.closest('#optenxThemeClose, #optenxLayoutClose')) {
+      e.stopPropagation();
       closeSubPanels();
       return;
     }
-    if (!e.target.closest('#optenxThemePanel, #optenxLayoutPanel, #mainMenuDropdown')) {
+    if (!e.target.closest('#optenxThemePanel, #optenxLayoutPanel, #openxThemeMenuBtn, #optenxOpenLayoutBtn')) {
       closeSubPanels();
     }
   }, true);
 
   // Sync top-left status pill label when tools change
+  document.addEventListener('pointerdown', (e) => {
+    const modeEl = document.getElementById('optenxModeStatus');
+    if (!modeEl) return;
+    if (e.target.closest('#btnSelect')) { modeEl.textContent = 'Select mode'; return; }
+    if (e.target.closest('#btnNormalEraser, #btnSelectedEraser')) { modeEl.textContent = 'Eraser mode'; return; }
+  }, true);
+
   document.addEventListener('click', (e) => {
     const modeEl = document.getElementById('optenxModeStatus');
     if (!modeEl) return;
     const stylusBtn = e.target.closest('.openx-stylus-tool');
     if (stylusBtn) { modeEl.textContent = `${stylusBtn.dataset.openxName || 'Pen'} mode`; return; }
-    if (e.target.closest('#btnSelect')) { modeEl.textContent = 'Select mode'; return; }
-    if (e.target.closest('#btnNormalEraser, #btnSelectedEraser')) { modeEl.textContent = 'Eraser mode'; return; }
     if (e.target.closest('.shape-wheel-item')) { modeEl.textContent = 'Shapes mode'; return; }
     if (e.target.closest('#btnInfinityCanvas')) {
       setTimeout(() => {
@@ -984,9 +1034,14 @@
         modeEl.textContent = isInf ? 'Infinity mode' : 'Pen mode';
       }, 20);
     }
+  }, true);
+
+  window.addEventListener('resize', () => {
+    positionSubPanel(document.getElementById('optenxThemePanel'));
+    positionSubPanel(document.getElementById('optenxLayoutPanel'));
   });
 
-  window.addEventListener('load', () => setTimeout(() => applyAll(true), 60));
+  window.addEventListener('load', () => setTimeout(() => applyAll(true), 80));
 })();
 </script>
 
