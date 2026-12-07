@@ -160,7 +160,7 @@ overscroll-behavior: none;
 -webkit-user-drag: none;
 }
 
-/* Visual Rounded Bezel & Grid Overlay (Dot Grid & Square Grid) */
+/* Visual Rounded Bezel & Dot Grid Overlay (Square grid is drawn natively by app.js) */
 .optenx-canvas-frame {
 position: fixed;
 top: var(--top-h);
@@ -187,12 +187,7 @@ z-index: 1;
 background-image: radial-gradient(var(--grid) 1.4px, transparent 1.4px);
 background-size: 28px 28px;
 }
-#optenxGridOverlay[data-pattern="square"] {
-background-image:
-linear-gradient(var(--grid) 1px, transparent 1px),
-linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-background-size: 40px 40px;
-}
+#optenxGridOverlay[data-pattern="square"],
 #optenxGridOverlay[data-pattern="plain"] {
 display: none !important;
 }
@@ -476,8 +471,7 @@ background: var(--soft); border-radius: 12px; padding: 10px 12px;
 display: flex; flex-direction: column; gap: 10px; margin-top: 4px;
 }
 
-/* --- NEW OPTENX THEME & TOOLBAR LAYOUT PANELS --- /
-/ Positioned dynamically above Main Menu via JS */
+/* --- NEW OPTENX THEME & TOOLBAR LAYOUT PANELS --- */
 .optenx-sub-panel {
 position: fixed;
 left: 24px;
@@ -636,9 +630,21 @@ width: 100% !important; height: 114px !important; min-height: 114px !important; 
 border-radius: 8px !important; border: 1px solid var(--line) !important;
 }
 
-/* --- SHAPES POPOVER (Full Color Swatches + Spectrum + 2D/3D) --- */
+/* --- SHAPES POPOVER (Properly Floated Above Bottom Ribbon) --- */
 #shapes-popover.shape-wheel {
+position: fixed;
+bottom: 108px;
+left: 50%;
+transform: translateX(-50%);
 width: min(560px, calc(100vw - 24px));
+max-height: calc(100vh - 180px);
+overflow-y: auto;
+background: var(--panel);
+color: var(--ink);
+border: 1px solid var(--line);
+border-radius: 20px;
+box-shadow: var(--shadow);
+z-index: 10060;
 display: flex;
 flex-direction: column;
 gap: 10px;
