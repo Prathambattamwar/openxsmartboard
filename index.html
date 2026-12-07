@@ -62,7 +62,7 @@
   </div>
 </header>
 
-<!-- Rounded Visual Canvas Frame, Grid Overlay (Dots/Square/Plain) & Status Pill -->
+<!-- Rounded Visual Canvas Frame, Dot Grid Overlay & Status Pill -->
 <div class="optenx-canvas-frame" aria-hidden="true"></div>
 <div id="optenxGridOverlay" data-pattern="dots" aria-hidden="true"></div>
 <div class="optenx-board-meta" aria-live="polite">
@@ -155,7 +155,7 @@
 <input accept="video/*" class="hidden" id="videoImportInput" type="file"/>
 <input accept=".oxsb,application/json" class="hidden" id="projectInput" type="file"/>
 
-<!-- Hidden app.js pattern bridges so PDF/PNG exports match -->
+<!-- Hidden app.js pattern bridges so square grid & exports stay 100% native -->
 <div class="hidden" aria-hidden="true">
   <button id="pat-plain" type="button"></button>
   <button id="pat-grid" type="button"></button>
@@ -284,6 +284,32 @@
 </div>
 
 <!-- ========================================== -->
+<!-- SHAPES PICKER (Floated outside ribbon)     -->
+<!-- ========================================== -->
+<div class="shape-wheel hidden" id="shapes-popover" role="dialog" aria-label="Shape picker">
+  <div class="shape-wheel-heading">
+    <span class="shape-wheel-kicker">DRAWING TOOLS · SHAPES</span>
+    <button type="button" class="shape-wheel-close" id="shape-wheel-close" aria-label="Close">×</button>
+  </div>
+  <aside class="shape-wheel-sidebar">
+    <div class="shape-wheel-toprow">
+      <div class="shape-wheel-modes" role="tablist">
+        <button type="button" class="shape-mode active" data-shape-mode="2d" role="tab" aria-selected="true"><span>2D shapes</span></button>
+        <button type="button" class="shape-mode" data-shape-mode="3d" role="tab" aria-selected="false"><span>3D shapes</span></button>
+      </div>
+      <label class="shape-wheel-custom-color"><span class="shape-wheel-color-ring"></span><span>Color</span><input class="shape-color-picker" id="colorPicker" type="color" value="#4f46e5"/></label>
+    </div>
+    <div class="shape-wheel-swatches" id="shape-wheel-swatches"></div>
+    <div class="shape-spectrum" id="shape-spectrum"><div id="shape-spectrum-crosshair"></div></div>
+  </aside>
+  <section class="shape-wheel-main">
+    <div class="shape-wheel-section-title" id="shape-wheel-section-title">2D SHAPES <span>Choose a shape</span></div>
+    <div class="shape-wheel-arc" id="shape-wheel-arc"></div>
+    <div class="shape-wheel-selected" id="shape-wheel-selected">Choose a shape</div>
+  </section>
+</div>
+
+<!-- ========================================== -->
 <!-- UNIFIED BOTTOM RIBBON TOOLBAR              -->
 <!-- ========================================== -->
 <div class="optenx-bottom-ribbon toolbar-container toolbar-bottom">
@@ -366,28 +392,6 @@
         <div class="icon-box"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM16 3l5 8H11zM8 16a4 4 0 1 0 0 .01M15 15h6v6h-6z"/></svg></div>
         <span class="tool-label">Shapes</span>
       </button>
-      <div class="shape-wheel hidden" id="shapes-popover" role="dialog" aria-label="Shape picker">
-        <div class="shape-wheel-heading">
-          <span class="shape-wheel-kicker">DRAWING TOOLS · SHAPES</span>
-          <button type="button" class="shape-wheel-close" id="shape-wheel-close" aria-label="Close">×</button>
-        </div>
-        <aside class="shape-wheel-sidebar">
-          <div class="shape-wheel-toprow">
-            <div class="shape-wheel-modes" role="tablist">
-              <button type="button" class="shape-mode active" data-shape-mode="2d" role="tab" aria-selected="true"><span>2D shapes</span></button>
-              <button type="button" class="shape-mode" data-shape-mode="3d" role="tab" aria-selected="false"><span>3D shapes</span></button>
-            </div>
-            <label class="shape-wheel-custom-color"><span class="shape-wheel-color-ring"></span><span>Color</span><input class="shape-color-picker" id="colorPicker" type="color" value="#4f46e5"/></label>
-          </div>
-          <div class="shape-wheel-swatches" id="shape-wheel-swatches"></div>
-          <div class="shape-spectrum" id="shape-spectrum"><div id="shape-spectrum-crosshair"></div></div>
-        </aside>
-        <section class="shape-wheel-main">
-          <div class="shape-wheel-section-title" id="shape-wheel-section-title">2D SHAPES <span>Choose a shape</span></div>
-          <div class="shape-wheel-arc" id="shape-wheel-arc"></div>
-          <div class="shape-wheel-selected" id="shape-wheel-selected">Choose a shape</div>
-        </section>
-      </div>
     </div>
 
     <!-- Eraser -->
@@ -903,7 +907,7 @@
           bgInput.value = canvasHex;
           bgInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        // Keep app.js internal bgCanvas in sync for PDF/PNG exports
+        // Single source of truth: app.js draws square grid natively; CSS overlay draws only dots
         const patBtn = document.getElementById(state.pattern === 'square' ? 'pat-grid' : 'pat-plain');
         if (patBtn) patBtn.click();
 
