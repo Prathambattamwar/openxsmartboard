@@ -1,6 +1,6 @@
 const { Readable } = require('node:stream');
 const PROXY_PATH = '/api/ebalbharati-proxy';
-const allowedHost = hostname => hostname === 'ebalbharati.in' || hostname.endsWith('.ebalbharati.in');
+const allowedHost = hostname => { const host = String(hostname || '').toLowerCase().replace(/\.$/, ''); return host === 'ebalbharati.in' || host.endsWith('.ebalbharati.in'); };
 function proxyUrl(target, origin, referer) {
   let out = origin + PROXY_PATH + '?url=' + encodeURIComponent(target);
   if (referer) out += '&referer=' + encodeURIComponent(referer);
@@ -11,8 +11,10 @@ function resolveTarget(raw, base) {
     const value = String(raw || '').trim();
     if (!value || /^(#|data:|javascript:|mailto:|tel:)/i.test(value)) return null;
     const url = new URL(value, base);
-    if (!['http:', 'https:'].includes(url.protocol) || !allowedHost(url.hostname)) return null;
+    if (!['http:', 'https:'].includes(url.protocol) || !allowedHost(url.hostname) ||
+        url.username || url.password || (url.port && !['80', '443'].includes(url.port))) return null;
     url.protocol = 'https:';
+    url.port = '';
     return url;
   } catch (_) { return null; }
 }
